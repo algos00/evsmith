@@ -1,67 +1,45 @@
 'use strict';
-/* TEMPORARY: prints the shape of the answers of the data sources. No player names are printed. Removed before merging. */
+/* TEMPORARY: prints how species are written by the data sources and what the app makes of them. No player names are printed. */
+const U = require('./update-teams.js');
+const R = U.makeResolver(U.loadGame());
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const UA = 'EVSmith-stats-updater/2.0 (open-source hobby tool; https://github.com/algos00/evsmith)';
-async function get(url, text) {
-  await sleep(2000);
+async function get(url, wait) {
+  await sleep(wait);
   const res = await fetch(url, { headers: { 'User-Agent': UA } });
-  const rate = [...res.headers].filter(h => /ratelimit|retry/i.test(h[0])).map(h => h.join('=')).join(' ');
-  console.log(`\n### GET ${url} -> ${res.status} ${res.headers.get('content-type')} last-modified=${res.headers.get('last-modified')} ${rate}`);
-  if (!res.ok) return null;
-  return text ? res.text() : res.json();
+  if (!res.ok) { console.log(url, res.status); return null; }
+  return res.json();
 }
-const cut = (x, n = 600) => String(typeof x === 'string' ? x : JSON.stringify(x)).slice(0, n);
+const items = new Map(), abil = new Map(), moves = new Map(), nat = new Map();
+const count = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+function show(title, map) {
+  console.log(`\n== ${title}: ${map.size} distinct`);
+  [...map].sort().forEach(([k, v]) => console.log(`${k} x${v}`));
+}
+function check(item, ability, mv, nature) {
+  if (item && !R.item(item)) count(items, String(item));
+  if (ability && !R.ability(ability)) count(abil, String(ability));
+  (mv || []).forEach(m => { if (m && !R.move(m)) count(moves, String(m)); });
+  count(nat, String(nature));
+}
 (async () => {
-  const API = 'https://play.limitlesstcg.com/api';
-  const all = await get(`${API}/tournaments?game=VGC&limit=500`);
-  if (all) {
-    const f = {}; all.forEach(t => { f[t.format] = (f[t.format] || 0) + 1; });
-    console.log('rows', all.length, 'oldest', all[all.length - 1] && all[all.length - 1].date, 'formats', cut(f, 2000));
-    console.log('row keys', Object.keys(all[0] || {}));
-  }
-  let mc = [];
-  for (let page = 1; page <= 3; page++) {
-    const rows = await get(`${API}/tournaments?game=VGC&format=M-C&limit=500&page=${page}`);
-    if (!rows || !rows.length) break;
-    console.log('page', page, 'rows', rows.length, 'newest', rows[0].date, 'oldest', rows[rows.length - 1].date, '25+ players', rows.filter(t => t.players >= 25).length);
-    mc = mc.concat(rows);
-  }
-  const big = mc.filter(t => t.players >= 25).slice(2, 14);
-  const rules = [];
-  for (const t of big) {
-    const d = await get(`${API}/tournaments/${t.id}/details`);
-    if (!d) continue;
-    if (!rules.length) console.log('detail keys', Object.keys(d));
-    rules.push({ format: d.format, players: d.players, isOnline: d.isOnline, decklists: d.decklists, bannedCards: d.bannedCards, specialRules: d.specialRules, platform: d.platform });
-  }
-  rules.forEach(r => console.log(cut(r, 500)));
-  for (const t of big.slice(0, 3)) {
-    const s = await get(`${API}/tournaments/${t.id}/standings`);
-    if (!s) continue;
-    const lists = s.filter(p => Array.isArray(p.decklist) && p.decklist.length);
-    console.log('entries', s.length, 'with list', lists.length, 'entry keys', Object.keys(s[0] || {}), 'decklist type', typeof (s[0] || {}).decklist);
-    const mons = lists.flatMap(p => p.decklist);
-    const keys = {}; mons.forEach(m => Object.keys(m).forEach(k => { keys[k] = (keys[k] || 0) + 1; }));
-    console.log('mons', mons.length, 'keys', keys, 'with nature', mons.filter(m => m.nature).length);
-    console.log('sample', cut(mons.slice(0, 3), 900));
-  }
-
-  const html = await get('https://www.pokedata.ovh/standings2/', true);
-  if (html) {
-    console.log('length', html.length);
-    console.log(html.slice(0, 5000));
-    console.log('--- hrefs', cut([...new Set([...html.matchAll(/href\s*=\s*["']?([^"' >]+)/gi)].map(m => m[1]))].slice(0, 120), 6000));
-    console.log('--- 7 digit ids', cut([...new Set(html.match(/\b\d{7}\b/g) || [])], 2000));
-    [...html.matchAll(/1000088/g)].slice(0, 3).forEach(m => console.log('--- context\n' + html.slice(Math.max(0, m.index - 600), m.index + 600)));
-    console.log('--- tail\n' + html.slice(-3000));
-  }
-  for (const id of ['1000088', '1000090', '1000072']) {
-    const r = await get(`https://www.pokedata.ovh/standings2/RosterData/${id}.json`);
+  const pd = new Map();
+  for (const id of ['1000072', '1000074', '1000076', '1000078', '1000080', '1000081', '1000084', '1000088', '1000070', '1000068']) {
+    const r = await get(`https://www.pokedata.ovh/standings2/RosterData/${id}.json`, 2000);
     if (!r) continue;
-    console.log('type', Array.isArray(r) ? 'array' : typeof r, 'length', r.length);
-    const div = {}; (r || []).forEach(p => { div[p.d] = (div[p.d] || 0) + 1; });
-    console.log('divisions', div, 'with tl', r.filter(p => Array.isArray(p.tl) && p.tl.length).length, 'entry keys', Object.keys(r[0] || {}));
-    const with_ = r.find(p => Array.isArray(p.tl) && p.tl.length);
-    if (with_) console.log('tl sample', cut(with_.tl.slice(0, 3), 900));
+    console.log(id, 'entries', r.length, 'masters', r.filter(p => p.d === 'M').length, 'divisions', [...new Set(r.map(p => p.d))].join('|'));
+    r.forEach(p => (p.tl || []).forEach(m => { count(pd, `${m[0]}/${m[1]} "${m[5]}" ${/ite( [XYZ])?$/.test(m[6]) ? '@stone ' : ''}-> ${R.species(null, m[5], m[6])}`); check(m[6], m[4], m[7], m[2]); }));
   }
+  show('pokedata species', pd);
+  show('pokedata unknown items', items); show('pokedata unknown abilities', abil); show('pokedata unknown moves', moves); show('pokedata natures', nat);
+  items.clear(); abil.clear(); moves.clear(); nat.clear();
+  const API = 'https://play.limitlesstcg.com/api', li = new Map();
+  const rows = await get(`${API}/tournaments?game=VGC&format=M-C&limit=100&page=1`, 6500);
+  for (const t of rows.filter(x => x.players >= 25).slice(0, 25)) {
+    const s = await get(`${API}/tournaments/${t.id}/standings`, 6500);
+    if (!Array.isArray(s)) continue;
+    s.forEach(p => (Array.isArray(p.decklist) ? p.decklist : []).forEach(m => { count(li, `${m.id} "${m.name}" ${/ite( [XYZ])?$/.test(m.item) ? '@stone ' : ''}-> ${R.species(m.id, m.name, m.item)}`); check(m.item, m.ability, m.attacks, m.nature); }));
+  }
+  show('limitless species', li);
+  show('limitless unknown items', items); show('limitless unknown abilities', abil); show('limitless unknown moves', moves); show('limitless natures', nat);
 })().catch(e => { console.error(e); process.exit(1); });
