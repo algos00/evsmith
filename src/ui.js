@@ -362,12 +362,13 @@ function card(g,i){var T={surv:'🛡️ '+tr('Survive'),ko:'⚔️ '+tr('Get a K
  h+='<div class="g2"><div><label>'+tr('Ability')+'</label><select data-i="'+i+'" data-k="ab">'+abOpts(g.sp,g.ab,true)+'</select></div><div><label>'+tr('Item')+'</label><select data-i="'+i+'" data-k="it"'+(itemLocked(g.sp)?' disabled':'')+'>'+opts(ITL,g.it,tr('(no item)'))+'</select></div></div>';
  if(g.t==='surv')h+=sitBlock(g.ab,g.abOn,g.fainted,{on:'data-i="'+i+'" data-k="abOn"',fa:'data-i="'+i+'" data-k="fainted"'});
  h+='<div class="g2"><div><label>'+tr('Nature')+'</label><select data-i="'+i+'" data-k="na">'+NAT.map(function(n){return '<option value="'+n+'"'+(n===g.na?' selected':'')+'>'+natLab(n)+'</option>'}).join('')+'</select></div><div><label>'+tr('Status')+'</label><select data-i="'+i+'" data-k="st">'+opts(STA,g.st,undefined,tr)+'</select></div></div>';
- if(g.t==='surv')h+='<label>'+tr('Opponent’s move')+'</label><input class="ac" data-ac="move" data-ms="opp" autocomplete="off" autocapitalize="off" spellcheck="false" data-i="'+i+'" data-k="mv" value="'+esc(g.mv)+'" placeholder="'+esc(tr('e.g. {0}',['Wood Hammer']))+'"><div class="g2"><div><label>'+tr('Attack points')+'</label>'+num(i,'spA',g.spA)+'</div><div><label>'+tr('Attack boost')+'</label>'+sel(i,'bo',BO,g.bo)+'</div></div><div class="g2"><div><label>'+tr('Your Def boost')+'</label>'+sel(i,'db',BO,g.db)+'</div><div><label>'+tr('Your SpD boost')+'</label>'+sel(i,'sb',BO,g.sb)+'</div></div>'+moveExtras(g,i);
+ if(g.t==='surv')h+='<label>'+tr('Opponent’s move')+'</label><input class="ac" data-ac="move" data-ms="opp" autocomplete="off" autocapitalize="off" spellcheck="false" data-i="'+i+'" data-k="mv" value="'+esc(g.mv)+'" placeholder="'+esc(tr('e.g. {0}',['Wood Hammer']))+'"><div class="g2"><div><label>'+(g.mv==='Body Press'?tr('Their Defense points'):tr('Attack points'))+'</label>'+num(i,'spA',g.spA)+'</div><div><label>'+(g.mv==='Body Press'?tr('Their def boost'):tr('Attack boost'))+'</label>'+sel(i,'bo',BO,g.bo)+'</div></div><div class="g2"><div><label>'+tr('Your Def boost')+'</label>'+sel(i,'db',BO,g.db)+'</div><div><label>'+tr('Your SpD boost')+'</label>'+sel(i,'sb',BO,g.sb)+'</div></div>'+moveExtras(g,i);
  if(g.t==='ko')h+='<label>'+tr('Your move')+'</label><input class="ac" data-ac="move" data-ms="me" autocomplete="off" autocapitalize="off" spellcheck="false" data-i="'+i+'" data-k="mv" value="'+esc(g.mv)+'" placeholder="'+esc(tr('e.g. {0}',['Flare Blitz']))+'"><p class="mu">'+tr('Your Atk/SpA points: set them in section 1 if you want them fixed (empty = the app finds the minimum).')+'</p><div class="g3"><div><label>HP</label>'+num(i,'hp',g.hp)+'</div><div><label>Def</label>'+num(i,'df',g.df)+'</div><div><label>SpD</label>'+num(i,'sd',g.sd)+'</div></div><div class="g3"><div><label>'+tr('HP left %')+'</label>'+num(i,'pct',g.pct,100)+'</div><div><label>'+tr('Their def boost')+'</label>'+sel(i,'bo',BO,g.bo)+'</div><div><label>'+tr('Your boost')+'</label>'+sel(i,'mbo',BO,g.mbo)+'</div></div>'+moveExtras(g,i);
  if(g.t==='spd')h+='<div class="g2"><div><label>'+tr('Speed points')+'</label>'+num(i,'spe',g.spe)+'</div><div><label>'+tr('Speed boost')+'</label>'+sel(i,'bo',BO,g.bo)+'</div></div><label>'+tr('You want to…')+'</label>'+sel(i,'mode',[['over',N_('Outspeed it')],['under',N_('Stay slower (Trick Room)')]],g.mode);
  if(g.t!=='spd')h+='<label>'+(g.t==='ko'?tr('Chance to KO must be at least'):tr('Chance to survive must be at least'))+'</label>'+sel(i,'thr',THR,g.thr);
  h+=fieldBlock(g,i);
  if(g.t==='surv'&&i>0&&goals[i-1].t==='surv')h+='<label class="ck"><input type="checkbox" data-i="'+i+'" data-k="join"'+(g.join?' checked':'')+'> '+tr('I also take the hit above, same turn')+'</label>';
+ if(DEX[g.sp])h+='<button type="button" class="mini gc-calc" data-calc="'+i+'">'+tr('Open in the Calculator')+'</button>';
  return h+'</div>';}
 /* ---------- dati d'uso dei tornei (tutti i Pokémon; dove non so, vuoto) ---------- */
 var META_BY={};META.forEach(function(m){META_BY[m.n]=m;});
@@ -501,7 +502,7 @@ $i('goals').onchange=function(e){if(drawing)return;var t=e.target,i=t.dataset.i;
  if(k==='mv'){draw();}
 };
 $i('goals').addEventListener('toggle',function(e){var d=e.target;if(d.classList&&d.classList.contains('fld')&&goals[d.dataset.i])goals[d.dataset.i].fOpen=d.open;},true);
-$i('goals').onclick=function(e){var mi=e.target.dataset.meta;if(mi!==undefined){applyMeta(+mi);return;}
+$i('goals').onclick=function(e){var gc=e.target.dataset.calc;if(gc!==undefined){goalToCalc(goals[+gc]);return;}var mi=e.target.dataset.meta;if(mi!==undefined){applyMeta(+mi);return;}
  var up=e.target.dataset.up,dn=e.target.dataset.dn;
  if(up!==undefined||dn!==undefined){var i=+(up!==undefined?up:dn),h=goals[i];goals=moveBlock(goals,i,blockIndex(goals,i)+(up!==undefined?-1:1));draw();var nb=document.querySelector('[data-'+(up!==undefined?'up':'dn')+'="'+goals.indexOf(h)+'"]');if(nb)nb.focus();return;}
  var d=e.target.dataset.del;if(d===undefined)return;goals.splice(+d,1);draw();};
@@ -514,7 +515,7 @@ $i('addSurv').onclick=function(){goals.push(newGoal('surv'));draw();};
 $i('addKo').onclick=function(){goals.push(newGoal('ko'));draw();};
 $i('addSpd').onclick=function(){goals.push(newGoal('spd'));draw();};
 function oppCfg(g){var sp={hp:0,at:0,df:0,sa:0,sd:0,sp:0},bo={};
- if(g.t==='surv'){var m=MV[g.mv],k=m&&m.category==='Special'?'sa':'at';sp[k]=g.spA;bo[k]=g.bo;}
+ if(g.t==='surv'){var m=MV[g.mv],k=g.mv==='Body Press'?'df':m&&m.category==='Special'?'sa':'at';sp[k]=g.spA;bo[k]=g.bo;} /* Body Press hits with the attacker's Defense */
  if(g.t==='ko'){sp.hp=g.hp;sp.df=g.df;sp.sd=g.sd;bo={df:g.bo,sd:g.bo};}
  if(g.t==='spd'){sp.sp=g.spe;bo={sp:g.bo};}
  return{name:g.sp,ability:g.ab||'None',item:g.it,nature:g.na,status:g.st||'Healthy',sp:sp,boosts:bo,abOn:!!g.abOn,fainted:+g.fainted||0};}
@@ -554,7 +555,7 @@ var LAST=null;
 function setMoves(){var out=[];goals.forEach(function(g){if(g.t==='ko'&&MV[g.mv]&&out.indexOf(g.mv)<0&&out.length<4)out.push(g.mv)});return out;}
 function setText(r,M,which){return showdownSet({name:M.name,item:M.item||LOCK_ITEM_LOOKUP[M.name]||'',ability:M.ability,nature:r.nat,S:which==='full'?r.S1:r.S,moves:setMoves()});}
 function exportHtml(r,M){LAST={r:r,M:M};var K=['hp','at','df','sa','sd','sp'],differs=K.some(function(k){return r.S[k]!==r.S1[k]});
- return '<h2>'+tr('Export')+'</h2><p class="mu">'+tr('Paste it in Pokémon Showdown (Teambuilder → Import). Stat Points go in the EVs line, as in Showdown’s Champions format. Moves come from your KO goals.')+'</p><div class="g2"><button class="add" data-exp="min" type="button">'+tr('Copy set (minimum spread)')+'</button>'+(differs?'<button class="add" data-exp="full" type="button">'+tr('Copy set (with suggested leftover)')+'</button>':'')+'</div><details><summary>'+tr('Show the text')+'</summary><pre style="white-space:pre-wrap;user-select:all">'+esc(setText(r,M,'min'))+'</pre></details>';}
+ return '<h2>'+tr('Export')+'</h2><p class="mu">'+tr('Paste it in Pokémon Showdown (Teambuilder → Import). Stat Points go in the EVs line, as in Showdown’s Champions format. Moves come from your KO goals.')+'</p><div class="g2"><button class="add" data-exp="min" type="button">'+tr('Copy set (minimum spread)')+'</button>'+(differs?'<button class="add" data-exp="full" type="button">'+tr('Copy set (with suggested leftover)')+'</button>':'')+'</div><details><summary>'+tr('Show the text')+'</summary><pre style="white-space:pre-wrap;user-select:all">'+esc(setText(r,M,'min'))+'</pre></details>'+sendHtml(M,differs);}
 $i('res').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-exp]');if(!b||!LAST)return;copyText(setText(LAST.r,LAST.M,b.dataset.exp),tr('Set copied.'));});
 function resTop(r,M){var K=['hp','at','df','sa','sd','sp'],d=DEX[M.name]||{},c1=TYC[d.t1]||'#8aa',c2=TYC[d.t2||d.t1]||'#8aa',diff=r.free>0&&K.some(function(k){return r.S[k]!==r.S1[k]});
  return '<div class="res-top" style="--c1:'+c1+';--c2:'+c2+'"><div class="portrait"><span class="av big" data-ini="'+esc(M.name[0])+'">'+spriteImg(M.name,'big','','high')+'</span><div class="pn">'+esc(M.name)+'</div><div class="tys">'+typeChips(M.name)+'</div><div class="nat">'+natLab(r.nat)+'</div></div>'+radar(r.S,diff?r.S1:null,NM)+'</div>';}
@@ -632,21 +633,64 @@ $i('resetBtn').onclick=function(){if(!confirm(tr('Reset your Pokémon, goals and
 document.addEventListener('change',queueSave);document.addEventListener('click',queueSave);
 a11yLabels();
 /* ---------- sections: the page always opens on the home screen, the buttons choose the tool ---------- */
-var VIEWS=['home','ev','team'],HOMEMSG='';
+var VIEWS=['home','ev','team','calc'],HOMEMSG='';
 function drawHomeMsg(){document.querySelectorAll('.home-msg').forEach(function(el){el.textContent=HOMEMSG?tr(HOMEMSG):'';});}
 function homeNote(m){HOMEMSG=m;drawHomeMsg();}
 function setView(v){v=VIEWS.indexOf(v)>=0?v:'home';var root=document.documentElement;if(root.getAttribute('data-view')===v)return;root.setAttribute('data-view',v);acHide();
  document.querySelectorAll('.nav [data-go]').forEach(function(b){if(b.dataset.go===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
- window.scrollTo(0,0);}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-go]');if(!b)return;var v=b.dataset.go;if(v===document.documentElement.getAttribute('data-view'))return;
- /* the address stays as it is (it may hold a shared setup): the history entry only remembers the section, so Back works */
- try{window.history.pushState({view:v},'');}catch(err){}setView(v);
+ window.scrollTo(0,0);if(window.EVUI)window.EVUI.onView.forEach(function(f){f(v);});}
+/* the address stays as it is (it may hold a shared setup): the history entry only remembers the section, so Back works */
+function go(v){if(v===document.documentElement.getAttribute('data-view'))return false;try{window.history.pushState({view:v},'');}catch(err){}setView(v);return true;}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-go]');if(!b)return;var v=b.dataset.go;if(!go(v))return;
  var f=document.querySelector(v==='home'?(document.documentElement.classList.contains('has-stage')?'.stage [data-go="ev"]':'.home-alt [data-go="ev"]'):'.nav [data-go="'+v+'"]');if(f)f.focus({preventScroll:true});});
 window.addEventListener('popstate',function(e){setView(e.state&&e.state.view);});
 /* after a reload the page is on the home screen again: the current history entry must say so too */
 try{window.history.replaceState(null,'');}catch(err){}
 /* what the Teambuilding script uses */
-var EVUI=window.EVUI={items:ITL.concat(STONES),tr:tr,esc:esc,spriteImg:spriteImg,typeChips:typeChips,TYC:TYC,tyInk:tyInk,natLab:natLab,showdownSet:showdownSet,parseShowdownSet:parseShowdownSet,copy:copyText,notify:say2,onLang:[]};
+var EVUI=window.EVUI={items:ITL.concat(STONES),itemList:ITL,STA:STA,BO:BO,abOpts:abOpts,sitBlock:sitBlock,metaFor:function(n){return META_BY[n];},metaSet:metaSet,go:go,onView:[],tr:tr,esc:esc,spriteImg:spriteImg,typeChips:typeChips,TYC:TYC,tyInk:tyInk,natLab:natLab,showdownSet:showdownSet,parseShowdownSet:parseShowdownSet,copy:copyText,notify:say2,onLang:[]};
+/* ---------- links with the Calculator and Teambuilding ---------- */
+var STATK=['hp','at','df','sa','sd','sp'],BRIDGE=null;
+/* your Pokémon as section 1 shows it; points left empty come from the result on screen, if it is for this Pokémon */
+function mySetNow(){var sp=$i('mSp').value.trim();if(!DEX[sp])return null;var L=LASTSHOW&&!$i('res').hidden&&LASTSHOW.M.name===sp?LASTSHOW.r:null,pts={};
+ STATK.forEach(function(k){var v=$i('lk_'+k).value;pts[k]=v!==''?+v:L?L.S[k]:0;});
+ return{sp:sp,it:itemLocked(sp)?'':$i('mIt').value,ab:$i('mAb').value,na:L?L.nat:$i('mNa').value==='*'?'Hardy':$i('mNa').value,st:$i('mSt').value,abOn:mySit.on,fainted:mySit.fa,pts:pts,mv:setMoves()};}
+/* a goal as a Calculator situation: your Pokémon on the left, the goal's opponent on the right */
+function goalToCalc(g,mine){var me=mine||mySetNow();if(!me){say2(tr('Choose your Pokémon in section 1 first.'));return;}
+ var c=oppCfg(g),f=g.f||newField(),side=['L','R'].map(function(s){var o={};CK.forEach(function(x){o[x[0]]=!!f[x[0]+s];});return o;});
+ var foe={sp:g.sp,it:g.it,ab:g.ab,na:g.na,st:g.st,pts:c.sp,bo:c.boosts,abOn:g.abOn,fainted:g.fainted,mv:[]},move={n:g.mv,crit:g.crit,hits:+g.hits||0},sel=[0,0];
+ me=Object.assign({},me);
+ if(g.t==='surv'){foe.mv=[move];me.bo=defBoost(g)||{};sel=[1,0];}
+ else if(g.t==='ko'){me.mv=[move].concat(me.mv.filter(function(m){return m!==g.mv})).slice(0,4);me.bo=myBoost(g);}
+ if(window.CALCUI.open({p1:me,p2:foe,field:{weather:f.weather,terrain:f.terrain,side:side},sel:sel}))go('calc');}
+function sendHtml(M,differs){if(!window.TEAMUI)return '';
+ return '<div class="send"><h2>'+tr('Send to')+'</h2>'+(differs?'<label>'+tr('Spread to send')+'</label><select id="sendWhich"><option value="min">'+tr('Minimum spread')+'</option><option value="full">'+tr('With the suggested leftover')+'</option></select>':'')+
+  '<button class="add" data-send="calc" type="button">'+tr('Try it in the Calculator')+'</button><label>'+tr('Save to team')+'</label><div class="cm-save"><select id="sendDest">'+window.TEAMUI.destinations(M.name)+'</select><button class="mini" data-send="team" type="button">'+tr('Save')+'</button></div><p class="mu toolmsg" role="status" aria-live="polite"></p></div>';}
+function resultSet(){var r=LAST.r,M=LAST.M,w=$i('sendWhich');return{sp:M.name,it:M.item||LOCK_ITEM_LOOKUP[M.name]||'',ab:M.ability,na:r.nat,st:M.status,abOn:M.abOn,fainted:M.fainted,pts:w&&w.value==='full'?r.S1:r.S,mv:setMoves()};}
+$i('res').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-send]');if(!b||!LAST)return;var set=resultSet();
+ if(b.dataset.send==='team'){var done=window.TEAMUI.save($i('sendDest').value,set,{spread:true});if(done){$i('sendDest').innerHTML=window.TEAMUI.destinations(set.sp,done.link);say2(done.message);}return;}
+ /* while the Calculator has no second Pokémon, the first goal gives the opponent, the move and the field */
+ var first=goals.filter(function(g){return DEX[g.sp]})[0];
+ if(first&&window.CALCUI.empty(1))goalToCalc(first,set);else if(window.CALCUI.load(0,set))go('calc');});
+EVUI.onView.push(function(v){var d=$i('sendDest');if(v==='ev'&&d&&LAST){var cur=d.value;d.innerHTML=window.TEAMUI.destinations(LAST.M.name);if(d.querySelector('option[value="'+cur+'"]'))d.value=cur;}});
+/* a Pokémon arriving from another tool becomes "your Pokémon"; goals set for a different one are only dropped if you agree */
+function takeSet(set){var sp=set.sp,cur=$i('mSp').value.trim(),change=sp!==cur;if(!DEX[sp])return false;
+ if(change&&goals.length){if(!confirm(tr('The EV Builder has goals for {0}. Remove them and continue with {1}?',[cur,sp])))return false;goals=[];}
+ var na=set.na&&set.na!=='Hardy'&&NATURES[set.na]?set.na:change?'*':$i('mNa').value;
+ $i('mSp').value=sp;lastMe=sp;$i('mAb').innerHTML=abOpts(sp,set.ab||defAb(sp));$i('mIt').disabled=itemLocked(sp);$i('mIt').value=!itemLocked(sp)&&ITL.indexOf(set.it)>=0?set.it:'';
+ $i('mNa').value=na;$i('mSt').value=set.st||'Healthy';mySit.on=!!set.abOn;mySit.fa=set.fainted||0;drawMySit();
+ if(change)STATK.forEach(function(k){$i('lk_'+k).value='';});
+ $i('res').hidden=true;LASTSHOW=null;drawShowcase();draw();queueSave();return true;}
+function drawBridge(){var box=$i('bridgeMsg'),b=BRIDGE;if(!b){box.innerHTML='';return;}
+ var txt=STATK.filter(function(k){return b.pts[k]}).map(function(k){return b.pts[k]+' '+NM[k]}).join(' / ');
+ box.innerHTML='<div class="bridge"><p class="ok">'+esc(tr(b.msg,[b.name]))+'</p>'+(txt?'<button type="button" class="mini" id="bridgeFix">'+esc(tr('Fix its current points ({0})',[txt]))+'</button>':'')+(b.notes.length?'<p class="mu">'+esc(tr('Not carried over, the EV Builder has no field for it: {0}.',[b.notes.join(', ')]))+'</p>':'')+'<p class="mu toolmsg" role="status" aria-live="polite"></p></div>';}
+$i('bridgeMsg').addEventListener('click',function(e){if(e.target.id!=='bridgeFix'||!BRIDGE)return;STATK.forEach(function(k){$i('lk_'+k).value=BRIDGE.pts[k]||0;});var d=$i('lk_hp').closest('details');if(d)d.open=true;queueSave();say2(tr('Points fixed in “Fix some of your points”.'));});
+$i('mSp').addEventListener('change',function(){BRIDGE=null;drawBridge();});
+function arrive(msg,set,notes){BRIDGE={msg:msg,name:set.sp,pts:set.pts,notes:notes||[]};drawBridge();go('ev');var m=$i('bridgeMsg');if(m.scrollIntoView)m.scrollIntoView({block:'center'});}
+EVUI.ev={
+ receive:function(set,from){if(!takeSet(set))return false;arrive(from==='team'?N_('{0} arrived from Teambuilding. Add your goals, then find the spread.'):N_('{0} arrived from the Calculator. Add your goals, then find the spread.'),set);return true;},
+ /* a Calculator result becomes a Survive or KO goal */
+ goal:function(kind,set,props,notes){if(!takeSet(set))return false;var g=cleanGoal(Object.assign(newGoal(kind),props));if(!g)return false;goals.push(g);draw();queueSave();
+  arrive(N_('Goal added from the Calculator for {0}: it is the last one in your list.'),set,notes);return true;}};
 /* ---------- interface language ---------- */
 var LANG_KEY='evsmith.lang';
 /* static texts of the page: the English HTML is the key (kept on the element the first time) */
@@ -657,6 +701,7 @@ function applyStatic(){var it=LANG==='it'&&typeof I18N_IT!=='undefined',get=func
  document.documentElement.lang=LANG;document.querySelectorAll('.lang-btn').forEach(function(b){b.textContent=LANG==='it'?'🌐 English':'🌐 Italiano';b.setAttribute('lang',LANG==='it'?'en':'it');});drawHomeMsg();}
 function setLang(l){LANG=l==='it'?'it':'en';applyStatic();fillSelects();acBox.setAttribute('aria-label',tr('Suggestions'));drawHpOpt();hpOptSum();drawMySit();drawShowcase();metaInfo();draw();if($i('allMon').open)amRender();
  if(LASTSHOW&&!$i('res').hidden)show(LASTSHOW.r,LASTSHOW.M,LASTSHOW.ms,true);
+ drawBridge();
  EVUI.onLang.forEach(function(f){f();});}
 document.querySelectorAll('.lang-btn').forEach(function(b){b.onclick=function(){setLang(LANG==='it'?'en':'it');try{window.localStorage.setItem(LANG_KEY,LANG);}catch(e){}};});
 (function(){var l=null;try{l=window.localStorage.getItem(LANG_KEY);}catch(e){}if(l!=='it')l='en';setLang(l);})();

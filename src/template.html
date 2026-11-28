@@ -13,19 +13,19 @@
 </head>
 <body>
 <header class="stage" id="stage"><div class="stage-in"><div class="hero"><svg viewBox="0 0 100 100" role="img" aria-label="EVSmith"><title>EVSmith</title><polygon points="50,50 50,6 88.1,28" style="fill:var(--s0);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,28 88.1,72" style="fill:var(--s1);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,72 50,94" style="fill:var(--s2);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 50,94 11.9,72" style="fill:var(--s3);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,72 11.9,28" style="fill:var(--s4);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,28 50,6" style="fill:var(--s5);stroke:var(--bg);stroke-width:2.5"/></svg><h1>EVSmith</h1></div>
-<p class="tag" data-i18n>Two tools for Pokémon Champions: build a team around the meta, and find the Stat Point spread each Pokémon needs.</p>
-<div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button></div>
+<p class="tag" data-i18n>Three tools for Pokémon Champions: calculate damage, build a team around the meta, and find the Stat Point spread each Pokémon needs.</p>
+<div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button></div>
 <div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button></div><p class="mu home-msg" role="status"></p></div>
 <div class="stage-3d" id="stage3d"></div><p class="stage-hint" id="stageHint" data-i18n>Drag to rotate</p>
 <span class="sr" id="stageAlt" data-i18n>Interactive 3D model of Garchomp. Drag it to turn it, or use the left and right arrow keys.</span></header>
 <script>(function(){var d=document.documentElement,p=location.protocol;if(p!=="http:"&&p!=="https:")return;d.classList.add("has-stage");function off(){d.classList.remove("has-stage")}import("./hero/hero.js").then(function(m){return m.mount(document.getElementById("stage3d"),{url:"hero/garchomp.glb",labelId:"stageAlt",onLost:off})}).catch(off)})();</script>
 <main id="app">
 <header class="top"><div class="top-in"><div class="hero"><svg viewBox="0 0 100 100" role="img" aria-label="EVSmith"><title>EVSmith</title><polygon points="50,50 50,6 88.1,28" style="fill:var(--s0);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,28 88.1,72" style="fill:var(--s1);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,72 50,94" style="fill:var(--s2);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 50,94 11.9,72" style="fill:var(--s3);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,72 11.9,28" style="fill:var(--s4);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,28 50,6" style="fill:var(--s5);stroke:var(--bg);stroke-width:2.5"/></svg><h1>EVSmith</h1></div>
-<p class="tag" data-i18n>Two tools for Pokémon Champions: build a team around the meta, and find the Stat Point spread each Pokémon needs.</p></div><div class="hero-art" id="heroArt" aria-hidden="true"></div></header>
-<div class="home-alt"><div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button></div>
+<p class="tag" data-i18n>Three tools for Pokémon Champions: calculate damage, build a team around the meta, and find the Stat Point spread each Pokémon needs.</p></div><div class="hero-art" id="heroArt" aria-hidden="true"></div></header>
+<div class="home-alt"><div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button></div>
 <div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button></div><p class="mu home-msg" role="status"></p></div>
 
-<nav class="nav" aria-label="EVSmith"><span class="brand">EVSmith</span><button type="button" data-go="home">⌂ Home</button><button type="button" data-go="ev">EV Builder</button><button type="button" data-go="team">Teambuilding</button><button type="button" class="mini lang-btn" id="langBtn">🌐 Italiano</button></nav>
+<nav class="nav" aria-label="EVSmith"><span class="brand">EVSmith</span><button type="button" data-go="home">⌂ Home</button><button type="button" data-go="ev">EV Builder</button><button type="button" data-go="team">Teambuilding</button><button type="button" data-go="calc">Calculator</button><button type="button" class="mini lang-btn" id="langBtn">🌐 Italiano</button></nav>
 
 <div class="view" id="viewEv">
 <div class="layout">
@@ -79,6 +79,7 @@
 
 <div class="card">
 <h2><span class="n">1</span><span data-i18n>Your Pokémon</span></h2>
+<div id="bridgeMsg"></div>
 <input class="ac" data-ac="mon" autocomplete="off" autocapitalize="off" spellcheck="false" id="mSp" placeholder="Pokémon (e.g. Incineroar)" data-i18n-ph>
 <div id="showcase"></div>
 <div class="g2"><div><label data-i18n>Ability</label><select id="mAb"></select></div><div><label data-i18n>Item</label><select id="mIt"></select></div></div>
@@ -164,6 +165,17 @@
 </div>
 </div>
 
+<div class="view" id="viewCalc">
+<div class="card" id="calcResults"></div>
+<div class="calc-grid">
+<section class="card calc-mon" id="calcMon0" data-side="0" aria-labelledby="calcH0"></section>
+<section class="card calc-mon" id="calcMon1" data-side="1" aria-labelledby="calcH1"></section>
+<section class="card calc-field" id="calcField"></section>
+</div>
+<p class="mu" data-i18n>Level 50, IVs 31. The layout and the knock out descriptions follow <a href="https://github.com/nerd-of-now/NCP-VGC-Damage-Calculator" rel="noopener noreferrer">Nerd of Now’s NCP VGC Damage Calculator</a>; the damage is computed by the EVSmith engine.</p>
+<div class="calc-bar" id="calcBar" aria-hidden="true" hidden></div>
+</div>
+
 <footer class="disc">
 <p data-i18n><b>Unofficial fan project.</b> EVSmith is not affiliated with, sponsored by or endorsed by Nintendo, Game Freak, Creatures Inc. or The Pokémon Company. Pokémon and all related names are trademarks of their respective owners and are used here only to identify the games’ characters and mechanics. EVSmith is free and has no commercial purpose.</p>
 <ul>
@@ -205,9 +217,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script>@@src/teamdata.js@@</script>
 <script>@@src/sprites.js@@</script>
 <script>@@src/engine.js@@</script>
+<script>@@src/kochance.js@@</script>
 <script>@@src/i18n.it.js@@</script>
 <script>@@src/ui.js@@</script>
 <script>@@src/teamlogic.js@@</script>
 <script>@@src/teamui.js@@</script>
+<script>@@src/calcui.js@@</script>
 </body>
 </html>

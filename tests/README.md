@@ -25,6 +25,10 @@ Regression tests for the built page, `../dist/EVSmith.html`. Nothing here ships 
 * `weather.js` checks every weather (none, Sun, Rain, Sand, Snow) on moves of nine types against Rock, Ice and other defenders, plus explicit ×1.5 / ×0.5 expectations, Cloud Nine / Air Lock, weather set by abilities, Weather Ball, Solar Beam, Sand Force, Solar Power, Mega Sol (compared with the same attack under Sun, since @smogon/calc does not know it), the speed abilities, Forecast and Skill Link, then about 50 damage abilities as attacker and defender on random moves, each also required to change damage at least once. Zero differences are tolerated. Parental Bond is not compared on moves that lower the user's stats (Overheat, Leaf Storm...): @smogon/calc lowers them between the two hits, EVSmith does not.
 * `features.js` checks the Resistance mode by exhaustive search of the split, the "why these points" pins, Foul Play and Sand Spit.
 * `app-logic.js` tests the pure functions of the interface: saved state, share link and Showdown export, the order of the goal list (blocks, moves, old saves), the real `metaGoals` code (with a stubbed page) and the Mega Floette share link from the issue (Perfect spread keeps Recovery and beats the old spreads).
+* `calculator.js` checks the chance to knock out (rolls over several turns, hazards, berries, end-of-turn effects) on cases worked out by hand, and
+  the engine options only the Calculator uses (Protect, singles screens, Gravity, current HP, move overrides, Intimidate off, the later turns
+  without Multiscale). The Calculator was also compared by hand with Nerd of Now's calculator on random cases (2026-11-28); that comparison needs a
+  copy of that project and a browser, and is not part of the repository.
 * `contrast.js` checks the WCAG contrast of the colour tokens, light and dark.
 * `i18n.js` checks that every interface text has an Italian translation with the same placeholders and HTML tags, and that no translation is unused.
 

@@ -28,12 +28,27 @@ A usage guide is built into the page ("How to use EVSmith").
 
 ## Teambuilding
 
-The home screen leads to two tools: **EV Builder** (everything above) and **Teambuilding**.
+The home screen leads to three tools: **EV Builder** (everything above), **Teambuilding** and the **Calculator**.
 
 - Build a team of up to six sets, as in Pokémon Showdown (item, ability, nature, moves, Stat Points); import and export it as Showdown text. Keep several teams, each with its own name and small pictures of its Pokémon; they are saved in your browser.
 - Once the team has a Pokémon, get suggested partners, each with a short reason.
 - The score combines tournament teammates and usage (about 44%), shared weaknesses and coverage (37%) and missing moves (19%). For coverage, a partner only counts its attacks of its own types. The score measures fit, not the chance to win.
 - Teammate data comes from tournament team lists (`tools/update-teams.js`). Until it has been collected, suggestions use overall usage, types and moves.
+
+## Calculator
+
+- A damage calculator on its own screen, modelled on [Nerd of Now's NCP VGC Damage Calculator](https://github.com/nerd-of-now/NCP-VGC-Damage-Calculator): two Pokémon with four moves each, the damage of every move in both directions, the damage rolls and the chance to knock out, with field options for doubles and singles.
+- Start from a blank set, a tournament set, a saved team member or a Showdown set.
+- Known limits: abilities that change between the hits of one move (Stamina, Weak Armor), Klutz, Plus / Minus and terrain seeds are not applied, and Psychic Terrain does not stop priority moves. Protect blocks a move unless something gets through it.
+
+## Moving between the tools
+
+The tools send sets to each other with buttons; nothing is synchronized behind your back.
+
+- **Teambuilding → Calculator or EV Builder:** every set in a team has "Send to" buttons.
+- **Calculator → EV Builder:** "Use in EV Builder", or turn the current matchup into a goal ("survive this move", "get this KO"). Options the optimizer does not use are listed after the transfer.
+- **EV Builder → Calculator:** open any goal, or the finished spread, in the Calculator.
+- **Calculator or EV Builder → Teambuilding:** save the set into a team.
 
 ## How it is checked
 

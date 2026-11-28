@@ -29,10 +29,11 @@ var NO_INTI={'Clear Body':1,'White Smoke':1,'Full Metal Body':1,'Hyper Cutter':1
 
 function mkMove(n,o){var d=MV[n]||{type:'Normal',category:'Status',bp:0},m={};for(var k in d)m[k]=d[k];m.name=n;
  var hr=d.hitRange,h=1;if(typeof hr==='number')h=hr;else if(hr&&hr.length===2)h=3;m.hits=h;m.crit=false;
- if(o){if(o.crit)m.crit=true;if(+o.hits)m.hits=+o.hits;}return m;}
+ /* the calculator may change a move's power, type or category */
+ if(o){if(o.crit)m.crit=true;if(+o.hits)m.hits=+o.hits;if(+o.bp>0)m.bp=+o.bp;if(o.type)m.type=o.type;if(o.category)m.category=o.category;}return m;}
 function mkPoke(c){var d=DEX[c.name],p={name:c.name};p.t1=d.t1;p.t2=d.t2||'';p.types=[d.t1].concat(d.t2?[d.t2]:[]);
  var s=c.sp||{};p.sps={hp:s.hp||0,at:s.at||0,df:s.df||0,sa:s.sa||0,sd:s.sd||0,sp:s.sp||0};
- p.nature=c.nature||'Hardy';p.maxHP=hpOf(d.bs.hp,p.sps.hp);p.curHP=p.maxHP;
+ p.nature=c.nature||'Hardy';p.maxHP=hpOf(d.bs.hp,p.sps.hp);p.curHP=c.curHP?Math.max(1,Math.min(p.maxHP,Math.round(c.curHP))):p.maxHP;p.noInti=!!c.noInti;
  p.rawStats={};p.boosts={};K5.forEach(function(k){p.rawStats[k]=statOf(d.bs[k],p.sps[k],p.nature,k);p.boosts[k]=(c.boosts&&c.boosts[k])||0;});
  p.ab=c.ability||d.ab||'';p.ability=p.ab;var lk=LOCK[c.name];p.item=lk!==undefined?lk:(c.item||'');
  p.status=c.status||'Healthy';p.weight=d.w||1;p.abOn=!!c.abOn;p.fainted=Math.max(0,Math.min(5,+c.fainted||0));
@@ -51,7 +52,7 @@ function resolve(me,opp){
  return{weather:(W==='auto'||W===undefined)?auto(WSET):W,terrain:(T==='auto'||T===undefined)?auto(TSET):T,cn:cn};}
 function effB(p,k){return Math.max(-6,Math.min(6,p.boosts[k]||0));}
 function inti(src,tgt,bounced){ /* Intimidate */
- if(src.ab!=='Intimidate')return;
+ if(src.ab!=='Intimidate'||src.noInti)return;
  if(tgt.ab==='Mirror Armor'&&!bounced){inti({ab:'Intimidate'},src,true);return;}
  if(NO_INTI[tgt.ab])return;
  var d=tgt.ab==='Contrary'?1:tgt.ab==='Simple'?-2:tgt.ab==='Guard Dog'?1:-1;
@@ -67,7 +68,7 @@ function speedOf(p,ctx,side){var s=Math.floor(p.rawStats.sp*stg(p.boosts.sp||0))
  if(p.ab==='Quick Feet'&&p.status!=='Healthy')s=am(s,6144);else if(p.status==='Paralyzed')s=Math.floor(s/2);
  if(p.item==='Iron Ball')s=Math.floor(s/2);
  return s;}
-function grounded(p,abIgnored){return p.types.indexOf('Flying')<0&&(abIgnored?true:(p.ab!=='Levitate'&&p.ab!=='Eelevate'))&&p.item!=='Air Balloon';}
+function grounded(p,abIgnored){if(FIELD.gravity)return true;return p.types.indexOf('Flying')<0&&(abIgnored?true:(p.ab!=='Levitate'&&p.ab!=='Eelevate'))&&p.item!=='Air Balloon';}
 
 function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  var dSide=aSide==='L'?'R':'L',abA=a.ab,abD=d.ab;
@@ -84,9 +85,9 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(abA==='Liquid Voice'&&mv.isSound)type='Water';
  var aTypes=(abA==='Libero'||abA==='Protean')?[type]:a.types;
  /* immunità */
- var imm=false;
- if((abD==='Levitate'||abD==='Eelevate')&&type==='Ground')imm=true;
- if(d.item==='Air Balloon'&&type==='Ground')imm=true;
+ var imm=false,grav=!!FIELD.gravity;
+ if(!grav&&(abD==='Levitate'||abD==='Eelevate')&&type==='Ground')imm=true;
+ if(!grav&&d.item==='Air Balloon'&&type==='Ground')imm=true;
  if((abD==='Volt Absorb'||abD==='Lightning Rod'||abD==='Motor Drive')&&type==='Electric')imm=true;
  if((abD==='Water Absorb'||abD==='Dry Skin')&&type==='Water')imm=true;
  if(abD==='Flash Fire'&&type==='Fire')imm=true;
@@ -102,10 +103,14 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
   if(mv.name==='Freeze-Dry'&&t==='Water')x=2;
   if(x===0&&(mv.name==='Future Sight'||mv.name==='Doom Desire'))x=1;
   if(x===0&&abA==='Scrappy'&&t==='Ghost'&&(type==='Normal'||type==='Fighting'))x=1;
-  if(mv.name==='Thousand Arrows'&&t==='Flying')x=1;
+  if((mv.name==='Thousand Arrows'||grav&&type==='Ground')&&t==='Flying')x=1;
   if(mv.name==='Flying Press')x*=te('Flying',t);
   eff*=x;});
  if(eff===0)return{r:null,notes:[]};
+ /* Protect stops the move; Piercing Drill and Unseen Fist let a quarter of a contact move through */
+ var quarter=false;
+ if(FIELD['protect'+dSide]&&!/^(Feint|Phantom Force|Shadow Force|Hyperspace Fury|Hyperspace Hole)$/.test(mv.name)){
+  if((abA==='Piercing Drill'||abA==='Unseen Fist')&&mv.makesContact)quarter=true;else return{r:null,why:'protect',notes:[]};}
  /* potenza base speciale */
  var n=mv.name,dst=d.status!=='Healthy';
  if(n==='Facade'&&a.status!=='Healthy'&&a.status!=='Asleep'&&a.status!=='Frozen')bp*=2;
@@ -118,7 +123,8 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(n==='Expanding Force'&&tr==='Psychic'&&grounded(a,false))bm.push(6144);
  if(n==='Low Kick'||n==='Grass Knot'){var w=d.weight*(abD==='Heavy Metal'?2:abD==='Light Metal'?.5:1);bp=w<10?20:w<25?40:w<50?60:w<100?80:w<200?100:120;}
  if(n==='Heavy Slam'||n==='Heat Crash'){var wa=a.weight*(abA==='Heavy Metal'?2:abA==='Light Metal'?.5:1),wd=d.weight*(abD==='Heavy Metal'?2:abD==='Light Metal'?.5:1),r=wa/wd;bp=r>=5?120:r>=4?100:r>=3?80:r>=2?60:40;}
- if(a.abOn&&LOWHP[abA]&&(n==='Eruption'||n==='Water Spout'||n==='Dragon Energy')){bp=Math.max(1,Math.floor(150*Math.floor(a.maxHP/3)/a.maxHP));} /* at 1/3 HP these moves lose power */
+ if(n==='Eruption'||n==='Water Spout'||n==='Dragon Energy'){ /* power follows the HP left; the "1/3 HP or less" switch of a Blaze-type ability means exactly a third */
+  var hpNow=a.abOn&&LOWHP[abA]&&a.curHP===a.maxHP?Math.floor(a.maxHP/3):a.curHP;if(hpNow<a.maxHP)bp=Math.max(1,Math.floor(bp*hpNow/a.maxHP));}
  if(n==='Gyro Ball')bp=Math.min(150,Math.floor(25*ctx.dSpeed/Math.max(1,ctx.aSpeed))+1);
  if(n==='Electro Ball'){var q=ctx.aSpeed/Math.max(1,ctx.dSpeed);bp=q>=4?150:q>=3?120:q>=2?80:q>=1?60:40;}
  if(n==='Stored Power'||n==='Power Trip'){var pb=0;K5.forEach(function(k){if(a.boosts[k]>0)pb+=a.boosts[k]});bp=20+20*pb;}
@@ -127,16 +133,15 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(n==='Misty Explosion'&&tr==='Misty'&&grounded(a,false))bm.push(6144);
  if(n==='Triple Axel')bp=20*hitNo;if(n==='Triple Kick')bp=10*hitNo;
  /* danno fisso */
- if(n==='Seismic Toss'||n==='Night Shade')return{r:[50],fixed:true,notes:[]};
- if(n==='Dragon Rage')return{r:[40],fixed:true,notes:[]};
- if(n==='Sonic Boom')return{r:[20],fixed:true,notes:[]};
- if(n==='Super Fang'||n==="Nature's Madness"||n==='Ruination')return{r:[Math.max(1,Math.floor(d.curHP/2))],fixed:true,notes:[]};
+ var fixed=n==='Seismic Toss'||n==='Night Shade'?50:n==='Dragon Rage'?40:n==='Sonic Boom'?20:n==='Super Fang'||n==="Nature's Madness"||n==='Ruination'?Math.max(1,Math.floor(d.curHP/2)):0;
+ if(fixed)return{r:[quarter?Math.max(1,rnd(fixed*1024/4096)):fixed],fixed:true,notes:[],through:quarter?['Protect']:[]};
  /* modificatori della potenza */
  if(FIELD['helpingHand'+aSide]){bm.push(6144);notes.push('Helping Hand');}
  if(abA==='Analytic'&&ctx.aSpeed<=ctx.dSpeed){bm.push(5325);notes.push(abA);}
  if(abA==='Steely Spirit'&&type==='Steel'){bm.push(6144);notes.push(abA);}
  if(abA==='Supreme Overlord'&&a.fainted>0){bm.push(OVERLORD[a.fainted]);notes.push(abA+' '+a.fainted);}
- if(abA==='Electromorphosis'&&a.abOn&&type==='Electric'){bm.push(8192);notes.push('Charge');}
+ if((abA==='Electromorphosis'&&a.abOn||FIELD['charge'+aSide])&&type==='Electric'){bm.push(8192);notes.push('Charge');}
+ if(FIELD['steelySpirit'+aSide]&&type==='Steel'){bm.push(6144);notes.push('Ally Steely Spirit');}
  if(abA==='Technician'&&bp<=60){bm.push(6144);notes.push(abA);}
  if(abA==='Iron Fist'&&mv.isPunch){bm.push(4915);notes.push(abA);}
  if(abA==='Strong Jaw'&&mv.isBite){bm.push(6144);notes.push(abA);}
@@ -148,7 +153,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(abA==='Sheer Force'&&mv.hasSecondaryEffect){bm.push(5325);notes.push(abA);}
  if(abA==='Sand Force'&&wx==='Sand'&&(type==='Rock'||type==='Ground'||type==='Steel')){bm.push(5325);notes.push(abA);}
  if(ate){bm.push(4915);notes.push(abA);}
- if(type==='Fairy'&&(abA==='Fairy Aura'||d.ab==='Fairy Aura')){bm.push(5448);notes.push('Fairy Aura');}
+ if(type==='Fairy'&&(abA==='Fairy Aura'||d.ab==='Fairy Aura'||FIELD.fairyAura)){bm.push(5448);notes.push('Fairy Aura');}
  if(physical&&a.item==='Muscle Band'||!physical&&a.item==='Wise Glasses'){bm.push(4505);notes.push(a.item);}
  if(a.item==='Normal Gem'&&type==='Normal'){bm.push(5325);notes.push('Normal Gem');}
  if(TYPEITEM[a.item]===type){bm.push(4915);notes.push(a.item);}
@@ -166,7 +171,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  var atkAb=a.ab;
  if(physical&&(atkAb==='Huge Power'||atkAb==='Pure Power')){am_.push(8192);notes.push(atkAb);}
  if(physical&&atkAb==='Hustle'){am_.push(6144);notes.push(atkAb);}
- if(a.abOn&&((LOWHP[atkAb]&&LOWHP[atkAb]===type)||(atkAb==='Flash Fire'&&type==='Fire'))){am_.push(6144);notes.push(atkAb);}
+ if((LOWHP[atkAb]===type&&(a.abOn||a.curHP*3<=a.maxHP))||(a.abOn&&atkAb==='Flash Fire'&&type==='Fire')){am_.push(6144);notes.push(atkAb);}
  if(a.abOn&&atkAb==='Stakeout'){am_.push(8192);notes.push(atkAb);}
  if(physical&&atkAb==='Guts'&&a.status!=='Healthy'){am_.push(6144);notes.push(atkAb);}
  if(!physical&&atkAb==='Solar Power'&&wx==='Sun'){am_.push(6144);notes.push(atkAb);}
@@ -199,10 +204,12 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  var stab=4096;if(aTypes.indexOf(type)>=0)stab=abA==='Adaptability'?8192:6144;
  var burn=a.status==='Burned'&&physical&&abA!=='Guts'&&!mv.ignoresBurn;
  var fm=[];
- var scr=!crit&&abA!=='Infiltrator'&&!mv.ignoresScreens;
- if(scr&&(sideOn('auroraVeil',dSide)||(physical&&sideOn('reflect',dSide))||(!physical&&sideOn('lightScreen',dSide))))fm.push(2732);
- if(sideOn('friendGuard',dSide)&&abA!=='Mold Breaker')fm.push(3072);
- if(abD==='Multiscale'&&hitNo===1&&d.curHP===d.maxHP){fm.push(2048);dn.push(abD);}
+ var scr=!crit&&abA!=='Infiltrator'&&!mv.ignoresScreens,screen='';
+ if(scr)screen=sideOn('auroraVeil',dSide)?'Aurora Veil':physical&&sideOn('reflect',dSide)?'Reflect':!physical&&sideOn('lightScreen',dSide)?'Light Screen':'';
+ if(screen)fm.push(FIELD.singles?2048:2732);
+ if(sideOn('friendGuard',dSide)&&abA!=='Mold Breaker'){fm.push(3072);dn.push('Friend Guard');}
+ /* ctx.later = a following turn: the effects that only work once are over */
+ if(abD==='Multiscale'&&hitNo===1&&!ctx.later&&d.curHP===d.maxHP){fm.push(2048);dn.push(abD);}
  if((abD==='Fluffy'||abD==='Aura Guard')&&mv.makesContact)fm.push(2048);
  if(abD==='Fluffy'&&type==='Fire')fm.push(8192);
  if(abD==='Punk Rock'&&mv.isSound)fm.push(2048);
@@ -212,7 +219,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(crit&&abA==='Sniper')fm.push(6144);
  if((n==='Collision Course'||n==='Electro Drift')&&eff>1)fm.push(5461);
  var bt=d.item.replace(' Berry','');
- if(d.item&&/ Berry$/.test(d.item)&&hitNo===1&&BERRY[bt]===type&&abA!=='Unnerve'&&(eff>1||bt==='Chilan')){fm.push(d.ab==='Ripen'?1024:2048);dn.push(d.item);}
+ if(d.item&&/ Berry$/.test(d.item)&&hitNo===1&&!ctx.later&&BERRY[bt]===type&&abA!=='Unnerve'&&(eff>1||bt==='Chilan')){fm.push(d.ab==='Ripen'?1024:2048);dn.push(d.item);}
  var fmod=chain(fm),rolls=[];
  for(var i=0;i<16;i++){
   var x=Math.floor(base*(85+i)/100);
@@ -220,8 +227,9 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
   x=Math.floor(x*eff);
   if(burn)x=Math.floor(x/2);
   if(fmod!==4096)x=rnd(x*fmod/4096);
+  if(quarter)x=rnd(x*1024/4096);
   rolls.push(Math.max(1,x));}
- return{r:rolls,notes:notes,dn:dn,type:type,eff:eff,atkK:atkK,defK:defK,ab:ab,wx:wx,tr:tr};}
+ return{r:rolls,notes:notes,dn:dn,type:type,eff:eff,atkK:atkK,defK:defK,ab:ab,wx:wx,tr:tr,through:[screen,quarter?'Protect':''].filter(Boolean)};}
 
 function toBlade(a){var d=DEX['Aegislash-Blade'];if(!d)return a;var b=Object.assign({},a);b.rawStats={};K5.forEach(function(k){b.rawStats[k]=statOf(d.bs[k],a.sps[k],a.nature,k)});b.types=[d.t1].concat(d.t2?[d.t2]:[]);b.weight=d.w||a.weight;return b;}
 function calcMove(a,d,mv,ctx,aSide){
@@ -231,27 +239,30 @@ function calcMove(a,d,mv,ctx,aSide){
   var phys=mv.name==='Photon Geyser'?A_(a,'at')>A_(a,'sa'):(A_(a,'at')/A_(d,'df'))>(A_(a,'sa')/A_(d,'sd'));
   mv=Object.assign({},mv,{category:phys?'Physical':'Special',_pick:1,makesContact:phys&&mv.name==='Shell Side Arm'?true:mv.makesContact});}
  var out={damage:[0],description:''};
- if(!mv||mv.category==='Status'||mv.name==='(No Move)')return out;
+ if(!mv||mv.category==='Status'||mv.name==='(No Move)'){out.why='status';return out;}
  var crit=mv.crit||!!mv.alwaysCrit||(a.ab==='Merciless'&&(d.status==='Poisoned'||d.status==='Badly Poisoned'));if(crit&&(d.ab==='Shell Armor'||d.ab==='Battle Armor')&&a.ab!=='Mold Breaker')crit=false;
  var hits=mv.hits||1;if(a.ab==='Skill Link'&&mv.hitRange&&mv.hitRange.length===2)hits=mv.hitRange[1];
  var tot=null,first=null,parts=[];
  var pb=a.ab==='Parental Bond'&&hits===1&&!mv.isSpread;if(pb)hits=2;
  for(var h=1;h<=hits;h++){
   var o=oneHit(a,d,mv,ctx,aSide,h,crit,pb&&h===2);
-  if(!o.r){out.damage=[0];out.description=a.name+' '+mv.name+' vs. '+d.name+': no effect';return out;}
+  if(!o.r){out.damage=[0];out.why=o.why||'immune';out.description=a.name+' '+mv.name+' vs. '+d.name+': '+(out.why==='protect'?'blocked by Protect':'no effect');return out;}
   if(!first)first=o;
   var rr=o.r;
   parts.push(rr.slice());tot=tot?tot.map(function(v,i){return v+(rr[i%rr.length])}):rr.slice();}
- out.damage=tot;out.parts=parts;
+ out.damage=tot;out.parts=parts;out.crit=crit;
+ if(first.fixed){out.description=a.name+' '+mv.name+' vs. '+d.sps.hp+' HP '+d.name+(first.through.length?' through '+first.through.join(' and '):'');return out;}
  var ak=first.atkK,pl=function(p,k){var m=NAT[p.nature]||['',''];return m[0]!==m[1]&&m[0]===k?'+':''};
  var lbl={at:'Atk',df:'Def',sa:'SpA',sd:'SpD',sp:'Spe'};
  var ap=(ak==='df'&&mv.name==='Body Press')?a:(mv.name==='Foul Play'?d:a);
  var dK=first.defK;
- out.description=(first.ab>0?'+'+first.ab+' ':first.ab<0?first.ab+' ':'')+ap.sps[ak]+pl(ap,ak)+' '+lbl[ak]+' '+first.notes.filter(function(x,i,s){return s.indexOf(x)===i}).join(' ')+' '+a.name+' '+mv.name+(hits>1?' ('+hits+' hits)':'')+(crit?' (crit)':'')+' vs. '+d.sps.hp+' HP / '+d.sps[dK]+pl(d,dK)+' '+lbl[dK]+' '+(first.dn||[]).join(' ')+' '+d.name+(first.wx?' in '+first.wx:'')+(first.tr?' on '+first.tr+' Terrain':'');
+ out.description=(first.ab>0?'+'+first.ab+' ':first.ab<0?first.ab+' ':'')+ap.sps[ak]+pl(ap,ak)+' '+lbl[ak]+' '+first.notes.filter(function(x,i,s){return s.indexOf(x)===i}).join(' ')+' '+a.name+' '+mv.name+(hits>1?' ('+hits+' hits)':'')+(crit?' (crit)':'')+' vs. '+d.sps.hp+' HP / '+d.sps[dK]+pl(d,dK)+' '+lbl[dK]+' '+(first.dn||[]).join(' ')+' '+d.name+(first.wx?' in '+first.wx:'')+(first.tr?' on '+first.tr+' Terrain':'')+(first.through.length?' through '+first.through.join(' and '):'');
  out.description=out.description.replace(/\s+/g,' ');
  return out;}
 
-function calc(me,opp){
+/* calc(me, opp): the first move of each side. calc(me, opp, true): every move, each with .later (the same move on a
+   following turn, when Multiscale and a type berry no longer work) */
+function calc(me,opp,all){
  var NOTRACE={Trace:1,Imposter:1,'Neutralizing Gas':1,Receiver:1,'Power of Alchemy':1,Disguise:1,'Stance Change':1,Illusion:1};
  if(me.ab==='Trace'&&!NOTRACE[opp.ab])me.ab=opp.ab;else if(opp.ab==='Trace'&&!NOTRACE[me.ab])opp.ab=me.ab;
  var ctx=resolve(me,opp);
@@ -261,8 +272,9 @@ function calc(me,opp){
  ctx.mySpeed=speedOf(me,ctx,'L');ctx.oppSpeed=speedOf(opp,ctx,'R');
  var res={mine:[],theirs:[],mySpeed:ctx.mySpeed,oppSpeed:ctx.oppSpeed};
  var c1={weather:ctx.weather,terrain:ctx.terrain,cn:ctx.cn,aSpeed:ctx.mySpeed,dSpeed:ctx.oppSpeed},c2={weather:ctx.weather,terrain:ctx.terrain,cn:ctx.cn,aSpeed:ctx.oppSpeed,dSpeed:ctx.mySpeed};
- me.moves.slice(0,1).forEach(function(m){res.mine.push(calcMove(me,opp,m,c1,'L'))});
- opp.moves.slice(0,1).forEach(function(m){res.theirs.push(calcMove(opp,me,m,c2,'R'))});
+ function run(a,d,c,side,list){a.moves.slice(0,all?4:1).forEach(function(m){var o=calcMove(a,d,m,c,side);if(all&&!o.why)o.later=calcMove(a,d,m,Object.assign({later:true},c),side).parts;list.push(o);});}
+ run(me,opp,c1,'L',res.mine);run(opp,me,c2,'R',res.theirs);
+ res.weather=ctx.cn?'':ctx.weather;res.terrain=ctx.terrain;
  if(!res.mine.length)res.mine.push({damage:[0],description:''});if(!res.theirs.length)res.theirs.push({damage:[0],description:''});
  return res;}
 G.ENG={mkPoke:mkPoke,mkField:mkField,calc:calc,statOf:statOf,hpOf:hpOf,te:te,TYPES:TYPES,ATE:ATE};

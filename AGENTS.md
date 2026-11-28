@@ -10,7 +10,7 @@ EVSmith: a Stat Point spread optimizer for **Pokémon Champions** (level 50, dou
 Pokémon must survive, KO and outspeed; it finds the 66-point spread (max 32 per stat) that does it: with the fewest points ("Minimum points") or using every
 point for the best margins ("Perfect spread"). Everything runs in the browser; there is no server and no tracking.
 
-- Two tools behind a home screen: **EV Builder** (the optimizer) and **Teambuilding** (team editor with partner suggestions). The page always opens on the home screen, also from a share link.
+- Three tools behind a home screen: **EV Builder** (the optimizer), **Teambuilding** (team editor with partner suggestions) and **Calculator** (damage calculator modelled on Nerd of Now's NCP VGC Damage Calculator). The page always opens on the home screen, also from a share link.
 - Ships as one HTML file, `dist/EVSmith.html` (about 440 KB), plus `sw.js`, `manifest.webmanifest` and `icons/` next to it
   for the installable/offline version (only used when served over http/https).
 - Repository: `github.com/algos00/evsmith` (public, MIT). Live: https://algos00.github.io/evsmith/ (GitHub Pages).
@@ -41,8 +41,9 @@ point for the best margins ("Perfect spread"). Everything runs in the browser; t
 | `src/template.html` | page structure and texts (including the built-in guide and disclaimer) |
 | `src/style.css` | styles, mobile first, two columns from 1000 px |
 | `src/engine.js` | damage engine (`ENG`) |
-| `src/ui.js` | optimizer (`solve`, `sv`, `gp`, `ko`, ...) and the whole interface |
-
+| `src/ui.js` | optimizer (`solve`, `sv`, `gp`, `ko`, ...), the EV Builder and shared interface |
+| `src/kochance.js` | chance to knock out (`KO`, no DOM): rolls over several turns, hazards, berries, end-of-turn effects |
+| `src/calcui.js` | Calculator interface (`CALCUI`). State key `evsmith.calc.v1`. The tools talk through `EVUI` (`ui.js`), `TEAMUI` (`teamui.js`) and `CALCUI` |
 | `src/teamlogic.js` | Teambuilding suggestions (`TEAM`, no DOM): sub-scores meta / type / roles and their weights |
 | `src/teamui.js` | Teambuilding interface; it uses the helpers `ui.js` exports in `window.EVUI`. State key `evsmith.team.v1` |
 | `src/teamdata.js` | teammate counts, **generated** by `tools/update-teams.js` (`var TEAMDATA=null` until collected) |
@@ -99,8 +100,8 @@ are limited by the "how many extra points can the meta use" setting, counted fro
 - **Translations.** Keys of `I18N_IT` are the exact English strings used in `template.html` (`data-i18n`,
   `data-i18n-ph`, `data-i18n-title`) and in `ui.js` (`tr()`, `N_()`). Change an English text and its key must change too;
   `tests/i18n.js` reports missing and unused keys. Game names (Pokémon, moves, abilities, items, natures) stay in English.
-- **Sections:** `<html data-view="home|ev|team">` (CSS shows the matching block); `setView` in `ui.js`. The address is not changed, the history entry holds the section.
-- **Browser storage keys:** `evsmith.state.v1` (saved form) and `evsmith.lang`. Share links use `#s=`. Changing the state
+- **Sections:** `<html data-view="home|ev|team|calc">` (CSS shows the matching block); `setView` in `ui.js`. The address is not changed, the history entry holds the section.
+- **Browser storage keys:** `evsmith.state.v1` (saved form), `evsmith.team.v1`, `evsmith.calc.v1` and `evsmith.lang`. Share links use `#s=`. Changing the state
   format must stay readable by old saved states and old links (`cleanState`, `decodeShare`).
 - **Service worker cache** is named after the version (`evsmith-<version>-shell`); a release invalidates it by itself.
 - **Tournament data requests** wait 10 s between calls (the site's robots.txt crawl delay). Do not lower it.
@@ -119,7 +120,7 @@ npm run update-teams      # refresh src/teamdata.js (network, see tools/README.m
 
 Single checks, from `tests/`: `node compare-smogon.js [seed] [cases]`, `node optimizer-bruteforce.js [seed] [scenarios]
 [autoNatureScenarios] [k/n]`, `node situational.js`, `node features.js`, `node app-logic.js`, `node contrast.js`,
-`node team.js`, `node i18n.js`. A failing check in `run-all.js` prints the exact command to reproduce it. `EVSMITH_HTML=path`
+`node team.js`, `node calculator.js`, `node i18n.js`. A failing check in `run-all.js` prints the exact command to reproduce it. `EVSMITH_HTML=path`
 tests another build.
 
 ### What to run when
@@ -133,7 +134,7 @@ tests another build.
 
 What each check does is in `tests/README.md`. In short: the damage engine and the situational abilities are compared with
 `@smogon/calc` on random cases; the optimizer is compared with an exhaustive search; `features`, `app-logic`, `contrast`,
-`i18n` cover the rest. There are **no browser (end-to-end) tests**: `tests/e2e.js` was removed on 2026-11-19 at the
+`team`, `calculator` (knock out chance and the Calculator's engine options) and `i18n` cover the rest. There are **no browser (end-to-end) tests**: `tests/e2e.js` was removed on 2026-11-19 at the
 maintainer's request (too slow for what it gave). It covered keyboard use, a full calculation, import, share link, layout at 10
 widths, accessibility names, the Italian interface and offline mode; those are now checked by hand.
 

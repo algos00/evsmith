@@ -225,9 +225,9 @@ textarea{width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media (prefers-reduced-motion:reduce){.stage-3d canvas,.stage-hint{transition:none}}
 
-/* sections: <html data-view="home|ev|team">. The page opens on the home screen; the buttons choose the tool */
+/* sections: <html data-view="home|ev|team|calc">. The page opens on the home screen; the buttons choose the tool */
 .view,.nav,.home-alt{display:none}
-html[data-view="ev"] #viewEv,html[data-view="team"] #viewTeam{display:block}
+html[data-view="ev"] #viewEv,html[data-view="team"] #viewTeam,html[data-view="calc"] #viewCalc{display:block}
 html[data-view="home"]:not(.has-stage) .home-alt{display:block}
 html:not([data-view="home"]) .top,html.has-stage:not([data-view="home"]) .stage{display:none}
 html:not([data-view="home"]) .nav{display:flex}
@@ -241,7 +241,7 @@ html:not([data-view="home"]) .nav{display:flex}
 .nav .brand{font:700 22px "Chakra Petch",system-ui,sans-serif;color:var(--ac);margin-right:auto}
 .nav button{padding:8px 14px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:14px}
 .nav button[aria-current="page"]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}
-@media (max-width:520px){.nav .brand{flex-basis:100%}.nav button{padding:8px 11px}}
+@media (max-width:520px){.nav .brand{flex-basis:100%}.nav button{padding:8px 11px;font-size:13px}}
 
 /* Teambuilding */
 .set{border:1px solid var(--bd);border-left:5px solid var(--c1,var(--bd));border-radius:16px;padding:10px 12px;margin:10px 0;background:color-mix(in srgb,var(--card2) 88%,transparent)}
@@ -280,3 +280,56 @@ html:not([data-view="home"]) .nav{display:flex}
 .pk{position:relative;display:grid;place-items:center;width:48px;height:48px}
 .pk::before{content:attr(data-ini);grid-area:1/1;font:700 15px "Chakra Petch",sans-serif;color:var(--mu)}.pk:has(img.ok)::before{content:none}
 .pk img{grid-area:1/1;position:absolute;inset:-4px;width:56px;height:56px;image-rendering:pixelated;opacity:0}.pk img.ok{opacity:1}.pk img.nospr{display:none}
+
+/* Calculator: results on top, then Pokémon 1 | Field | Pokémon 2 (one column on phones, field last) */
+.calc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 14px}
+.calc-grid>.card{margin:0 0 14px;min-width:0}
+@media (min-width:1000px){
+.calc-grid{grid-template-columns:minmax(0,1fr) minmax(290px,330px) minmax(0,1fr);align-items:start}
+#calcMon0{grid-area:1/1}.calc-field{grid-area:1/2}#calcMon1{grid-area:1/3}
+.calc-bar{display:none}
+}
+.cr-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+.cr-h{margin:0 0 6px;font:600 13px "Chakra Petch",system-ui,sans-serif}
+.cr-mv{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 10px;width:100%;margin:0 0 5px;padding:8px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:14px;text-align:left}
+.cr-mv b{font:600 13px "Chakra Petch",system-ui,sans-serif;margin-left:auto}
+.cr-mv[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}
+.cr-desc{font-weight:700;margin:12px 0 4px;overflow-wrap:anywhere}.cr-rolls{margin:0 0 6px;overflow-wrap:anywhere}
+@media (max-width:520px){.cr-cols{grid-template-columns:minmax(0,1fr)}}
+.calc-mon{border-top:4px solid var(--c1,var(--bd))}
+.calc-mon input.ac,.calc-mon select,.calc-mon input[type=number],.calc-mon textarea{background:var(--card2)}
+.calc-mon select:disabled{opacity:.7}
+.cm-id{display:flex;gap:12px;align-items:center}.cm-name{flex:1;min-width:0}.cm-name .tys{margin-top:6px}
+.cm-stats .st-row{grid-template-columns:34px 30px minmax(0,1fr) 36px 68px}
+.cm-stats .st-lab span:nth-child(4){text-align:right}.cm-stats .st-lab span:last-child{text-align:left}
+.cm-stats .st-row select{padding:5px 4px;margin:0}
+.cm-battle{margin:6px 0 0}
+.cm-hp-row{display:flex;align-items:center;gap:8px}.cm-hp-row input{flex:1;min-width:0}.cm-hp-row b{font:700 15px "Chakra Petch",sans-serif}
+.cm-hp input[type=range]{width:100%;accent-color:var(--ok);margin:8px 0 0}
+.cm-move{margin-top:6px}
+.cm-opts{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
+.cm-opts input[type=number]{width:50px}.cm-opts select{width:auto;flex:1 1 0;min-width:70px}.cm-opts input,.cm-opts select{padding:6px 4px;margin:0;font-size:13px}
+.cm-opts .tg span{padding:6px 8px;font-size:12px}
+.calc-mon .g2 select{padding-left:6px;padding-right:2px;font-size:14px}
+.cm-save{display:flex;gap:8px;align-items:center}.cm-save select{flex:1;min-width:0}.cm-save .mini{flex:none}
+.cm-send{border-top:1px solid var(--bd);margin-top:12px;padding-top:2px}
+.seg{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px}
+.seg legend,.cf-side legend{font-size:13px;color:var(--mu);padding:0;margin-bottom:4px}
+.tg{display:inline-flex;margin:0;position:relative}
+.tg input{position:absolute;opacity:0;width:1px;height:1px}
+.tg span{display:block;padding:7px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-size:13px;cursor:pointer;user-select:none;text-align:center}
+.tg input:checked+span{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}
+.tg input:focus-visible+span{outline:2px solid var(--ac);outline-offset:2px}
+.cf-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
+.cf-side{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:5px}
+.cf-side .tg span{width:100%}.cf-side .tg{display:flex}.cf-side .tg span{flex:1}.cf-side label:not(.tg){margin:4px 0 0}
+.calc-bar{position:sticky;bottom:0;z-index:5;margin:0 -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd);font-size:14px;box-shadow:0 -8px 20px -14px rgba(0,0,0,.5)}
+.calc-bar[hidden]{display:none}
+
+/* "Send to" buttons that link the three tools */
+.set-send{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--bd);margin-top:10px;padding-top:8px}
+.set-send .mu{margin-right:2px}
+.gc-calc{margin-top:8px}
+.send{border-top:1px solid var(--bd);margin-top:14px;padding-top:12px}
+.bridge{margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--ac);background:var(--card2)}
+.bridge p{margin:0 0 6px}.bridge p:last-child{margin:0}.bridge .toolmsg:empty{display:none}

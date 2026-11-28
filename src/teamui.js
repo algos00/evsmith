@@ -42,8 +42,12 @@ function card(s,i){var d=isMon(s.sp)?DEX[s.sp]:null,del=team.slots.length>1||s.s
   '<div><label>'+tr('Moves')+'</label>'+s.mv.map(function(m,k){return acInput(i,'mv'+k,'tmove',m,tr('Move {0}',[k+1]),' data-sp="'+esc(s.sp)+'"')}).join('')+'</div>'+
   '<div class="stats"><div class="st-h"><span>'+tr('Stat Points')+'</span><span class="st-tot'+(total(s)>66?' bad':'')+'">'+total(s)+'/66</span></div>'+
   '<div class="st-row st-lab"><span></span><span>'+tr('Base')+'</span><span>'+tr('Points')+'</span><span>'+tr('Stat')+'</span></div>'+
-  STATS.map(function(k,ki){return '<div class="st-row s'+ki+'"><span>'+k[1]+'</span><span class="mu">'+st[k[0]].base+'</span><input type="number" min="0" max="32" inputmode="numeric" data-f="p_'+k[0]+'" value="'+(s.pts[k[0]]||'')+'" placeholder="0" aria-label="'+esc(tr('{0}, slot {1}',[k[1]+' '+tr('Stat Points'),i+1]))+'"><b data-v="'+k[0]+'">'+st[k[0]].v+'</b></div>'}).join('')+'</div></div></article>';}
+  STATS.map(function(k,ki){return '<div class="st-row s'+ki+'"><span>'+k[1]+'</span><span class="mu">'+st[k[0]].base+'</span><input type="number" min="0" max="32" inputmode="numeric" data-f="p_'+k[0]+'" value="'+(s.pts[k[0]]||'')+'" placeholder="0" aria-label="'+esc(tr('{0}, slot {1}',[k[1]+' '+tr('Stat Points'),i+1]))+'"><b data-v="'+k[0]+'">'+st[k[0]].v+'</b></div>'}).join('')+'</div></div>'+sendRow(i)+'</article>';}
 
+/* the slot as the other tools read it: a Mega Stone gives the Mega form */
+function slotSet(s){var n=T.effName(s.sp,s.it),mega=n!==s.sp;return{sp:n,it:LOCK_ITEM_LOOKUP[n]||s.it,ab:mega?DEX[n].abs[0]:s.ab,na:s.na,mv:s.mv.slice(),pts:Object.assign({},s.pts)};}
+function sendRow(i){var b=function(to,text,label){return '<button type="button" class="mini" data-send="'+to+'" aria-label="'+esc(tr('{0}, slot {1}',[label,i+1]))+'">'+esc(text)+'</button>';};
+ return '<div class="set-send"><span class="mu">'+esc(tr('Send to'))+'</span>'+b('calc0','Calculator · 1',tr('Send to the Calculator as Pokémon 1'))+b('calc1','Calculator · 2',tr('Send to the Calculator as Pokémon 2'))+b('ev','EV Builder',tr('Send to the EV Builder'))+'</div>';}
 function drawSlots(){$i('teamSlots').innerHTML=team.slots.map(card).join('');$i('addMon').hidden=team.slots.length>=MAX;}
 /* reason arguments: plain text or a list of types */
 function arg(a){if(a&&a.types)return a.types.map(function(t){return tr(t)}).join(', ');return String(a);}
@@ -95,6 +99,9 @@ $i('teamSlots').addEventListener('change',function(e){var t=e.target,box=t.close
 $i('teamSlots').addEventListener('input',function(e){var t=e.target,f=t.dataset.f,box=t.closest('.set');if(!f||f.slice(0,2)!=='p_'||!box)return;var s=team.slots[+box.dataset.slot];s.pts[f.slice(2)]=points(t.value);
  var st=statsOf(s),tot=box.querySelector('.st-tot');box.querySelector('[data-v="'+f.slice(2)+'"]').textContent=st[f.slice(2)].v;tot.textContent=total(s)+'/66';tot.classList.toggle('bad',total(s)>66);});
 $i('teamSlots').addEventListener('click',function(e){var b=e.target.closest('[data-tdel]');if(!b)return;team.slots.splice(+b.dataset.tdel,1);if(!team.slots.length)team.slots.push(blank());drawSlots();save();drawSide();$i('addMon').focus();});
+$i('teamSlots').addEventListener('click',function(e){var b=e.target.closest('[data-send]');if(!b)return;var i=+b.closest('.set').dataset.slot,s=team.slots[i],to=b.dataset.send;if(!s||!isMon(s.sp))return;
+ if(to==='ev'){U.ev.receive(slotSet(s),'team');return;}
+ if(window.CALCUI.load(+to.slice(4),slotSet(s),{t:store.active,s:i}))U.go('calc');});
 $i('addMon').onclick=function(){if(team.slots.length>=MAX)return;team.slots.push(blank());drawSlots();save();var el=document.querySelector('#teamSlots .set:last-child [data-f="sp"]');if(el)el.focus();};
 $i('sugList').addEventListener('click',function(e){var b=e.target.closest('[data-add]');if(!b||full())return;var s=last[+b.dataset.add];if(!s)return;
  /* a suggested Mega form is added as such; its stone is forced by the game */
@@ -124,6 +131,33 @@ $i('teamNew').onclick=function(){if(store.teams.length>=MAXTEAMS)return;store.te
 $i('teamDel').onclick=function(){if(store.teams.length<2||!confirm(tr('Delete the team “{0}”?',[teamLabel(team,store.active)])))return;store.teams.splice(store.active,1);openTeam(Math.min(store.active,store.teams.length-1));$i('teamList').querySelector('[aria-current]').focus();};
 
 try{var raw=window.localStorage.getItem(KEY),st=raw&&clean(JSON.parse(raw));if(st){store=st;team=store.teams[store.active];}}catch(e){}
+/* where a set coming from another tool can go: a value 'team:slot' (slot -1 = a new Pokémon) or 'new' */
+function freeSlot(t){return t.slots.length<MAX||t.slots.some(function(s){return !s.sp});}
+window.TEAMUI={
+ list:function(){return store.teams.map(function(t,ti){return{label:teamLabel(t,ti),slots:t.slots.map(function(s,i){return isMon(s.sp)?{i:i,name:T.effName(s.sp,s.it)}:null}).filter(Boolean)};});},
+ get:function(t,s){var x=store.teams[t]&&store.teams[t].slots[s];return x&&isMon(x.sp)?slotSet(x):null;},
+ destinations:function(name,link){var list=this.list(),def='';
+  function same(t,i){return !!list[t]&&list[t].slots.some(function(s){return s.i===i&&s.name===name});}
+  if(link&&same(link.t,link.s))def=link.t+':'+link.s;
+  if(!def){var order=[store.active].concat(list.map(function(x,i){return i}));for(var k=0;k<order.length&&!def;k++){var m=list[order[k]].slots.filter(function(s){return s.name===name})[0];if(m)def=order[k]+':'+m.i;}}
+  if(!def)def=freeSlot(team)?store.active+':-1':'new';
+  return list.map(function(t,ti){return '<optgroup label="'+esc(t.label)+'">'+(freeSlot(store.teams[ti])?option(ti+':-1',tr('Add as a new Pokémon'),def):'')+t.slots.map(function(s){return option(ti+':'+s.i,tr('Replace {0} (slot {1})',[s.name,s.i+1]),def)}).join('')+'</optgroup>';}).join('')+(store.teams.length<MAXTEAMS?option('new',tr('New team'),def):'');},
+ /* options.spread: the same Pokémon only takes the nature and Stat Points, keeping its moves, item and ability */
+ save:function(value,set,options){if(!isMon(set.sp))return null;var ti,i;
+  if(value==='new'){if(store.teams.length>=MAXTEAMS)return null;store.teams.push(newTeam());ti=store.teams.length-1;i=0;}
+  else{var p=String(value).split(':');ti=+p[0];i=+p[1];}
+  var t=store.teams[ti];if(!t)return null;
+  if(i<0){i=t.slots.findIndex(function(s){return !s.sp});if(i<0){if(t.slots.length>=MAX){U.notify(tr('That team is full.'));return null;}t.slots.push(blank());i=t.slots.length-1;}}
+  var old=t.slots[i];if(!old)return null;
+  var same=isMon(old.sp)&&T.effName(old.sp,old.it)===set.sp,mega=same&&old.sp!==set.sp,locked=LOCK_ITEM_LOOKUP[set.sp],spread=same&&options&&options.spread,n;
+  /* a base Pokémon holding its Mega Stone stays written that way, with its own ability */
+  if(spread||mega){n=old;if(!mega){if(!n.it)n.it=locked||set.it||'';if(!n.ab)n.ab=set.ab||'';}}
+  else{n=setSpecies(set.sp);n.it=locked||set.it||'';n.ab=set.ab||n.ab;}
+  if(!spread){var mv=(set.mv||[]).filter(Boolean).length?set.mv:same?old.mv:[];n.mv=[0,1,2,3].map(function(k){return mv[k]||''});}
+  n.na=set.na==='Hardy'&&same&&!old.na?'':set.na||'';STATS.forEach(function(k){n.pts[k[0]]=points(set.pts&&set.pts[k[0]])});
+  t.slots[i]=n;save();drawAll();
+  return{link:{t:ti,s:i},message:tr('{0} saved to the team “{1}”.',[set.sp,teamLabel(t,ti)])};}
+};
 U.onLang.push(drawAll);
 drawAll();
 })();
