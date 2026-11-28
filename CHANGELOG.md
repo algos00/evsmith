@@ -2,7 +2,7 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
-## Unreleased
+## 1.7.0
 
 - New third tool, **Calculator**: a damage calculator on its own screen, in the style of Nerd of Now's: two Pokémon with four moves each, Stat Points, natures, boosts, status, current HP, field options, damage rolls and the chance to knock out (with hazards, healing berries and end-of-turn effects).
 - The three tools send sets to each other: from a team to the Calculator or the EV Builder, from a Calculator matchup to an EV Builder goal ("survive this move" / "get this KO"), from the EV Builder's goals and result to the Calculator, and from the Calculator or the EV Builder into a saved team.
