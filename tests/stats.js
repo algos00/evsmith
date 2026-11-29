@@ -91,7 +91,7 @@ ok('the months and the format name read for the ladder', () => {
   assert.deepStrictEqual(months('M-C'), ['2026-09', '2026-10', '2026-11'], 'one day of December is not read');
   assert.deepStrictEqual(months('M-B'), ['2026-06', '2026-07', '2026-08', '2026-09']);
   assert.deepStrictEqual(months('M-D'), ['2026-12', '2027-01', '2027-02']);
-  const index = ['regmcbo3-1760', 'regmc-0', 'regmc-1760'].map(x => `<a href="gen9championsvgc2026${x}.txt">x</a>`).join('\n') + '<a href="gen9championsbssregmc-1760.txt">y</a>';
+  const index = ['regmcbo3-1630', 'regmc-0', 'regmc-1630'].map(x => `<a href="gen9championsvgc2026${x}.txt">x</a>`).join('\n') + '<a href="gen9championsbssregmc-1630.txt">y</a>';
   const mc = REGS.find(r => r.id === 'M-C');
   assert.strictEqual(U.formatIn(index, mc), 'gen9championsvgc2026regmc'); assert.strictEqual(U.formatIn(index, REGS.find(r => r.id === 'M-D')), '');
 });
@@ -102,7 +102,7 @@ function chaos(battles, extra) {
   const T = 1000, w = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v * T]));
   const species = (usage, ability, more) => Object.assign({ 'Raw count': 1, usage, Abilities: w({ [ability]: usage }), Items: w({ sitrusberry: usage }), Moves: w({ protect: usage }), Spreads: w({ 'Timid:0/0/0/32/2/32': usage }), Teammates: {} }, more);
   return {
-    info: { metagame: 'gen9championsvgc2026regmc', cutoff: 1760, 'number of battles': battles },
+    info: { metagame: 'gen9championsvgc2026regmc', cutoff: 1630, 'number of battles': battles },
     data: Object.assign({
       Incineroar: species(1, 'intimidate', {
         Items: w({ sitrusberry: 0.75, nothing: 0.25 }), Moves: w({ fakeout: 1, '': 0.1 }),
@@ -124,7 +124,7 @@ function fakeNet(state) {
     let body, month;
     if ((month = /smogon\.com\/stats\/(\d{4}-\d{2})\/$/.exec(url))) {
       if ((state.unpublished || []).includes(month[1])) return no(404);
-      body = (state.noFormat === month[1] ? [] : ['gen9championsvgc2026regmc']).concat('gen9championsou').map(x => `<a href="${x}-1760.txt">x</a>`).join('\n');
+      body = (state.noFormat === month[1] ? [] : ['gen9championsvgc2026regmc']).concat('gen9championsou').map(x => `<a href="${x}-1630.txt">x</a>`).join('\n');
     } else if (/chaos/.test(url)) body = chaos(20000, state.extra);
     else if (/tournaments\?/.test(url)) body = /page=1$/.test(url) ? [row('good', 'M-C', '2026-10-10', 60), row('custom', 'CUSTOM', '2026-10-11', 60), row('banned', 'M-C', '2026-10-12', 60), row('local', 'M-C', '2026-10-13', 60), row('small', 'M-C', '2026-10-14', 40), row('early', 'M-C', '2026-08-01', 60)] : [];
     else if (/details/.test(url)) body = { isOnline: !/local/.test(url), decklists: true, bannedCards: /banned/.test(url) ? ['x'] : undefined, organizer: { name: 'secret' } };
@@ -150,7 +150,7 @@ ok('a whole run: both parts, nothing about players, final once the last month is
   assert.deepStrictEqual([file.reg, file.final], ['M-C', false]);
   assert.deepStrictEqual([file.online.info.teams, file.online.info.events, file.online.info.excluded, file.online.info.minPlayers], [60, 1, 2, 50]);
   const L = file.ladder;
-  assert.deepStrictEqual([L.info.source, L.info.months, L.info.battles, L.info.teams, L.info.cutoff], ['Smogon', ['2026-09', '2026-10'], 40000, 2000, 1760]);
+  assert.deepStrictEqual([L.info.source, L.info.months, L.info.battles, L.info.teams, L.info.cutoff], ['Smogon', ['2026-09', '2026-10'], 40000, 2000, 1630]);
   assert.deepStrictEqual([L.mons, L.n], [['Incineroar', 'Mega Charizard Y', 'Pelipper'], [2000, 1000, 800]]);
   assert.deepStrictEqual(L.sets[0], { mv: [['Fake Out', 2000]], ab: [['Intimidate', 2000]], it: [['Sitrus Berry', 1500]], na: [['Careful', 1500], ['Impish', 500]] });
   assert.deepStrictEqual(L.sets[1].it, [['Charizardite Y', 1000]]);

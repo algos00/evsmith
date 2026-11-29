@@ -27,9 +27,10 @@ const LIMITS = { sets: 150, minMon: 10, minPair: 3, partners: 40, moves: 12, abi
 /* an event with a larger share of unknown Pokémon or items does not follow the regulation: it is left out */
 const MAX_UNKNOWN = 0.05;
 const FINAL_AFTER_DAYS = 5;
-/* ladder statistics: Smogon's highest weighting (players rated 1760 and above count fully, lower ones less); the last
-   month of a regulation is read only if the regulation was played for at least this many of its days */
-const SMOGON_CUTOFF = 1760, MIN_LAST_MONTH_DAYS = 7;
+/* ladder statistics: Smogon's weighting at 1630 (players rated higher count more). Its 1760 weighting rests on so few
+   players that a handful of teams moves the numbers. The last month of a regulation is read only if the regulation was
+   played for at least this many of its days */
+const SMOGON_CUTOFF = 1630, MIN_LAST_MONTH_DAYS = 7;
 /* the log points out online events whose teams look unlike the others (own rules written only in their description): fewer
    than UNUSUAL times the usual number of Pokémon among the COMMON most used, or a title that says so */
 const COMMON = 30, UNUSUAL = 0.6;
@@ -379,9 +380,9 @@ async function collectLadder(reg, ctx) {
     /* the statistics of a month are published after it ends */
     if (month >= today.slice(0, 7)) continue;
     try {
-      const format = await get(`${SMOGON}/${month}/`, `smogon_${month}_${norm(reg.id)}_index.json`, 3 * 3600e3, html => formatIn(html, reg), true);
+      const format = await get(`${SMOGON}/${month}/`, `smogon_${month}_${norm(reg.id)}_${SMOGON_CUTOFF}_index.json`, 3 * 3600e3, html => formatIn(html, reg), true);
       if (!format) { report.excluded.push(`ladder ${month}: no ${reg.id} VGC format in Smogon's statistics`); continue; }
-      const data = await get(`${SMOGON}/${month}/chaos/${format}-${SMOGON_CUTOFF}.json`, `smogon_${month}_${safe(format)}.json`, Infinity, reduceChaos);
+      const data = await get(`${SMOGON}/${month}/chaos/${format}-${SMOGON_CUTOFF}.json`, `smogon_${month}_${safe(format)}_${SMOGON_CUTOFF}.json`, Infinity, reduceChaos);
       /* a month is added only if it can be read whole */
       const found = addMonth({ mons: new Map(), sets: new Map(), pairs: new Map(), teams: 0, battles: 0 }, data, R);
       if (found.share > MAX_UNKNOWN) { out.failed++; report.failed.push(`ladder ${month}: ${(found.share * 100).toFixed(1)}% of the Pokémon are not in the game data`); continue; }

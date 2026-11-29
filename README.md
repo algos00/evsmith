@@ -56,7 +56,7 @@ All three tools show the same usage data, chosen at the top of the page:
 
 - **Regulation:** the newest one with data is selected every time you open the app; earlier regulations stay available once there is more than one. A regulation is updated while it is played and then kept as it ended.
 - **Online tournaments** (the default): the team lists of tournaments with 50 or more players on [Limitless TCG](https://play.limitlesstcg.com). Events with banned Pokémon or items, special rules, an unrecognised regulation or more than 5% of unknown Pokémon or items are left out.
-- **Showdown ladder:** the monthly statistics [Smogon](https://www.smogon.com/stats/) publishes for the ladder of [Pokémon Showdown](https://pokemonshowdown.com), weighted towards players rated 1760 or higher. They cover many more battles, appear after a month ends, and are not tournament results.
+- **Showdown ladder:** the monthly statistics [Smogon](https://www.smogon.com/stats/) publishes for the ladder of [Pokémon Showdown](https://pokemonshowdown.com), weighted towards stronger players (Smogon's 1630 rating cutoff). They cover many more battles, appear after a month ends, and are not tournament results.
 - The two are counted separately. Only counts are stored: no player names.
 - Collection starts with Regulation M-C. A new regulation needs the app's game data to be updated first; until then the app keeps showing the previous one and says so.
 

@@ -10,7 +10,7 @@ Builds the usage statistics, one file per regulation (`src/stats/m-c.js`, ...), 
 | part | source | what is read |
 |---|---|---|
 | `online` | [Limitless TCG](https://docs.limitlesstcg.com/developer) public API | VGC tournaments with 50+ players whose format is the regulation, plus those listed in `online-events.json`: their details and the team lists of the standings |
-| `ladder` | [Smogon's usage statistics](https://www.smogon.com/stats/) of Pokémon Showdown | for every month of the regulation, the detailed ("chaos") file of its best-of-one VGC format, rating cutoff 1760 |
+| `ladder` | [Smogon's usage statistics](https://www.smogon.com/stats/) of Pokémon Showdown | for every month of the regulation, the detailed ("chaos") file of its best-of-one VGC format, rating cutoff 1630 |
 
     node tools/update-stats.js                 # every regulation still open (network, see below)
     node tools/update-stats.js --reg M-C       # one regulation, even if its file is final
