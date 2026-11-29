@@ -1,5 +1,5 @@
 {
- "comment": "Manual corrections for online tournaments (Limitless TCG), which are counted for the regulation their format declares. add: tournaments to count for the regulation written here although the format says otherwise ({\"id\",\"reg\",\"name\"}). skip: {\"id\": \"reason\"}. The M-C entries were marked CUSTOM in the first two weeks of the regulation and name it in their title.",
+ "comment": "Manual corrections for online tournaments (Limitless TCG), which are counted for the regulation their format declares. add: tournaments to count for the regulation written here although the format says otherwise ({\"id\",\"reg\",\"name\"}). skip: {\"id\": \"reason\"}. The M-C entries were marked CUSTOM in the first two weeks of the regulation and name it in their title. The skipped ones play by rules of their own (off meta, one type, themed cups) that Limitless does not record as bans.",
  "add": [
   {"id": "6a96ef24629039f77d8a7614", "reg": "M-C", "name": "2026-09-09 Pokepal Smackdown #157 (Champions) (Reg M-C)"},
   {"id": "6a9df29eab080c8c957fc4e2", "reg": "M-C", "name": "2026-09-09 Wolfey Patreon Tournament - M-C Launch Casual Tour"},
@@ -37,5 +37,27 @@
   {"id": "6aa95eb738886b36383c0cd9", "reg": "M-C", "name": "2026-09-21 Pokepal Smackdown #159 (Champions) (Reg M-C)"},
   {"id": "6aa9276138886b36383c0b0d", "reg": "M-C", "name": "2026-09-22 TARTAN TAKEDOWN #39! - [CHAMPIONS REG M-C!]"}
  ],
- "skip": {}
+ "skip": {
+  "6aaff7a0f127b1b52c27de3f": "own rules: 2026-09-24 Off Meta Fight Club #4 ($40 USD prize pool)",
+  "6ab01070e905c1db68746423": "own rules: 2026-09-26 Off Meta MAJOR ($140 USD Prize Pool)",
+  "6ab97f2d783097f8dcb721d8": "own rules: 2026-09-30 Copa Oak Stadium #12 - MonoType - R$ 50",
+  "6ab9976d880ed327106de16e": "own rules: 2026-10-01 Off Meta Fight Club #5 ($20 USD prize pool)",
+  "6ac28330245696afb35162af": "own rules: 2026-10-08 Off Meta Fight Club #6 ($20 USD prize pool)",
+  "6abac9b6783097f8dcb72cbd": "own rules: 2026-10-11 Small Pokemon Cup Championships",
+  "6aca6fc6115c12b73a5a0b4c": "own rules: 2026-10-15 Off Meta Fight Club #7 (NEW Rules)",
+  "6acfd4e08a8383117e3ebd51": "own rules: 2026-10-21 Gym Leader GAUNTLET (Monotype Tour)",
+  "6ad62e87115c12b73a5a79a3": "own rules: 2026-10-22 MetaVGC Arena #2 | Off-Meta Edition| $10 Prize",
+  "6ace28418a8383117e3eaf85": "own rules: 2026-10-25 Under 510 BST Tournament",
+  "6acf6032115c12b73a5a39fe": "own rules: 2026-10-25 Wolfey Patreon Tournament - Spooky Cup!",
+  "6adf94b780a8f79408d1eb2f": "own rules: 2026-10-26 Spooky Cup - $500 PRIZE POOL",
+  "6ada821a97e21d82e5c6cc67": "own rules: 2026-10-29 Off Meta Fight Club #8 ($40 USD prize pool)",
+  "6ad8b6648a8383117e3f0a35": "own rules: 2026-11-01 Same First Letter | Shiny Raichu To The Winner",
+  "6ae3dd6680a8f79408d21452": "own rules: 2026-11-05 Off Meta Fight Club #9",
+  "6ae9cf53e94eae0f94746526": "own rules: 2026-11-05 MetaVGC Arena #4 | MonoRegion | $10 Prize",
+  "6af26827e99f3235a75e55ea": "own rules: 2026-11-12 Off Meta Fight Club #10",
+  "6af308a1c931f53978d9815c": "own rules: 2026-11-13 🏰FORT TOURNAMENTS OFF META 🏰 $20+ SHINY",
+  "6afb5527ee43ef7891476567": "own rules: 2026-11-19 Off Meta Fight Club #11",
+  "6affab079c256f7bbd240677": "own rules: 2026-11-22 Meta Breaker League(by BV)",
+  "6affb0bd9c256f7bbd24067e": "own rules: 2026-11-26 Off Meta Fight Club #12"
+ }
 }

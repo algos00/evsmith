@@ -281,6 +281,7 @@ async function collectOnline(reg, rows, regs, ctx) {
   const from = addDays(reg.from, -1), to = addDays(reg.to, 1), known = new Set(regs.map(r => r.limitless));
   const found = [];
   const over = opts.online || {}, added = new Map((over.add || []).map(e => [String(e.id), e.reg]));
+  let skipped = 0;
   for (const t of rows) {
     const d = day(t.date);
     if (!(+t.players >= opts.players) || d > today) continue;
@@ -288,12 +289,12 @@ async function collectOnline(reg, rows, regs, ctx) {
     /* a tournament listed by hand belongs to the regulation written there, whatever its format says */
     const forced = added.get(String(t.id)), mine = forced ? forced === reg.id : t.format === reg.limitless;
     const skip = (over.skip || {})[t.id];
-    if (skip) { if (mine) report.excluded.push(`${label}: ${skip}`); }
+    if (skip) { if (mine) { report.excluded.push(`${label}: ${skip}`); if (inside) skipped++; } }
     else if (mine) { if (inside) found.push(forced ? Object.assign({ added: true }, t) : t); else report.excluded.push(`${label}: dated outside ${reg.id}`); }
     else if (!forced && inside && !known.has(t.format)) report.excluded.push(`${label}: regulation not recognised`);
   }
   log(`${reg.id} online: ${found.length} Limitless tournaments with ${opts.players}+ players`);
-  const out = { teams: [], events: 0, flagged: 0, excluded: 0, failed: 0, found: found.length, dates: [] }, seen = [];
+  const out = { teams: [], events: 0, flagged: 0, excluded: skipped, failed: 0, found: found.length, dates: [] }, seen = [];
   for (let i = 0; i < found.length; i++) {
     const t = found[i], id = safe(t.id), label = `${id} ${day(t.date)} "${String(t.name).slice(0, 60)}"`;
     if (i % 25 === 0) log(`${reg.id} online: ${i}/${found.length}`);

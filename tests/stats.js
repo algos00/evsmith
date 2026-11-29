@@ -155,6 +155,8 @@ ok('online tournaments listed by hand are counted, checked and reported; skipped
   assert(!r.report.excluded.join('\n').includes('regulation not recognised')); assert.deepStrictEqual(r.report.unusual, []);
   const skipped = await U.run(Object.assign({}, opts, { cache: path.join(dir, 'cache2'), out: path.join(dir, 'out2'), online: { add: online.add, skip: { custom: 'own rules', good: 'own rules' } } }), io);
   assert(skipped.report.excluded.join('\n').includes('own rules')); assert.deepStrictEqual(skipped.written.map(x => U.readFile(x).online), [undefined]);
+  const one = await U.run(Object.assign({}, opts, { cache: path.join(dir, 'cache4'), out: path.join(dir, 'out4'), online: { add: online.add, skip: { custom: 'own rules' } } }), io);
+  assert.deepStrictEqual([one.written.map(x => U.readFile(x).online.info)[0].events, one.written.map(x => U.readFile(x).online.info)[0].excluded], [1, 3], 'a skipped tournament counts as left out');
   /* a tournament listed for another regulation is not counted here */
   const other = await U.run(Object.assign({}, opts, { cache: path.join(dir, 'cache3'), out: path.join(dir, 'out3'), online: { add: [{ id: 'good', reg: 'M-B' }] } }), io);
   assert.deepStrictEqual(other.written.map(x => U.readFile(x).online), [undefined]);
