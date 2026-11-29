@@ -13,7 +13,7 @@
      --cached            rebuild from tools/.cache without any request
      --out src/stats     folder of the files
    Which regulation an event belongs to: online events say it themselves (their Limitless format), official events by their
-   date (src/regs.js, with manual corrections in tools/official-events.json). A regulation is updated while it is played; its file
+   date (src/regs.js). Manual corrections are in tools/online-events.json and tools/official-events.json. A regulation is updated while it is played; its file
    becomes final with the first complete run five days after its end and is not touched again.
    Only counts are written: no player names, and the cache keeps team lists without them.
    Set LIMITLESS_API_KEY to send an API key (not needed for tournament data). */
@@ -25,6 +25,10 @@ const LIMITS = { sets: 150, minMon: 10, minPair: 3, partners: 40, moves: 12, abi
 /* an event with a larger share of unknown Pokémon or items does not follow the regulation: it is left out */
 const MAX_UNKNOWN = 0.05;
 const FINAL_AFTER_DAYS = 5;
+/* the log points out online events whose teams look unlike the others (own rules written only in their description): fewer
+   than UNUSUAL times the usual number of Pokémon among the COMMON most used, or a title that says so */
+const COMMON = 30, UNUSUAL = 0.6;
+const RULES_IN_TITLE = /off.?meta|mono|ban(ned|list)|random|randbat|draft|little cup|metronome|no (mega|reg)/i;
 
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -275,15 +279,20 @@ async function collectOnline(reg, rows, regs, ctx) {
   const { get, R, opts, today, log, report } = ctx;
   const from = addDays(reg.from, -1), to = addDays(reg.to, 1), known = new Set(regs.map(r => r.limitless));
   const found = [];
+  const over = opts.online || {}, added = new Map((over.add || []).map(e => [String(e.id), e.reg]));
   for (const t of rows) {
     const d = day(t.date);
     if (!(+t.players >= opts.players) || d > today) continue;
     const inside = d >= from && d <= to, label = `${t.id} ${d} "${String(t.name).slice(0, 60)}" (${t.players} players, format ${t.format})`;
-    if (t.format === reg.limitless) { if (inside) found.push(t); else report.excluded.push(`${label}: dated outside ${reg.id}`); }
-    else if (inside && !known.has(t.format)) report.excluded.push(`${label}: regulation not recognised`);
+    /* a tournament listed by hand belongs to the regulation written there, whatever its format says */
+    const forced = added.get(String(t.id)), mine = forced ? forced === reg.id : t.format === reg.limitless;
+    const skip = (over.skip || {})[t.id];
+    if (skip) { if (mine) report.excluded.push(`${label}: ${skip}`); }
+    else if (mine) { if (inside) found.push(forced ? Object.assign({ added: true }, t) : t); else report.excluded.push(`${label}: dated outside ${reg.id}`); }
+    else if (!forced && inside && !known.has(t.format)) report.excluded.push(`${label}: regulation not recognised`);
   }
   log(`${reg.id} online: ${found.length} Limitless tournaments with ${opts.players}+ players`);
-  const out = { teams: [], events: 0, flagged: 0, excluded: 0, failed: 0, found: found.length, dates: [] };
+  const out = { teams: [], events: 0, flagged: 0, excluded: 0, failed: 0, found: found.length, dates: [] }, seen = [];
   for (let i = 0; i < found.length; i++) {
     const t = found[i], id = safe(t.id), label = `${id} ${day(t.date)} "${String(t.name).slice(0, 60)}"`;
     if (i % 25 === 0) log(`${reg.id} online: ${i}/${found.length}`);
@@ -295,10 +304,28 @@ async function collectOnline(reg, rows, regs, ctx) {
       const why = d.isOnline === false ? 'played in person' : d.decklists === false ? 'no team lists' : present(d.bannedCards) ? 'has banned Pokémon or items: ' + JSON.stringify(d.bannedCards).slice(0, 120) : present(d.specialRules) ? 'has special rules: ' + JSON.stringify(d.specialRules).slice(0, 120) : '';
       if (why) { out.excluded++; report.excluded.push(`${label}: ${why}`); continue; }
       const lists = await get(`${API}/tournaments/${id}/standings`, `limitless_${id}_lists.json`, keep, listsOfStandings);
-      addEvent(out, judgeEvent(lists, R), day(t.date), label, report);
+      const j = judgeEvent(lists, R);
+      addEvent(out, j, day(t.date), label, report);
+      if (!j.excluded && j.teams.length) seen.push({ label, name: String(t.name), added: !!t.added, teams: j.teams });
     } catch (e) { out.failed++; report.failed.push(`${label}: ${e.message}`); }
   }
+  reviewEvents(seen, report);
   return out;
+}
+
+/* compares the teams of every event with those of the tournaments that declare the regulation, to be read by a person */
+function reviewEvents(events, report) {
+  const declared = events.filter(e => !e.added), count = new Map();
+  declared.forEach(e => e.teams.forEach(t => t.forEach(m => bump(count, m.n))));
+  const common = new Set([...count].sort((a, b) => b[1] - a[1]).slice(0, COMMON).map(x => x[0]));
+  const perTeam = list => { let teams = 0, mons = 0; list.forEach(e => e.teams.forEach(t => { teams++; mons += t.filter(m => common.has(m.n)).length; })); return teams ? mons / teams : 0; };
+  const usual = perTeam(declared);
+  events.forEach(e => {
+    const own = perTeam([e]), odd = own < usual * UNUSUAL;
+    const line = `${e.label}: ${e.teams.length} teams, ${own.toFixed(1)} of their Pokémon among the ${COMMON} most used (usual: ${usual.toFixed(1)})`;
+    if (e.added) report.added.push(line + (odd ? ' UNUSUAL' : ''));
+    else if (odd || RULES_IN_TITLE.test(e.name)) report.unusual.push(line);
+  });
 }
 
 function addEvent(out, j, date, label, report) {
@@ -361,12 +388,14 @@ const DEFAULTS = { reg: '', players: 25, minOnline: 200, minOfficial: 50, force:
 /* io: {fetch, sleep, now, log}. Returns {written, problems, report} */
 async function run(options, io) {
   const opts = Object.assign({}, DEFAULTS, { out: path.join(ROOT, 'src', 'stats'), cache: path.join(__dirname, '.cache') }, options);
-  opts.overrides = opts.overrides || JSON.parse(fs.readFileSync(path.join(__dirname, 'official-events.json'), 'utf8'));
+  const corrections = f => JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8'));
+  opts.overrides = opts.overrides || corrections('official-events.json');
+  opts.online = opts.online || corrections('online-events.json');
   const regs = opts.regs || loadRegs(), today = opts.today || new Date(io.now()).toISOString().slice(0, 10), log = io.log;
   const stored = id => readFile(path.join(opts.out, fileName(id)));
   const list = targets(regs, today, stored, opts.reg);
   const written = [], problems = [];
-  const report = { excluded: [], flagged: [], failed: [], species: new Map() };
+  const report = { excluded: [], flagged: [], failed: [], added: [], unusual: [], species: new Map() };
   regs.filter(r => today >= r.from && today <= r.to && !r.collect).forEach(r => problems.push(`Regulation ${r.id} is being played but src/data.js does not cover it yet: no statistics are collected for it.`));
   if (!list.length) { log('Nothing to collect: every covered regulation is final.'); return { written, problems, report }; }
   const get = makeGet(opts, io), R = makeResolver(opts.game || loadGame()), ctx = { get, R, opts, today, log, report };
@@ -413,6 +442,7 @@ async function main() {
   const r = await run(opts, io);
   const show = (title, list) => { if (!list.length) return; console.log(`\n${title} (${list.length}):`); list.forEach(x => console.log('  ' + x)); };
   show('Left out', r.report.excluded); show('Counted but flagged', r.report.flagged); show('Could not be read', r.report.failed);
+  show('Counted because listed in online-events.json', r.report.added); show('Counted, worth a look (unusual teams or title)', r.report.unusual);
   if (r.report.species.size) console.log(`\nNames not in the app's game data: ${[...r.report.species].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => `${k} ×${v}`).join(', ')}`);
   r.problems.forEach(p => console.log(`::warning::${p}`));
   /* fail only when a regulation still has no data because something went wrong */

@@ -142,6 +142,28 @@ ok('a whole run: both parts, nothing about players, final after the end', async 
   assert.strictEqual(state.calls.length, calls, 'a final regulation is not read again'); assert(after.problems.some(p => /M-D/.test(p)));
 });
 
+ok('online tournaments listed by hand are counted, checked and reported; skipped ones are not', async () => {
+  const dir = tmp(), state = { calls: [], players: 60 }; let now = Date.parse('2026-11-29T00:00:00Z');
+  const io = { now: () => now, sleep: async ms => { now += ms; }, log: () => {}, fetch: fakeNet(state) };
+  const online = { add: [{ id: 'custom', reg: 'M-C' }, { id: 'banned', reg: 'M-C' }], skip: {} };
+  const opts = { out: path.join(dir, 'out'), cache: path.join(dir, 'cache'), minOnline: 10, today: '2026-11-29', online };
+  const r = await U.run(opts, io), file = U.readFile(path.join(opts.out, 'm-c.js'));
+  assert.deepStrictEqual([file.online.info.teams, file.online.info.events, file.online.info.excluded], [120, 2, 2], 'a listed tournament with a ban list stays out');
+  assert.strictEqual(r.report.added.length, 1); assert(/custom .*60 teams, 6\.0 of their Pokémon among the 30 most used \(usual: 6\.0\)$/.test(r.report.added[0]), r.report.added[0]);
+  assert(!r.report.excluded.join('\n').includes('regulation not recognised')); assert.deepStrictEqual(r.report.unusual, []);
+  const skipped = await U.run(Object.assign({}, opts, { cache: path.join(dir, 'cache2'), out: path.join(dir, 'out2'), online: { add: online.add, skip: { custom: 'own rules', good: 'own rules' } } }), io);
+  assert(skipped.report.excluded.join('\n').includes('own rules')); assert.deepStrictEqual(skipped.written.map(x => U.readFile(x).online), [undefined]);
+  /* a tournament listed for another regulation is not counted here */
+  const other = await U.run(Object.assign({}, opts, { cache: path.join(dir, 'cache3'), out: path.join(dir, 'out3'), online: { add: [{ id: 'good', reg: 'M-B' }] } }), io);
+  assert.deepStrictEqual(other.written.map(x => U.readFile(x).online), [undefined]);
+});
+
+ok('the list of online tournaments added by hand', () => {
+  const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'online-events.json'), 'utf8'));
+  assert.strictEqual(new Set(list.add.map(e => e.id)).size, list.add.length, 'no id twice');
+  list.add.forEach(e => { assert(/^[0-9a-f]{24}$/.test(e.id), e.id); const reg = REGS.find(x => x.id === e.reg); assert(reg, e.reg); const d = e.name.slice(0, 10); assert(d >= reg.from && d <= reg.to, e.name); });
+});
+
 /* ---------- the app ---------- */
 function app(files, regs) {
   const ctx = {}; ctx.globalThis = ctx; ctx.window = ctx; vm.createContext(ctx);

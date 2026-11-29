@@ -9,7 +9,7 @@ Builds the tournament statistics, one file per regulation (`src/stats/m-c.js`, .
 
 | part | source | what is read |
 |---|---|---|
-| `online` | [Limitless TCG](https://docs.limitlesstcg.com/developer) public API | VGC tournaments with 25+ players whose format is the regulation: their details and the team lists of the standings |
+| `online` | [Limitless TCG](https://docs.limitlesstcg.com/developer) public API | VGC tournaments with 25+ players whose format is the regulation, plus those listed in `online-events.json`: their details and the team lists of the standings |
 | `official` | [Pokedata](https://www.pokedata.ovh/standings2/) | the events on its list (regionals, internationals, special and world championships) and their `RosterData/<id>.json` team lists, Masters division |
 
     node tools/update-stats.js                 # every regulation still open (network, see below)
@@ -19,6 +19,9 @@ Builds the tournament statistics, one file per regulation (`src/stats/m-c.js`, .
 
 - **Which regulation:** online events say it (their format); official events get it from their start date and the table in `src/regs.js`.
   `tools/official-events.json` corrects it (`reg`), skips an event (`skip`) or adds one the page does not list (`add`).
+  `tools/online-events.json` counts an online tournament for a regulation although its format says otherwise (`add`), or skips it (`skip`).
+- **To check by hand:** the log shows how the teams of the tournaments added by hand compare with the others, and points out
+  tournaments with unusual teams or with rules in their title, which the data does not declare. They stay counted unless skipped.
 - **Left out, and listed in the log:** events with banned cards or special rules, played in person (online part), with an unrecognised
   format or date, still running, or with more than 5% of Pokémon or items that `src/data.js` does not know. Events with fewer unknown
   ones are counted without them and listed as flagged.
