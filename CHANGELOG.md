@@ -2,7 +2,7 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
-## Unreleased
+## 1.8.0
 
 - Tournament data is now kept **per regulation**, with **online events** (Limitless TCG) and **official events** (Pokedata) counted separately. Choose them at the top of the page; the newest regulation is the default every time the app opens.
 - The data is read directly from Limitless TCG and Pokedata (it came from MunchStats before) and covers the whole regulation instead of the last 30 days. Teammate counts for the Teambuilding suggestions are included.
