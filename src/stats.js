@@ -1,10 +1,10 @@
-/* ---------- tournament statistics: which regulation and which events the tools read (no DOM access) ---------- */
-/* Each file in src/stats/ holds the counts of one regulation, online and official events apart. select() turns one of
+/* ---------- usage statistics: which regulation and which source the tools read (no DOM access) ---------- */
+/* Each file in src/stats/ holds the counts of one regulation, online tournaments and Showdown ladder apart. select() turns one of
    those parts into the tables the tools use: TMETA (what the data is), TDATA (usage of every Pokémon), META (their usual
    abilities, items, moves and natures) and TEAMDATA (teammates). The newest regulation is the one shown until another is chosen. */
 (function(G){
 'use strict';
-var SOURCES=['online','official'];
+var SOURCES=['online','ladder'];
 var FILES={};(G.STATS_DATA||[]).forEach(function(f){FILES[f.reg]=f;});
 var cur={reg:'',src:'online'},want='online';
 function has(o,k){return Object.prototype.hasOwnProperty.call(o,k);}

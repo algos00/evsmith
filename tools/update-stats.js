@@ -1,31 +1,35 @@
 'use strict';
-/* Collects tournament statistics, one file per regulation (src/stats/<reg>.js), with online and official events kept apart:
-     online   - Limitless TCG's public tournament API (play.limitlesstcg.com/api)
-     official - the team lists of official events published by Pokedata (pokedata.ovh/standings2)
+/* Collects usage statistics, one file per regulation (src/stats/<reg>.js), with two sources kept apart:
+     online - team lists of the larger online tournaments, from Limitless TCG's public API (play.limitlesstcg.com/api)
+     ladder - the monthly statistics of the Pokémon Showdown ladder that Smogon publishes (smogon.com/stats)
    Usage: node tools/update-stats.js [options]
-     --reg M-C           only this regulation, even if its file is already final (default: every one still open)
-     --players 25        smallest online tournament to count
-     --min-online 200    refuse to write the online part with fewer teams
-     --min-official 50   the same for the official part
-     --force             accept a result much smaller than the one already in the file
-     --no-limitless      leave the online part as it is
-     --no-pokedata       leave the official part as it is
-     --cached            rebuild from tools/.cache without any request
-     --out src/stats     folder of the files
-   Which regulation an event belongs to: online events say it themselves (their Limitless format), official events by their
-   date (src/regs.js). Manual corrections are in tools/online-events.json and tools/official-events.json. A regulation is updated while it is played; its file
-   becomes final with the first complete run five days after its end (or after its last official event, when one is played
-   later) and is not touched again.
+     --reg M-C            only this regulation, even if its file is already final (default: every one still open)
+     --players 50         smallest online tournament to count
+     --min-online 200     refuse to write the online part with fewer teams
+     --min-battles 10000  refuse to write the ladder part with fewer battles
+     --force              accept a result much smaller than the one already in the file
+     --no-limitless       leave the online part as it is
+     --no-smogon          leave the ladder part as it is
+     --cached             rebuild from tools/.cache without any request
+     --out src/stats      folder of the files
+   Which regulation the data belong to is said by the source: online events by their Limitless format, ladder statistics
+   by the name of the Showdown format. Manual corrections to the online events are in tools/online-events.json. A
+   regulation is updated while it is played; its file becomes final with the first complete run, five days or more after
+   its end, that has every month of ladder statistics, and is not touched again.
    Only counts are written: no player names, and the cache keeps team lists without them.
    Set LIMITLESS_API_KEY to send an API key (not needed for tournament data). */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
+const { appName } = require('./build-data.js');
 
 /* limits that keep the generated files small */
 const LIMITS = { sets: 150, minMon: 10, minPair: 3, partners: 40, moves: 12, abilities: 3, items: 6, natures: 4 };
 /* an event with a larger share of unknown Pokémon or items does not follow the regulation: it is left out */
 const MAX_UNKNOWN = 0.05;
 const FINAL_AFTER_DAYS = 5;
+/* ladder statistics: Smogon's highest weighting (players rated 1760 and above count fully, lower ones less); the last
+   month of a regulation is read only if the regulation was played for at least this many of its days */
+const SMOGON_CUTOFF = 1760, MIN_LAST_MONTH_DAYS = 7;
 /* the log points out online events whose teams look unlike the others (own rules written only in their description): fewer
    than UNUSUAL times the usual number of Pokémon among the COMMON most used, or a title that says so */
 const COMMON = 30, UNUSUAL = 0.6;
@@ -133,36 +137,45 @@ const describe = u => [[u.species, 'Pokémon'], [u.items, 'items']].filter(x => 
 /* ---------- counts ---------- */
 /* mons: every Pokémon, most used first, with its number of teams in n. sets and pair describe the first sets.length of them */
 function aggregate(teams, limits) {
+  const total = new Map(), sets = new Map(), pairs = new Map();
+  for (const team of teams) {
+    for (const p of team) {
+      bump(total, p.n);
+      const s = entry(sets, p.n, newSet);
+      p.mv.forEach(m => bump(s.mv, m)); if (p.ab) bump(s.ab, p.ab); if (p.it) bump(s.it, p.it); if (p.na) bump(s.na, p.na);
+      for (const q of team) if (q.n !== p.n) bump(entry(pairs, p.n, () => new Map()), q.n);
+    }
+  }
+  return tables(total, sets, pairs, limits);
+}
+const entry = (map, key, make) => { let v = map.get(key); if (!v) map.set(key, v = make()); return v; };
+const newSet = () => ({ mv: new Map(), ab: new Map(), it: new Map(), na: new Map() });
+/* counts by name (whole or weighted) into the tables of a file: rounded, the largest first, cut to the limits */
+function tables(total, setsBy, pairsBy, limits) {
   const L = Object.assign({}, LIMITS, limits || {});
-  const total = new Map();
-  teams.forEach(t => t.forEach(p => bump(total, p.n)));
-  const order = [...total.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const order = [...total.entries()].map(([k, v]) => [k, Math.round(v)]).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const mons = order.map(e => e[0]), n = order.map(e => e[1]);
   const detailed = Math.min(L.sets, n.filter(c => c >= L.minMon).length);
   const ix = new Map(mons.slice(0, detailed).map((x, i) => [x, i]));
-  const pairs = Array.from({ length: detailed }, () => new Map());
-  const sets = Array.from({ length: detailed }, () => ({ mv: new Map(), ab: new Map(), it: new Map(), na: new Map() }));
-  const add = (m, k) => { if (k) bump(m, k); };
-  for (const team of teams) {
-    const ids = team.map(p => ix.get(p.n)).filter(i => i !== undefined);
-    for (const a of ids) for (const b of ids) if (a !== b) bump(pairs[a], b);
-    team.forEach(p => { const i = ix.get(p.n); if (i === undefined) return; const s = sets[i]; p.mv.forEach(m => add(s.mv, m)); add(s.ab, p.ab); add(s.it, p.it); add(s.na, p.na); });
-  }
-  const top = (m, k) => [...m.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, k);
-  return {
-    mons, n,
-    sets: sets.map(s => ({ mv: top(s.mv, L.moves), ab: top(s.ab, L.abilities), it: top(s.it, L.items), na: top(s.na, L.natures) })),
-    pair: pairs.map(m => [...m.entries()].filter(e => e[1] >= L.minPair).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, L.partners))
-  };
+  /* a weighted count can be a little above that of the Pokémon it belongs to */
+  const top = (m, k, most) => [...m.entries()].map(([x, c]) => [x, Math.min(most, Math.round(c))]).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, k);
+  const sets = [], pair = [];
+  mons.slice(0, detailed).forEach((name, i) => {
+    const s = setsBy.get(name) || newSet();
+    sets.push({ mv: top(s.mv, L.moves, n[i]), ab: top(s.ab, L.abilities, n[i]), it: top(s.it, L.items, n[i]), na: top(s.na, L.natures, n[i]) });
+    pair.push([...(pairsBy.get(name) || new Map())].filter(e => ix.has(e[0])).map(([x, c]) => { const j = ix.get(x); return [j, Math.min(n[i], n[j], Math.round(c))]; })
+      .filter(e => e[1] >= L.minPair).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, L.partners));
+  });
+  return { mons, n, sets, pair };
 }
 
 /* ---------- files ---------- */
-const SOURCES = ['online', 'official'];
+const SOURCES = ['online', 'ladder'];
 function render(file) {
   const json = x => JSON.stringify(x).replace(/</g, '\\u003c');
   const parts = [`"reg":${json(file.reg)}`, `"updated":${json(file.updated)}`, `"final":${!!file.final}`].concat(SOURCES.filter(s => file[s]).map(s => `"${s}":${json(file[s])}`));
-  return `/* Tournament statistics, Pokémon Champions VGC, Regulation ${file.reg}. GENERATED by tools/update-stats.js: do not edit by hand.
-   online: Limitless TCG tournaments. official: official events, team lists published by Pokedata. Counts only. */
+  return `/* Usage statistics, Pokémon Champions VGC, Regulation ${file.reg}. GENERATED by tools/update-stats.js: do not edit by hand.
+   online: Limitless TCG tournaments. ladder: Pokémon Showdown ladder, from the monthly statistics Smogon publishes. Counts only. */
 STATS_DATA.push({
 ${parts.join(',\n')}
 });
@@ -190,32 +203,6 @@ function targets(regs, today, existing, only) {
   return regs.filter(r => r.collect && today >= r.from && !(existing(r.id) || {}).final);
 }
 
-/* ---------- the list of official events ---------- */
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
-/* "November 28-29, 2026", "October 31-November 1, 2026", "November 14, 2026", "December 28, 2026-January 1, 2027" */
-function parseDates(text) {
-  const m = /^\s*([A-Za-z]+) (\d{1,2})(?:, (\d{4}))?(?:\s*[-–]\s*(?:([A-Za-z]+) )?(\d{1,2}))?, (\d{4})\s*$/.exec(text || '');
-  if (!m) return null;
-  const m1 = MONTHS.indexOf(m[1].toLowerCase()), m2 = m[4] ? MONTHS.indexOf(m[4].toLowerCase()) : m1;
-  if (m1 < 0 || m2 < 0) return null;
-  const year = +m[6], year1 = m[3] ? +m[3] : m1 > m2 ? year - 1 : year;
-  const iso = (y, mo, d) => `${y}-${String(mo + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  return { start: iso(year1, m1, +m[2]), end: iso(year, m2, +(m[5] || m[2])) };
-}
-const plainText = s => String(s || '').replace(/&eacute;/g, 'é').replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').trim();
-/* the video game events of pokedata.ovh/standings2/ */
-function parseEvents(html) {
-  const out = [];
-  for (const m of String(html).matchAll(/<div class="tournament vg"[^>]*>([\s\S]*?)<\/form>/g)) {
-    const id = (/name="id" value="(\d{1,12})"/.exec(m[1]) || [])[1], name = plainText((/class="title">([^<]*)</.exec(m[1]) || [])[1]);
-    const dates = parseDates((/class="dates">([^<]*)</.exec(m[1]) || [])[1]);
-    if (id && name && dates) out.push({ id, name, start: dates.start, end: dates.end });
-  }
-  return out;
-}
-/* regionals, internationals, special championships and worlds; not the online cups for professors */
-const isMajor = name => /regional|international|special|world/i.test(name) && !/online cup|professor/i.test(name);
-
 /* ---------- download ---------- */
 function makeGet(opts, io) {
   const last = {}, blocked = {};
@@ -229,7 +216,7 @@ function makeGet(opts, io) {
     const headers = { 'User-Agent': 'EVSmith-stats-updater/2.0 (open-source hobby tool; https://github.com/algos00/evsmith)', Accept: text ? 'text/html' : 'application/json' };
     if (limitless && process.env.LIMITLESS_API_KEY) headers['X-Access-Key'] = process.env.LIMITLESS_API_KEY;
     for (let attempt = 1; ; attempt++) {
-      const wait = Math.max((last[host] || 0) + (limitless ? opts.delayLimitless : opts.delayPokedata) - io.now(), (blocked[host] || 0) - io.now());
+      const wait = Math.max((last[host] || 0) + (limitless ? opts.delayLimitless : opts.delaySmogon) - io.now(), (blocked[host] || 0) - io.now());
       if (wait > 0) await io.sleep(wait);
       last[host] = io.now();
       let res, body;
@@ -249,19 +236,11 @@ function makeGet(opts, io) {
   };
 }
 
-const API = 'https://play.limitlesstcg.com/api', POKEDATA = 'https://www.pokedata.ovh/standings2';
+const API = 'https://play.limitlesstcg.com/api', SMOGON = 'https://www.smogon.com/stats';
 const safe = x => String(x).replace(/[^A-Za-z0-9_-]/g, '');
 const present = x => (Array.isArray(x) ? x.length > 0 : x && typeof x === 'object' ? Object.keys(x).length > 0 : !!x && String(x).trim() !== '');
 /* only the team lists are kept: nothing about who played them */
 const listsOfStandings = rows => { if (!Array.isArray(rows)) throw new Error('unexpected standings'); return rows.map(p => p && p.decklist).filter(l => Array.isArray(l) && l.length).map(l => l.map(m => m && { id: m.id, name: m.name, item: m.item, ability: m.ability, attacks: m.attacks, nature: m.nature })); };
-/* Pokedata roster: one entry per player, tl = [[dex, form, nature, tera, ability, name, item, [moves]] x6]; Masters division only */
-const listsOfRoster = rows => {
-  if (!Array.isArray(rows)) throw new Error('unexpected roster');
-  const divisions = rows.some(p => p && p.d);
-  return rows.filter(p => p && Array.isArray(p.tl) && p.tl.length && (!divisions || /^m/i.test(p.d)))
-    .map(p => p.tl.filter(Array.isArray).map(m => ({ name: m[5], item: m[6], ability: m[4], attacks: m[7], nature: m[2] })));
-};
-
 /* every VGC tournament since a date, newest first */
 async function limitlessList(get, since) {
   const rows = [], seen = new Set();
@@ -338,62 +317,116 @@ function addEvent(out, j, date, label, report) {
   j.unknown.species.forEach((v, k) => bump(report.species, k, v));
 }
 
-async function officialEvents(get, overrides) {
-  const listed = await get(`${POKEDATA}/`, 'pokedata_events.json', 3 * 3600e3, parseEvents, true);
-  if (!listed.length) throw new Error('no video game event found on the Pokedata page: its layout may have changed');
-  const all = new Map(listed.map(e => [e.id, e]));
-  (overrides.add || []).forEach(e => all.set(String(e.id), { id: safe(e.id), name: e.name, start: e.start, end: e.end || e.start, added: true }));
-  return [...all.values()].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+/* how many tournaments each minimum size would keep, to choose --players with the numbers in sight */
+function sizes(reg, rows, today) {
+  const mine = rows.filter(t => t.format === reg.limitless && day(t.date) >= reg.from && day(t.date) <= reg.to && day(t.date) <= today);
+  return [25, 50, 64, 100].map(k => { const l = mine.filter(t => +t.players >= k); return `${k}+: ${l.length} (${l.reduce((s, t) => s + +t.players, 0)} players)`; }).join(', ');
 }
 
-async function collectOfficial(reg, events, regs, ctx) {
-  const { get, R, opts, today, log, report } = ctx, over = opts.overrides;
-  const out = { teams: [], events: 0, flagged: 0, excluded: 0, failed: 0, found: 0, dates: [] };
-  for (const e of events) {
-    const named = (over.byName || []).find(x => e.name.toLowerCase().includes(x.name.toLowerCase()) && e.start >= x.from && e.start <= x.to);
-    const forced = (over.reg || {})[e.id] || (named && named.reg), r = forced || (regOf(regs, e.start) || {}).id;
-    const label = `${e.id} ${e.start} "${e.name.slice(0, 70)}"`;
-    if (r !== reg.id) { if (!r && e.start >= reg.from) report.excluded.push(`${label}: regulation not recognised for this date`); continue; }
-    const skip = (over.skip || {})[e.id] || (!e.added && !(over.reg || {})[e.id] && !isMajor(e.name) ? 'not a regional, international, special or world championship' : '') || (e.end >= today ? 'not finished yet' : '');
-    if (skip) { report.excluded.push(`${label}: ${skip}`); continue; }
-    out.found++;
+/* ---------- the ladder ---------- */
+/* the months of a regulation that have, or will have, statistics worth reading: 'YYYY-MM' */
+function ladderMonths(reg) {
+  const out = [], end = reg.to.slice(0, 7);
+  for (let m = reg.from.slice(0, 7); m <= end; m = addDays(m + '-28', 7).slice(0, 7)) {
+    if (m === end && +reg.to.slice(8) < MIN_LAST_MONTH_DAYS) continue;
+    out.push(m);
+  }
+  return out;
+}
+/* the name of the VGC format of a regulation in the list of a month ('' when it is not there): best of one, not best of three */
+const formatIn = (html, reg) => (new RegExp(`href="(gen9championsvgc\\d{4}reg${norm(reg.id)})-${SMOGON_CUTOFF}\\.txt`).exec(String(html)) || [])[1] || '';
+/* Smogon's detailed statistics ("chaos"), with only what is used: for every Pokémon its share of the teams (usage) and the
+   weighted counts of what it carries and who is with it */
+function reduceChaos(json) {
+  if (!json || !json.info || !json.data) throw new Error('unexpected statistics');
+  const species = Object.entries(json.data).map(([name, x]) => {
+    const na = {};
+    Object.entries(x.Spreads || {}).forEach(([k, v]) => { const nature = k.split(':')[0]; na[nature] = (na[nature] || 0) + v; });
+    return { name, usage: x.usage, weight: Object.values(x.Abilities || {}).reduce((a, b) => a + b, 0), ab: x.Abilities || {}, it: x.Items || {}, mv: x.Moves || {}, na, with: x.Teammates || {} };
+  });
+  return { battles: json.info['number of battles'], species };
+}
+/* adds one month to the totals, in weighted teams. Returns what could not be matched to the game data */
+function addMonth(total, month, R) {
+  const used = month.species.filter(x => x.usage > 0 && x.weight > 0);
+  const all = used.reduce((a, x) => a + x.weight, 0), shares = used.reduce((a, x) => a + x.usage, 0);
+  if (!(all > 0 && shares > 0)) throw new Error('empty statistics');
+  /* usage is the share of the teams with the Pokémon: all weights over all shares is the weighted number of teams */
+  const teams = all / shares;
+  const own = name => { const n = appName({ name }); return R.DEX[n] ? n : R.species(null, name, ''); };
+  const unknown = new Map(); let missed = 0;
+  for (const x of used) {
+    const name = own(x.name);
+    if (!name) { missed += x.weight; bump(unknown, x.name, Math.round(x.usage * teams)); continue; }
+    const count = x.usage * teams, scale = count / x.weight, s = entry(total.sets, name, newSet);
+    bump(total.mons, name, count);
+    const add = (into, from, known) => Object.entries(from).forEach(([k, v]) => { const n = known(k); if (n && v > 0) bump(into, n, v * scale); });
+    add(s.ab, x.ab, R.ability); add(s.it, x.it, R.item); add(s.mv, x.mv, R.move); add(s.na, x.na, R.nature);
+    const p = entry(total.pairs, name, () => new Map());
+    Object.entries(x.with).forEach(([k, v]) => { const n = own(k); if (n && n !== name && v > 0) bump(p, n, v); });
+  }
+  total.teams += teams; total.battles += +month.battles || 0;
+  return { unknown, share: missed / all };
+}
+
+async function collectLadder(reg, ctx) {
+  const { get, R, today, log, report } = ctx;
+  const total = { mons: new Map(), sets: new Map(), pairs: new Map(), teams: 0, battles: 0 };
+  const out = { total, months: [], failed: 0 };
+  for (const month of ladderMonths(reg)) {
+    /* the statistics of a month are published after it ends */
+    if (month >= today.slice(0, 7)) continue;
     try {
-      const keep = e.end < addDays(today, -7) ? Infinity : 3 * 3600e3;
-      const lists = await get(`${POKEDATA}/RosterData/${safe(e.id)}.json`, `pokedata_${safe(e.id)}_lists.json`, keep, listsOfRoster);
-      const j = judgeEvent(lists, R);
-      log(`${reg.id} official: ${label}: ${j.teams.length} teams`);
-      addEvent(out, j, e.start, label, report);
-    } catch (err) {
-      if (err.status === 404) report.excluded.push(`${label}: no team lists published`);
-      else { out.failed++; report.failed.push(`${label}: ${err.message}`); }
+      const format = await get(`${SMOGON}/${month}/`, `smogon_${month}_${norm(reg.id)}_index.json`, 3 * 3600e3, html => formatIn(html, reg), true);
+      if (!format) { report.excluded.push(`ladder ${month}: no ${reg.id} VGC format in Smogon's statistics`); continue; }
+      const data = await get(`${SMOGON}/${month}/chaos/${format}-${SMOGON_CUTOFF}.json`, `smogon_${month}_${safe(format)}.json`, Infinity, reduceChaos);
+      /* a month is added only if it can be read whole */
+      const found = addMonth({ mons: new Map(), sets: new Map(), pairs: new Map(), teams: 0, battles: 0 }, data, R);
+      if (found.share > MAX_UNKNOWN) { out.failed++; report.failed.push(`ladder ${month}: ${(found.share * 100).toFixed(1)}% of the Pokémon are not in the game data`); continue; }
+      addMonth(total, data, R);
+      found.unknown.forEach((v, k) => bump(report.species, k, v));
+      out.months.push(month);
+      log(`${reg.id} ladder ${month}: ${format}, ${data.battles} battles`);
+    } catch (e) {
+      if (e.status === 404) { log(`${reg.id} ladder ${month}: not published yet`); }
+      else { out.failed++; report.failed.push(`ladder ${month}: ${e.message}`); }
     }
   }
   return out;
 }
 
 /* the new part of the file, or null with the reason why the old one must stay */
-function section(kind, got, old, today, opts) {
-  const min = kind === 'online' ? opts.minOnline : opts.minOfficial, teams = got.teams.length;
+function section(got, old, today, opts) {
+  const teams = got.teams.length;
   const before = old ? old.info.teams : 0;
-  if (teams < min) return { why: `only ${teams} teams (minimum ${min})`, broken: got.failed > 0 || before > 0 };
+  if (teams < opts.minOnline) return { why: `only ${teams} teams (minimum ${opts.minOnline})`, broken: got.failed > 0 || before > 0 };
   if (before && !opts.force && (teams < before * 0.8 || (got.failed && teams < before))) return { why: `${teams} teams, fewer than the ${before} already stored`, broken: true };
   if (!before && got.failed > Math.max(3, got.found * 0.1)) return { why: `${got.failed} of ${got.found} events could not be read`, broken: true };
   if (before && got.failed > Math.max(3, got.found * 0.03)) return { why: `${got.failed} of ${got.found} events could not be read`, broken: true };
   const dates = got.dates.slice().sort();
-  const info = { source: kind === 'online' ? 'Limitless TCG' : 'Pokedata', date: today, from: dates[0], to: dates[dates.length - 1], events: got.events, teams, flagged: got.flagged, excluded: got.excluded };
-  if (kind === 'online') info.minPlayers = opts.players;
+  const info = { source: 'Limitless TCG', date: today, from: dates[0], to: dates[dates.length - 1], events: got.events, teams, flagged: got.flagged, excluded: got.excluded, minPlayers: opts.players };
   return { data: Object.assign({ info }, aggregate(got.teams)), broken: false };
+}
+/* the same for the ladder: a month that is not published yet is not an error, one that cannot be read is */
+function ladderSection(got, old, today, opts) {
+  const battles = got.total.battles, before = old ? old.info.battles : 0;
+  if (!got.months.length && !got.failed && !before) return { why: '', broken: false };
+  if (battles < opts.minBattles) return { why: `only ${battles} battles (minimum ${opts.minBattles})`, broken: got.failed > 0 || before > 0 };
+  const lost = old ? old.info.months.filter(m => !got.months.includes(m)) : [];
+  if (lost.length && !opts.force) return { why: `without ${lost.join(', ')}, which is already stored`, broken: true };
+  if (before && !opts.force && battles < before * 0.8) return { why: `${battles} battles, fewer than the ${before} already stored`, broken: true };
+  if (got.failed) return { why: 'a month could not be read', broken: true };
+  const info = { source: 'Smogon', date: today, from: got.months[0], to: got.months[got.months.length - 1], months: got.months, battles, teams: Math.round(got.total.teams), cutoff: SMOGON_CUTOFF };
+  return { data: Object.assign({ info }, tables(got.total.mons, got.total.sets, got.total.pairs)), broken: false };
 }
 const withoutDate = s => (s ? JSON.stringify(Object.assign({}, s, { info: Object.assign({}, s.info, { date: '' }) })) : '');
 
-const DEFAULTS = { reg: '', players: 25, minOnline: 200, minOfficial: 50, force: false, limitless: true, pokedata: true, cached: false, delayLimitless: 6500, delayPokedata: 3000 };
+const DEFAULTS = { reg: '', players: 50, minOnline: 200, minBattles: 10000, force: false, limitless: true, smogon: true, cached: false, delayLimitless: 6500, delaySmogon: 2000 };
 
 /* io: {fetch, sleep, now, log}. Returns {written, problems, report} */
 async function run(options, io) {
   const opts = Object.assign({}, DEFAULTS, { out: path.join(ROOT, 'src', 'stats'), cache: path.join(__dirname, '.cache') }, options);
-  const corrections = f => JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8'));
-  opts.overrides = opts.overrides || corrections('official-events.json');
-  opts.online = opts.online || corrections('online-events.json');
+  opts.online = opts.online || JSON.parse(fs.readFileSync(path.join(__dirname, 'online-events.json'), 'utf8'));
   const regs = opts.regs || loadRegs(), today = opts.today || new Date(io.now()).toISOString().slice(0, 10), log = io.log;
   const stored = id => readFile(path.join(opts.out, fileName(id)));
   const list = targets(regs, today, stored, opts.reg);
@@ -403,25 +436,29 @@ async function run(options, io) {
   if (!list.length) { log('Nothing to collect: every covered regulation is final.'); return { written, problems, report }; }
   const get = makeGet(opts, io), R = makeResolver(opts.game || loadGame()), ctx = { get, R, opts, today, log, report };
 
-  let rows = null, events = null;
+  let rows = null;
   if (opts.limitless) { try { rows = await limitlessList(get, addDays(list[0].from, -1)); } catch (e) { problems.push('Limitless: ' + e.message); } }
-  if (opts.pokedata) { try { events = await officialEvents(get, opts.overrides); } catch (e) { problems.push('Pokedata: ' + e.message); } }
 
   for (const reg of list) {
     const old = stored(reg.id), file = { reg: reg.id, updated: today };
-    let complete = !!(rows && events), changed = false;
+    let complete = !!rows && opts.smogon, changed = false;
     for (const kind of SOURCES) {
-      const input = kind === 'online' ? rows : events, before = old && old[kind];
+      const before = old && old[kind];
       if (before) file[kind] = before;
-      if (!input) continue;
-      const got = await (kind === 'online' ? collectOnline : collectOfficial)(reg, input, regs, ctx);
-      const s = section(kind, got, before, today, opts);
+      if (kind === 'online' ? !rows : !opts.smogon) continue;
+      let s;
+      if (kind === 'online') {
+        log(`${reg.id} tournaments by size: ${sizes(reg, rows, today)}`);
+        s = section(await collectOnline(reg, rows, regs, ctx), before, today, opts);
+      } else s = ladderSection(await collectLadder(reg, ctx), before, today, opts);
       if (s.broken) complete = false;
-      if (!s.data) { problems.push(`${reg.id} ${kind}: ${s.why}${before ? ': the stored part is kept' : ': not written'}`); continue; }
+      if (!s.data) { if (s.why) problems.push(`${reg.id} ${kind}: ${s.why}${before ? ': the stored part is kept' : ': not written'}`); continue; }
       if (withoutDate(s.data) !== withoutDate(before)) { file[kind] = s.data; changed = true; }
-      log(`${reg.id} ${kind}: ${s.data.info.teams} teams from ${s.data.info.events} events (${s.data.info.from} to ${s.data.info.to}), ${s.data.info.flagged} flagged, ${s.data.info.excluded} left out`);
+      const i = s.data.info;
+      log(kind === 'online' ? `${reg.id} online: ${i.teams} teams from ${i.events} events (${i.from} to ${i.to}), ${i.flagged} flagged, ${i.excluded} left out`
+        : `${reg.id} ladder: ${i.battles} battles, ${i.teams} weighted teams (${i.months.join(', ')})`);
     }
-    file.final = complete && today >= addDays(reg.lastEvent || reg.to, FINAL_AFTER_DAYS) && SOURCES.every(s => file[s]);
+    file.final = complete && today >= addDays(reg.to, FINAL_AFTER_DAYS) && SOURCES.every(s => file[s]) && ladderMonths(reg).every(m => file.ladder.info.months.includes(m));
     if (!SOURCES.some(s => file[s])) continue;
     if (!changed && !(file.final && !(old && old.final))) { log(`${reg.id}: no change`); continue; }
     fs.mkdirSync(opts.out, { recursive: true });
@@ -432,16 +469,16 @@ async function run(options, io) {
   return { written, problems, report };
 }
 
-module.exports = { loadGame, loadRegs, makeResolver, readTeam, judgeEvent, aggregate, render, readFile, fileName, regOf, targets, parseDates, parseEvents, isMajor, run };
+module.exports = { loadGame, loadRegs, makeResolver, readTeam, judgeEvent, aggregate, render, readFile, fileName, regOf, targets, ladderMonths, formatIn, reduceChaos, run };
 
 async function main() {
   const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
   const opts = {
-    reg: typeof arg('reg') === 'string' ? arg('reg') : '', players: +arg('players', DEFAULTS.players), minOnline: +arg('min-online', DEFAULTS.minOnline), minOfficial: +arg('min-official', DEFAULTS.minOfficial),
-    force: !!arg('force', false), limitless: !arg('no-limitless', false), pokedata: !arg('no-pokedata', false), cached: !!arg('cached', false)
+    reg: typeof arg('reg') === 'string' ? arg('reg') : '', players: +arg('players', DEFAULTS.players), minOnline: +arg('min-online', DEFAULTS.minOnline), minBattles: +arg('min-battles', DEFAULTS.minBattles),
+    force: !!arg('force', false), limitless: !arg('no-limitless', false), smogon: !arg('no-smogon', false), cached: !!arg('cached', false)
   };
   if (typeof arg('out') === 'string') opts.out = path.resolve(arg('out'));
-  const io = { fetch: (u, o) => fetch(u, Object.assign({ signal: AbortSignal.timeout(60000) }, o)), sleep: ms => new Promise(r => setTimeout(r, ms)), now: () => Date.now(), log: m => console.log(m) };
+  const io = { fetch: (u, o) => fetch(u, Object.assign({ signal: AbortSignal.timeout(180000) }, o)), sleep: ms => new Promise(r => setTimeout(r, ms)), now: () => Date.now(), log: m => console.log(m) };
   const r = await run(opts, io);
   const show = (title, list) => { if (!list.length) return; console.log(`\n${title} (${list.length}):`); list.forEach(x => console.log('  ' + x)); };
   show('Left out', r.report.excluded); show('Counted but flagged', r.report.flagged); show('Could not be read', r.report.failed);

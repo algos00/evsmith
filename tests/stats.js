@@ -1,6 +1,6 @@
 'use strict';
-/* Tournament statistics: reading team lists and events (tools/update-stats.js), the whole collection run with made-up
-   answers instead of the network, and how the app turns the files into its tables (src/stats.js). */
+/* Usage statistics: reading team lists, events and ladder statistics (tools/update-stats.js), the whole collection run
+   with made-up answers instead of the network, and how the app turns the files into its tables (src/stats.js). */
 const assert = require('assert'), fs = require('fs'), os = require('os'), vm = require('vm'), path = require('path');
 const U = require('../tools/update-stats.js');
 const htmlPath = process.env.EVSMITH_HTML || path.join(__dirname, '..', 'dist', 'EVSmith.html');
@@ -11,7 +11,7 @@ const plain = x => JSON.parse(JSON.stringify(x));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'evsmith-stats-'));
 
 /* ---------- reading ---------- */
-ok('species names from Limitless and Pokedata', () => {
+ok('species names from team lists', () => {
   const cases = [
     ['charizard', 'Charizard', 'Charizardite Y', 'Mega Charizard Y'], ['garchomp', 'Garchomp', 'Garchompite Z', 'Mega Garchomp Z'],
     ['floette', 'Floette', 'Floettite', 'Mega Floette'], [null, 'Floette [Eternal Flower]', '', 'Floette-Eternal'],
@@ -64,10 +64,10 @@ ok('files', () => {
   assert(!text.includes('</script>'));
   const dir = tmp(), f = path.join(dir, U.fileName('M-C')); fs.writeFileSync(f, text);
   assert.strictEqual(U.fileName('M-C'), 'm-c.js');
-  const back = U.readFile(f); assert.strictEqual(back.final, true); assert.strictEqual(back.online.info.source, '</script>'); assert.strictEqual(back.official, undefined);
+  const back = U.readFile(f); assert.strictEqual(back.final, true); assert.strictEqual(back.online.info.source, '</script>'); assert.strictEqual(back.ladder, undefined);
 });
 
-/* ---------- regulations and official events ---------- */
+/* ---------- regulations ---------- */
 ok('regulations follow each other without gaps or overlaps', () => {
   REGS.forEach((r, i) => { assert(r.from < r.to, r.id); if (i) assert.strictEqual(new Date(Date.parse(REGS[i - 1].to) + 86400e3).toISOString().slice(0, 10), r.from, r.id); });
   assert.strictEqual(U.regOf(REGS, '2026-09-09').id, 'M-C'); assert.strictEqual(U.regOf(REGS, '2026-12-01').id, 'M-C'); assert.strictEqual(U.regOf(REGS, '2026-12-02').id, 'M-D');
@@ -84,64 +84,115 @@ ok('which regulations are collected', () => {
   assert.throws(() => U.targets(REGS, '2026-12-14', none, 'M-D'), /collect/); assert.throws(() => U.targets(REGS, '2026-12-14', none, 'Z'), /unknown/);
 });
 
-ok('dates and list of official events', () => {
-  const d = (t, start, end) => assert.deepStrictEqual(U.parseDates(t), { start, end }, t);
-  d('November 28-29, 2026', '2026-11-28', '2026-11-29'); d('October 31-November 1, 2026', '2026-10-31', '2026-11-01'); d('November 14, 2026', '2026-11-14', '2026-11-14');
-  d('December 31-January 1, 2027', '2026-12-31', '2027-01-01'); d('December 31, 2026-January 1, 2027', '2026-12-31', '2027-01-01');
-  assert.strictEqual(U.parseDates('soon'), null);
-  const card = (cls, title, dates, id) => `<div class="tournament ${cls}" onclick="this.querySelector('form').submit()"><div class="title">${title}</div><div class="dates">${dates}</div><div class="logo"><img src="x" alt=""></div><form method="POST" action="" style="display:none"><input type="hidden" name="id" value="${id}"></form></div>`;
-  const list = U.parseEvents(card('tcg', 'A TCG Regional', 'October 3-4, 2026', '1') + card('vg', '2027 Nice Pokémon VGC Regional Championships', 'October 17-18, 2026', '1000076'));
-  assert.deepStrictEqual(list, [{ id: '1000076', name: '2027 Nice Pokémon VGC Regional Championships', start: '2026-10-17', end: '2026-10-18' }]);
-  assert(U.isMajor(list[0].name)); assert(U.isMajor('2027 Buenos Aires Pokémon VG Special Championships')); assert(!U.isMajor('2027 Fall Pokémon Professor VGC Online Cup'));
+ok('the months and the format name read for the ladder', () => {
+  const months = id => plain(U.ladderMonths(REGS.find(r => r.id === id)));
+  assert.deepStrictEqual(months('M-C'), ['2026-09', '2026-10', '2026-11'], 'one day of December is not read');
+  assert.deepStrictEqual(months('M-B'), ['2026-06', '2026-07', '2026-08', '2026-09']);
+  assert.deepStrictEqual(months('M-D'), ['2026-12', '2027-01', '2027-02']);
+  const index = ['regmcbo3-1760', 'regmc-0', 'regmc-1760'].map(x => `<a href="gen9championsvgc2026${x}.txt">x</a>`).join('\n') + '<a href="gen9championsbssregmc-1760.txt">y</a>';
+  const mc = REGS.find(r => r.id === 'M-C');
+  assert.strictEqual(U.formatIn(index, mc), 'gen9championsvgc2026regmc'); assert.strictEqual(U.formatIn(index, REGS.find(r => r.id === 'M-D')), '');
 });
 
 /* ---------- a whole run ---------- */
-function fakeNet(state) {
-  const card = (title, dates, id) => `<div class="tournament vg"><div class="title">${title}</div><div class="dates">${dates}</div><form><input type="hidden" name="id" value="${id}"></form></div>`;
-  const row = (id, format, date, players) => ({ id, format, date: date + 'T10:00:00.000Z', players, name: 'Cup ' + id });
-  return async url => {
-    state.calls.push(url);
-    let body;
-    if (state.down && url.includes(state.down)) return { ok: false, status: 403, headers: new Map() };
-    if (/tournaments\?/.test(url)) body = /page=1$/.test(url) ? [row('good', 'M-C', '2026-10-10', 60), row('custom', 'CUSTOM', '2026-10-11', 60), row('banned', 'M-C', '2026-10-12', 60), row('local', 'M-C', '2026-10-13', 60), row('small', 'M-C', '2026-10-14', 8), row('early', 'M-C', '2026-08-01', 60)] : [];
-    else if (/details/.test(url)) body = { isOnline: !/local/.test(url), decklists: true, bannedCards: /banned/.test(url) ? ['x'] : undefined, organizer: { name: 'secret' } };
-    else if (/standings$/.test(url)) body = Array.from({ length: state.players }, () => ({ name: 'secret', player: 'secret', decklist: sixList() }));
-    else if (/RosterData/.test(url)) body = Array.from({ length: 80 }, (_, i) => ({ n: 'secret', d: i < 70 ? 'M' : 'J', tl: sixList().map(m => ['1', '0', 'Timid', null, m.ability, m.name, m.item, m.attacks]) }));
-    else body = card('2027 Nice Pokémon VGC Regional Championships', 'October 17-18, 2026', '1000076') + card('2027 Fall Pokémon Professor VGC Online Cup', 'November 7, 2026', '1000081') + card('2027 Late Pokémon VGC Regional Championships', 'November 28-29, 2026', '1000090') + card('2026 Old Pokémon VGC World Championships', 'August 28-30, 2026', '1000070');
-    return { ok: true, status: 200, headers: new Map([['ratelimit', '"x"; r=40; t=100']]), json: async () => body, text: async () => body };
+/* one month of Smogon's detailed statistics, with T weighted teams */
+function chaos(battles, extra) {
+  const T = 1000, w = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v * T]));
+  const species = (usage, ability, more) => Object.assign({ 'Raw count': 1, usage, Abilities: w({ [ability]: usage }), Items: w({ sitrusberry: usage }), Moves: w({ protect: usage }), Spreads: w({ 'Timid:0/0/0/32/2/32': usage }), Teammates: {} }, more);
+  return {
+    info: { metagame: 'gen9championsvgc2026regmc', cutoff: 1760, 'number of battles': battles },
+    data: Object.assign({
+      Incineroar: species(1, 'intimidate', {
+        Items: w({ sitrusberry: 0.75, nothing: 0.25 }), Moves: w({ fakeout: 1, '': 0.1 }),
+        Spreads: w({ 'Careful:32/0/0/0/32/2': 0.5, 'Careful:32/0/32/0/2/0': 0.25, 'Impish:32/0/32/0/0/2': 0.25 }), Teammates: w({ 'Charizard-Mega-Y': 0.5, Pelipper: 0.4, Notamon: 0.01 })
+      }),
+      'Charizard-Mega-Y': species(0.5, 'drought', { Items: w({ charizarditey: 0.5 }), Teammates: w({ Incineroar: 0.5 }) }),
+      Pelipper: species(0.4, 'drizzle', { Teammates: w({ Incineroar: 0.4 }) }),
+      Notamon: species(0.01, 'illuminate')
+    }, extra)
   };
 }
 
-ok('a whole run: both parts, nothing about players, final after the end', async () => {
-  const dir = tmp(), state = { calls: [], players: 60 }; let now = Date.parse('2026-11-29T00:00:00Z');
+function fakeNet(state) {
+  const row = (id, format, date, players) => ({ id, format, date: date + 'T10:00:00.000Z', players, name: 'Cup ' + id });
+  return async url => {
+    state.calls.push(url);
+    const no = status => ({ ok: false, status, headers: new Map() });
+    if (state.down && url.includes(state.down)) return no(403);
+    let body, month;
+    if ((month = /smogon\.com\/stats\/(\d{4}-\d{2})\/$/.exec(url))) {
+      if ((state.unpublished || []).includes(month[1])) return no(404);
+      body = (state.noFormat === month[1] ? [] : ['gen9championsvgc2026regmc']).concat('gen9championsou').map(x => `<a href="${x}-1760.txt">x</a>`).join('\n');
+    } else if (/chaos/.test(url)) body = chaos(20000, state.extra);
+    else if (/tournaments\?/.test(url)) body = /page=1$/.test(url) ? [row('good', 'M-C', '2026-10-10', 60), row('custom', 'CUSTOM', '2026-10-11', 60), row('banned', 'M-C', '2026-10-12', 60), row('local', 'M-C', '2026-10-13', 60), row('small', 'M-C', '2026-10-14', 40), row('early', 'M-C', '2026-08-01', 60)] : [];
+    else if (/details/.test(url)) body = { isOnline: !/local/.test(url), decklists: true, bannedCards: /banned/.test(url) ? ['x'] : undefined, organizer: { name: 'secret' } };
+    else if (/standings$/.test(url)) body = Array.from({ length: state.players }, () => ({ name: 'secret', player: 'secret', decklist: sixList() }));
+    else return no(404);
+    return { ok: true, status: 200, headers: new Map([['ratelimit', '"x"; r=40; t=100']]), json: async () => body, text: async () => body };
+  };
+}
+const setup = (today, state) => {
+  const dir = tmp(); let now = Date.parse(today + 'T00:00:00Z'), caches = 0;
   const io = { now: () => now, sleep: async ms => { now += ms; }, log: () => {}, fetch: fakeNet(state) };
-  const opts = { out: path.join(dir, 'out'), cache: path.join(dir, 'cache'), minOnline: 10, today: '2026-11-29' };
-  const first = await U.run(opts, io), f = path.join(opts.out, 'm-c.js');
+  const base = { out: path.join(dir, 'out'), cache: path.join(dir, 'cache'), minOnline: 10, today };
+  /* a later day, with nothing kept from the requests before */
+  const later = (day, more) => { now = Date.parse(day + 'T00:00:00Z'); return U.run(Object.assign({}, base, { today: day, cache: path.join(dir, 'cache' + ++caches) }, more), io); };
+  return { dir, io, base, later, file: () => U.readFile(path.join(base.out, 'm-c.js')) };
+};
+
+ok('a whole run: both parts, nothing about players, final once the last month is published', async () => {
+  const state = { calls: [], players: 60, unpublished: [] }, t = setup('2026-11-29', state), f = path.join(t.base.out, 'm-c.js');
+  const first = await U.run(t.base, t.io);
   assert.deepStrictEqual(first.written, [f]); assert.deepStrictEqual(first.problems, []);
-  const file = U.readFile(f);
+  let file = t.file();
   assert.deepStrictEqual([file.reg, file.final], ['M-C', false]);
-  assert.deepStrictEqual([file.online.info.teams, file.online.info.events, file.online.info.excluded], [60, 1, 2]);
-  assert.deepStrictEqual([file.official.info.teams, file.official.info.events], [70, 1], 'Masters only');
-  assert.strictEqual(file.official.sets[0].na[0][0], 'Timid');
+  assert.deepStrictEqual([file.online.info.teams, file.online.info.events, file.online.info.excluded, file.online.info.minPlayers], [60, 1, 2, 50]);
+  const L = file.ladder;
+  assert.deepStrictEqual([L.info.source, L.info.months, L.info.battles, L.info.teams, L.info.cutoff], ['Smogon', ['2026-09', '2026-10'], 40000, 2000, 1760]);
+  assert.deepStrictEqual([L.mons, L.n], [['Incineroar', 'Mega Charizard Y', 'Pelipper'], [2000, 1000, 800]]);
+  assert.deepStrictEqual(L.sets[0], { mv: [['Fake Out', 2000]], ab: [['Intimidate', 2000]], it: [['Sitrus Berry', 1500]], na: [['Careful', 1500], ['Impish', 500]] });
+  assert.deepStrictEqual(L.sets[1].it, [['Charizardite Y', 1000]]);
+  assert.deepStrictEqual(L.pair, [[[1, 1000], [2, 800]], [[0, 1000]], [[0, 800]]]);
+  assert(first.report.species.has('Notamon'));
   const left = first.report.excluded.join('\n');
-  ['format CUSTOM): regulation not recognised', 'has banned', 'played in person', 'dated outside M-C', 'not a regional', 'not finished yet'].forEach(t => assert(left.includes(t), t));
-  assert(!state.calls.some(u => /small|custom|1000070/.test(u)));
-  assert(!fs.readdirSync(opts.cache).some(x => /secret/.test(fs.readFileSync(path.join(opts.cache, x), 'utf8'))), 'no names in the cache');
+  ['format CUSTOM): regulation not recognised', 'has banned', 'played in person', 'dated outside M-C'].forEach(x => assert(left.includes(x), x));
+  assert(!state.calls.some(u => /small|custom|2026-11\/|2026-12\//.test(u)), 'small tournaments and unfinished months are not asked for');
+  assert(!fs.readdirSync(t.base.cache).some(x => /secret/.test(fs.readFileSync(path.join(t.base.cache, x), 'utf8'))), 'no names in the cache');
   assert(!fs.readFileSync(f, 'utf8').includes('secret'));
-  assert.deepStrictEqual((await U.run(opts, io)).written, [], 'unchanged');
-  /* a source that fails, or suddenly gives much less, does not replace what is stored */
-  now += 86400e3 * 4; state.down = 'pokedata'; state.players = 20;
-  const bad = await U.run(Object.assign({}, opts, { today: '2026-12-03', cache: path.join(dir, 'cache2') }), io);
+  assert.deepStrictEqual((await U.run(t.base, t.io)).written, [], 'unchanged');
+  /* a source that fails, suddenly gives much less or loses a month does not replace what is stored */
+  state.down = 'smogon.com'; state.players = 20;
+  const bad = await t.later('2026-11-30');
   assert.deepStrictEqual(bad.written, []);
-  ['Pokedata: HTTP 403', 'M-C online: 20 teams, fewer than the 60 already stored'].forEach(t => assert(bad.problems.some(p => p.startsWith(t)), t + ' in ' + bad.problems.join(' | ')));
-  assert.strictEqual(U.readFile(f).online.info.teams, 60); assert.strictEqual(U.readFile(f).official.info.teams, 70);
-  now += 86400e3 * 4; state.down = ''; state.players = 61;
-  const open = await U.run(Object.assign({}, opts, { today: '2026-12-07', cache: path.join(dir, 'cache4') }), io);
-  assert.deepStrictEqual([open.written, U.readFile(f).final], [[f], false], 'an official event is played with M-C after its end');
-  const last = await U.run(Object.assign({}, opts, { today: '2026-12-14', cache: path.join(dir, 'cache3') }), io);
-  assert.deepStrictEqual(last.written, [f]); assert.strictEqual(U.readFile(f).final, true); assert.strictEqual(U.readFile(f).online.info.teams, 61); assert.strictEqual(U.readFile(f).official.info.teams, 140, 'the late event is finished now');
-  const calls = state.calls.length, after = await U.run(Object.assign({}, opts, { today: '2026-12-21' }), io);
+  ['M-C ladder: only 0 battles', 'M-C online: 20 teams, fewer than the 60 already stored'].forEach(x => assert(bad.problems.some(p => p.startsWith(x)), x + ' in ' + bad.problems.join(' | ')));
+  state.down = ''; state.players = 60; state.noFormat = '2026-10';
+  const lost = await t.later('2026-11-30');
+  assert(lost.problems.some(p => p.startsWith('M-C ladder: without 2026-10')), lost.problems.join(' | '));
+  assert.deepStrictEqual(t.file().ladder.info.months, ['2026-09', '2026-10']);
+  /* the regulation is over, the last month is not out yet */
+  state.noFormat = ''; state.unpublished = ['2026-11']; state.players = 61;
+  const open = await t.later('2026-12-07');
+  assert.deepStrictEqual([open.written, open.problems.filter(p => /M-C/.test(p)), t.file().final], [[f], [], false]);
+  state.unpublished = [];
+  const last = await t.later('2026-12-08');
+  file = t.file();
+  assert.deepStrictEqual([last.written, file.final, file.online.info.teams, file.ladder.info.months.length, file.ladder.info.battles], [[f], true, 61, 3, 60000]);
+  const calls = state.calls.length, after = await t.later('2026-12-21');
   assert.strictEqual(state.calls.length, calls, 'a final regulation is not read again'); assert(after.problems.some(p => /M-D/.test(p)));
+});
+
+ok('a ladder month with too much outside the game data is not counted', async () => {
+  const state = { calls: [], players: 60, extra: { Othermon: { usage: 0.5, Abilities: { illuminate: 500 } } } }, t = setup('2026-11-29', state);
+  const r = await U.run(t.base, t.io);
+  assert.strictEqual(t.file().ladder, undefined); assert(r.report.failed.some(x => /not in the game data/.test(x)), r.report.failed.join());
+  assert(r.problems.some(p => p.startsWith('M-C ladder')), r.problems.join(' | '));
+});
+
+ok('the minimum size of an online tournament can be changed', async () => {
+  const state = { calls: [], players: 60 }, t = setup('2026-11-29', state);
+  await U.run(Object.assign({}, t.base, { players: 25, smogon: false }), t.io);
+  assert.deepStrictEqual([t.file().online.info.events, t.file().online.info.minPlayers, t.file().ladder], [2, 25, undefined]);
+  assert(!state.calls.some(u => /smogon/.test(u)));
 });
 
 ok('online tournaments listed by hand are counted, checked and reported; skipped ones are not', async () => {
@@ -162,18 +213,6 @@ ok('online tournaments listed by hand are counted, checked and reported; skipped
   assert.deepStrictEqual(other.written.map(x => U.readFile(x).online), [undefined]);
 });
 
-ok('an official event listed by name counts for the regulation written there, not for the one of its date', async () => {
-  const over = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'official-events.json'), 'utf8'));
-  assert(over.byName.every(x => REGS.some(r => r.id === x.reg && (r.lastEvent || r.to) >= x.to)), 'lastEvent covers the listed events');
-  const dir = tmp(), state = { calls: [], players: 60 }; let now = Date.parse('2026-12-14T00:00:00Z');
-  const net = fakeNet(state), vegas = '<div class="tournament vg"><div class="title">2027 Las Vegas Pokémon VGC Regional Championships</div><div class="dates">December 5-6, 2026</div><form><input type="hidden" name="id" value="1000095"></form></div>';
-  const fetch = async url => { const r = await net(url); if (!/standings2\/$/.test(url)) return r; const html = await r.text(); return Object.assign({}, r, { text: async () => html + vegas }); };
-  const io = { now: () => now, sleep: async ms => { now += ms; }, log: () => {}, fetch };
-  const opts = { out: path.join(dir, 'out'), cache: path.join(dir, 'cache'), minOnline: 10, today: '2026-12-14' };
-  await U.run(opts, io); const file = U.readFile(path.join(opts.out, 'm-c.js'));
-  assert.deepStrictEqual([file.official.info.events, file.official.info.to, file.final], [3, '2026-12-05', true]);
-});
-
 ok('the list of online tournaments added by hand', () => {
   const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'online-events.json'), 'utf8'));
   assert.strictEqual(new Set(list.add.map(e => e.id)).size, list.add.length, 'no id twice');
@@ -191,19 +230,20 @@ function app(files, regs) {
   return ctx;
 }
 const part = (teams, names) => Object.assign({ info: { date: '2026-11-01', teams: teams.length * 1, events: 1 } }, U.aggregate(teams.map(() => names.map(x => ({ n: x, ab: 'Intimidate', it: 'Sitrus Berry', na: 'Careful', mv: ['Fake Out'] })))));
-const file = (reg, online, official) => ({ reg, updated: '2026-11-01', final: false, online, official });
+const file = (reg, online, ladder) => ({ reg, updated: '2026-11-01', final: false, online, ladder });
 const twenty = Array(20).fill(0);
 
-ok('the newest regulation is the default; online and official are separate', () => {
+ok('the newest regulation is the default; tournaments and ladder are separate', () => {
   const c = app([file('M-C', part(twenty, ['Incineroar', 'Pelipper']), part(twenty, ['Rillaboom'])), file('M-B', part(twenty, ['Sneasler']))]);
   const S = c.STATS;
   assert.deepStrictEqual(plain(S.regs()), ['M-C', 'M-B']);
   assert.deepStrictEqual(plain([S.current().reg, S.current().src]), ['M-C', 'online']);
   assert.deepStrictEqual(plain(c.TDATA.Incineroar), { u: 100, r: 1 }); assert.strictEqual(c.META[0].na[0][0], 'Careful'); assert.strictEqual(c.META[0].pc.mv['Fake Out'], 100);
   assert.strictEqual(c.TEAMDATA.pair[0][0][1], 20); assert.strictEqual(c.TMETA.reg, 'M-C');
-  S.select('M-C', 'official'); assert(c.TDATA.Rillaboom && !c.TDATA.Incineroar); assert.strictEqual(c.TMETA.src, 'official');
-  S.select('M-B'); assert.deepStrictEqual(plain([S.current().src, S.current().want]), ['online', 'official'], 'no official data: online, the preference stays');
-  S.select(''); assert.deepStrictEqual(plain([S.current().reg, S.current().src]), ['M-C', 'official']);
+  S.select('M-C', 'ladder'); assert(c.TDATA.Rillaboom && !c.TDATA.Incineroar); assert.strictEqual(c.TMETA.src, 'ladder');
+  S.select('M-B'); assert.deepStrictEqual(plain([S.current().src, S.current().want]), ['online', 'ladder'], 'no ladder data: tournaments, the preference stays');
+  S.select(''); assert.deepStrictEqual(plain([S.current().reg, S.current().src]), ['M-C', 'ladder']);
+  S.select('', 'official'); assert.strictEqual(S.current().want, 'ladder', 'a source that no longer exists changes nothing');
   assert.strictEqual(S.pending('2026-11-29'), ''); assert.strictEqual(S.pending('2026-12-02'), 'M-D');
 });
 
@@ -217,7 +257,7 @@ ok('the statistics in the repository fit the app', () => {
   assert(files.length, 'no statistics file');
   files.forEach(f => {
     const d = U.readFile(path.join(dir, f)); assert.strictEqual(U.fileName(d.reg), f); assert(REGS.some(r => r.id === d.reg), d.reg);
-    ['online', 'official'].filter(s => d[s]).forEach(s => {
+    ['online', 'ladder'].filter(s => d[s]).forEach(s => {
       const x = d[s];
       assert.strictEqual(x.mons.length, x.n.length); assert.strictEqual(x.sets.length, x.pair.length); assert(x.info.teams > 0 && x.info.date, f);
       x.mons.forEach(m => assert(game.POKEDEX_CHAMPIONS[m], m)); x.n.forEach(c => assert(c >= 1 && c <= x.info.teams));

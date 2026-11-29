@@ -1,9 +1,0 @@
-{
-  "comment": "Manual corrections for official events (Pokedata). Events are read from pokedata.ovh/standings2/ and get their regulation from their start date. add: events the page does not list ({\"id\",\"name\",\"start\",\"end\"}). skip: {\"id\": \"reason\"}. reg: {\"id\": \"M-C\"} when the date gives the wrong regulation. byName: the same by name and start date, for events whose id is not known yet ([{\"name\",\"from\",\"to\",\"reg\"}], name: part of the title). Las Vegas, 5-6 December 2026, is played with M-C (victoryroad.pro/2027-season-calendar).",
-  "add": [],
-  "skip": {},
-  "reg": {},
- "byName": [
-  {"name": "Las Vegas", "from": "2026-12-05", "to": "2026-12-06", "reg": "M-C"}
- ]
-}

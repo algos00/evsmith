@@ -77,13 +77,13 @@ function spendFree(M,S,free,mode,nat,ctx){
   var cap=S1.sp+Math.min(room('sp'),left),c0=cnt(S1.sp),best=c0,bx=S1.sp;
   for(var x=S1.sp+1;x<=cap;x++){if(cnt(x)>best){best=cnt(x);bx=x;}}
   var gain=(best-c0)/totW;
-  if(bx>S1.sp&&gain>=minShare){var n=bx-S1.sp;S1.sp=bx;left-=n;why.push('Spe +'+n+' — '+tr('you outspeed {0}% of the Pokémon used in tournaments ({1}% more than before); more points would not pass anyone else',[Math.round(best/totW*100),Math.round(gain*100)]));return;}
-  if(minShare>0)why.push(tr('Speed: no points added — the points left would not pass at least {0}% more of the tournament Pokémon.',[Math.round(minShare*100)]));};
+  if(bx>S1.sp&&gain>=minShare){var n=bx-S1.sp;S1.sp=bx;left-=n;why.push('Spe +'+n+' — '+tr('you outspeed {0}% of the Pokémon in the meta ({1}% more than before); more points would not pass anyone else',[Math.round(best/totW*100),Math.round(gain*100)]));return;}
+  if(minShare>0)why.push(tr('Speed: no points added — the points left would not pass at least {0}% more of the meta Pokémon.',[Math.round(minShare*100)]));};
  if(mode==='smart'){
   if(o)doOff(o,tr(o==='at'?N_('your KO goals use physical attacks ({0}), so every extra point makes them safer'):N_('your KO goals use special attacks ({0}), so every extra point makes them safer'),[names[o].slice(0,2).join(', ')]));
   else why.push(tr('Offense: no points added — you gave no KO goal, so I do not know which attack stat matters. Add a KO goal or choose the Offense mode.'));
   doSpeed(0.10);
-  why.push(tr('Bulk: no points added — nothing you asked for needs them. Turn on the tournament meta to spend them on the attacks you are most likely to face.'));
+  why.push(tr('Bulk: no points added — nothing you asked for needs them. Turn on the meta to spend them on the attacks you are most likely to face.'));
  }else if(mode==='offense'){var os=o||(bs.at>=bs.sa?'at':'sa');doOff(os,o?tr(o==='at'?N_('your KO goals use physical attacks'):N_('your KO goals use special attacks')):tr('your higher base attack stat (you chose the Offense mode)'));}
  else if(mode==='speed'){doSpeed(0);}
  else if(mode==='resist'){
@@ -370,7 +370,7 @@ function card(g,i){var T={surv:'🛡️ '+tr('Survive'),ko:'⚔️ '+tr('Get a K
  if(g.t==='surv'&&i>0&&goals[i-1].t==='surv')h+='<label class="ck"><input type="checkbox" data-i="'+i+'" data-k="join"'+(g.join?' checked':'')+'> '+tr('I also take the hit above, same turn')+'</label>';
  if(DEX[g.sp])h+='<button type="button" class="mini gc-calc" data-calc="'+i+'">'+tr('Open in the Calculator')+'</button>';
  return h+'</div>';}
-/* ---------- dati d'uso dei tornei (tutti i Pokémon; dove non so, vuoto) ---------- */
+/* ---------- usage data (every Pokémon; empty where unknown) ---------- */
 var META_BY={},TOP=[];
 /* TDATA and META change with the regulation and the events chosen: read them again */
 function readStats(){META_BY={};META.forEach(function(m){META_BY[m.n]=m;});
@@ -381,12 +381,12 @@ function metaSet(m){var d=DEX[m.n],ab=soleAb(m.n);for(var i=0;!ab&&i<m.ab.length
 function dmgMoves(m,k){var out=[];m.mv.forEach(function(v){if(out.length<k&&MV[v]&&MV[v].category!=='Status'&&!MV[v].unsupported)out.push(v)});return out;}
 function natFor(m,mv){return m.na&&m.na.length?m.na[0][0]:(MV[mv].category==='Special'?'Modest':'Adamant');}
 function metaBtn(g,i){var m=META_BY[g.sp],t=TDATA[g.sp];
- if(m)return '<button class="add" style="margin:6px 0" data-meta="'+i+'">📊 '+tr('Use the most used tournament set ({0}% of teams)',[m.u])+'</button>'+(g.note?'<p class="ok" style="margin:2px 0 8px;font-size:13px">'+esc(g.note)+'</p>':'');
- if(DEX[g.sp])return '<p class="mu">'+(t?tr('Used in {0}% of tournament teams, but no certain tournament set for this Pokémon: ability, item and move are left empty.',[t.u]):tr('No certain tournament set for this Pokémon: ability, item and move are left empty.'))+'</p>';return '';}
+ if(m)return '<button class="add" style="margin:6px 0" data-meta="'+i+'">📊 '+tr('Use the most used set ({0}% of teams)',[m.u])+'</button>'+(g.note?'<p class="ok" style="margin:2px 0 8px;font-size:13px">'+esc(g.note)+'</p>':'');
+ if(DEX[g.sp])return '<p class="mu">'+(t?tr('Used in {0}% of teams, but no certain set for this Pokémon: ability, item and move are left empty.',[t.u]):tr('No certain set for this Pokémon: ability, item and move are left empty.'))+'</p>';return '';}
 function fillFromMeta(g){var m=META_BY[g.sp];
  if(m){var s=metaSet(m);g.ab=s.ab;g.it=s.it;if(g.t==='surv'){var mv=dmgMoves(m,1)[0];if(mv){g.mv=mv;g.na=natFor(m,mv);}g.spA=32;}if(g.t==='spd')g.spe=32;}
  else{g.ab=soleAb(g.sp);g.it='';}}
-function applyMeta(i){var g=goals[i];fillFromMeta(g);var bits=[];if(g.ab)bits.push(g.ab);if(g.it)bits.push(g.it);if(g.t==='surv'&&g.mv)bits.push(g.mv);if(g.t==='surv'&&g.na)bits.push(g.na);g.note='✔ '+tr('Filled: {0}. Tournaments do not publish Stat Points, so those stay as you set them.',[bits.join(' · ')||tr('nothing to fill')]);draw();}
+function applyMeta(i){var g=goals[i];fillFromMeta(g);var bits=[];if(g.ab)bits.push(g.ab);if(g.it)bits.push(g.it);if(g.t==='surv'&&g.mv)bits.push(g.mv);if(g.t==='surv'&&g.na)bits.push(g.na);g.note='✔ '+tr('Filled: {0}. Stat Points are not filled in, so those stay as you set them.',[bits.join(' · ')||tr('nothing to fill')]);draw();}
 var META_MAX=60;
 function metaGoals(){var atk=$i('tmOn').checked,spd=$i('tmSpd').checked,kod=$i('tmKo').checked;if(!atk&&!spd&&!kod)return[];
  var n=+$i('tmN').value,k=+$i('tmM').value,off=$i('tmNat').value==='off',gs=[],f={weather:$i('tmWe').value,terrain:$i('tmTe').value},RK=[1,.7,.5,.35];
@@ -529,8 +529,8 @@ function gather(){
  var lsum=0;['hp','at','df','sa','sd','sp'].forEach(function(k){var v=$i('lk_'+k).value;M.lock[k]=v===''?null:Math.max(0,Math.min(32,+v||0));lsum+=M.lock[k]||0;});
  if(lsum>66)return fail(tr('The fixed points add up to more than 66.'));
  if(!DEX[M.name])return fail(tr('Pick a valid Pokémon for your own Pokémon (choose from the list).'));
- if($i('tmKo').checked&&!goals.some(function(g){return g.t==='ko'}))return fail(tr('Tournament-meta KOs use the moves of your “Get a KO” goals: add one first.'));
- if(!goals.length&&!$i('tmOn').checked&&!$i('tmSpd').checked&&!$i('tmKo').checked)return fail(tr('Add at least one goal, or turn on one of the tournament meta options.'));
+ if($i('tmKo').checked&&!goals.some(function(g){return g.t==='ko'}))return fail(tr('Meta KOs use the moves of your “Get a KO” goals: add one first.'));
+ if(!goals.length&&!$i('tmOn').checked&&!$i('tmSpd').checked&&!$i('tmKo').checked)return fail(tr('Add at least one goal, or turn on one of the meta options.'));
  for(var i=0;i<goals.length;i++){var g=goals[i],n=i+1;
   if(!DEX[g.sp])return fail(tr('Goal {0}: pick an opponent Pokémon from the list.',[n]));
   if(g.t!=='spd'&&!MV[g.mv])return fail(tr('Goal {0}: pick a move from the list.',[n]));
@@ -563,7 +563,7 @@ $i('res').addEventListener('click',function(e){var b=e.target.closest&&e.target.
 function resTop(r,M){var K=['hp','at','df','sa','sd','sp'],d=DEX[M.name]||{},c1=TYC[d.t1]||'#8aa',c2=TYC[d.t2||d.t1]||'#8aa',diff=r.free>0&&K.some(function(k){return r.S[k]!==r.S1[k]});
  return '<div class="res-top" style="--c1:'+c1+';--c2:'+c2+'"><div class="portrait"><span class="av big" data-ini="'+esc(M.name[0])+'">'+spriteImg(M.name,'big','','high')+'</span><div class="pn">'+esc(M.name)+'</div><div class="tys">'+typeChips(M.name)+'</div><div class="nat">'+natLab(r.nat)+'</div></div>'+radar(r.S,diff?r.S1:null,NM)+'</div>';}
 function whyHtml(r,M){var K=['hp','at','df','sa','sd','sp'],rows=K.filter(function(k){return r.base[k]>0}).map(function(k){var p=r.pins[k]||[],mine=p.filter(function(x){return !x.meta}),meta=p.filter(function(x){return x.meta}),t;
-  if(M.lock[k]!=null)t=tr('fixed by you');else{var parts=[];if(mine.length)parts.push(mine.map(function(x){return esc(x.label)}).join('; '));if(meta.length)parts.push(tr(meta.length>1?N_('{0} tournament-meta goals'):N_('{0} tournament-meta goal'),[meta.length])+(mine.length?'':': '+meta.slice(0,3).map(function(x){return esc(x.label)}).join('; ')+(meta.length>3?'…':'')));
+  if(M.lock[k]!=null)t=tr('fixed by you');else{var parts=[];if(mine.length)parts.push(mine.map(function(x){return esc(x.label)}).join('; '));if(meta.length)parts.push(tr(meta.length>1?N_('{0} meta goals'):N_('{0} meta goal'),[meta.length])+(mine.length?'':': '+meta.slice(0,3).map(function(x){return esc(x.label)}).join('; ')+(meta.length>3?'…':'')));
    t=parts.length?parts.join(' · '):tr('no single goal needs the last point on its own: it is a trade-off between HP, Def and SpD');}
   return '<li><b>'+NM[k]+' '+r.base[k]+'</b> — '+t+'</li>';});
  return rows.length?'<details class="why"><summary>'+tr('Why these points?')+'</summary><ul style="margin:6px 0 0 18px;padding:0">'+rows.join('')+'</ul></details>':'';}
@@ -581,7 +581,7 @@ function show(r,M,ms,quiet){var K=['hp','at','df','sa','sd','sp'],mineG=r.goals.
   return '<tr><td>'+(g.ok?'✅':(g.hh&&g.hh.ok?'🤝':'❌'))+' '+(g.meta?'':'<b>#'+(g.ix+1)+'</b> ')+esc(g.label)+(g.desc?'<br><span class="mu">'+esc(g.desc)+'</span>':'')+ptsRow(g)+(g.hh?'<br><span class="mu">'+tr('With Helping Hand:')+' '+g.hh.lo.toFixed(1)+'–'+g.hh.hi.toFixed(1)+'% · '+(g.hh.p*100).toFixed(g.hh.p===1||g.hh.p===0?0:1)+'% '+(g.hh.ok?'✅':'❌')+'</span>':'')+'</td><td>'+v+'</td></tr>'};
  var metaHtml='';
  if(metaG.length){var mk=metaG.filter(function(g){return g.t==='ko'}),ms=metaG.filter(function(g){return g.t==='surv'}),mp=metaG.filter(function(g){return g.t==='spd'}),wt=function(a){return a.reduce(function(t,g){return t+g.w},0)},wok=function(a){return wt(a.filter(function(g){return g.ok}))};
-  metaHtml='<h2>'+tr('Tournament meta')+'</h2><p>'+(ms.length?tr('Survives <b>{0} of {1}</b> of the most used attacks (<b>{2}%</b> of the usage weight)',[ms.filter(function(g){return g.ok}).length,ms.length,Math.round(wok(ms)/wt(ms)*100)]):'')+(mp.length?(ms.length?' · '+tr('outspeeds <b>{0} of {1}</b> top Pokémon (<b>{2}%</b> of the usage weight)',[mp.filter(function(g){return g.ok}).length,mp.length,Math.round(wok(mp)/wt(mp)*100)]):tr('Outspeeds <b>{0} of {1}</b> top Pokémon (<b>{2}%</b> of the usage weight)',[mp.filter(function(g){return g.ok}).length,mp.length,Math.round(wok(mp)/wt(mp)*100)])):'')+(mk.length?(ms.length||mp.length?' · '+tr('knocks out <b>{0} of {1}</b> of the most used Pokémon (<b>{2}%</b> of the usage weight)',[mk.filter(function(g){return g.ok}).length,mk.length,Math.round(wok(mk)/wt(mk)*100)]):tr('Knocks out <b>{0} of {1}</b> of the most used Pokémon (<b>{2}%</b> of the usage weight)',[mk.filter(function(g){return g.ok}).length,mk.length,Math.round(wok(mk)/wt(mk)*100)])):'')+'.'+(r.metaBase!==undefined?' '+tr('The meta used <b>{0}</b> extra points (limit: {1}).',[Math.max(0,r.top.tot-r.metaBase),r.metaLimit>=66?tr('none'):tr('up to {0}',[r.metaLimit])]):'')+(r.metaCut?' '+tr('Only the {0} most used goals of the meta are used, to keep the calculation fast.',[META_MAX]):'')+'</p><details><summary>'+tr('See each one')+'</summary><table>'+metaG.map(rowH).join('')+'</table></details>';}
+  metaHtml='<h2>'+tr('Meta')+'</h2><p>'+(ms.length?tr('Survives <b>{0} of {1}</b> of the most used attacks (<b>{2}%</b> of the usage weight)',[ms.filter(function(g){return g.ok}).length,ms.length,Math.round(wok(ms)/wt(ms)*100)]):'')+(mp.length?(ms.length?' · '+tr('outspeeds <b>{0} of {1}</b> top Pokémon (<b>{2}%</b> of the usage weight)',[mp.filter(function(g){return g.ok}).length,mp.length,Math.round(wok(mp)/wt(mp)*100)]):tr('Outspeeds <b>{0} of {1}</b> top Pokémon (<b>{2}%</b> of the usage weight)',[mp.filter(function(g){return g.ok}).length,mp.length,Math.round(wok(mp)/wt(mp)*100)])):'')+(mk.length?(ms.length||mp.length?' · '+tr('knocks out <b>{0} of {1}</b> of the most used Pokémon (<b>{2}%</b> of the usage weight)',[mk.filter(function(g){return g.ok}).length,mk.length,Math.round(wok(mk)/wt(mk)*100)]):tr('Knocks out <b>{0} of {1}</b> of the most used Pokémon (<b>{2}%</b> of the usage weight)',[mk.filter(function(g){return g.ok}).length,mk.length,Math.round(wok(mk)/wt(mk)*100)])):'')+'.'+(r.metaBase!==undefined?' '+tr('The meta used <b>{0}</b> extra points (limit: {1}).',[Math.max(0,r.top.tot-r.metaBase),r.metaLimit>=66?tr('none'):tr('up to {0}',[r.metaLimit])]):'')+(r.metaCut?' '+tr('Only the {0} most used goals of the meta are used, to keep the calculation fast.',[META_MAX]):'')+'</p><details><summary>'+tr('See each one')+'</summary><table>'+metaG.map(rowH).join('')+'</table></details>';}
  h+=(mineG.length?'<h2>'+tr('Goals')+'</h2><table>'+mineG.map(rowH).join('')+'</table>':'')+metaHtml;
  if(r.alts.length)h+='<h2>'+tr('Other natures')+'</h2><p class="mu">'+r.alts.map(function(a){return natLab(a.n)+' ('+(a.same?tr('same result'):(a.sig===r.top.sig?tr('same goals, smaller margins'):tr('meets fewer goals')))+')'}).join(' · ')+'</p>';
  h+=exportHtml(r,M);
@@ -589,9 +589,12 @@ function show(r,M,ms,quiet){var K=['hp','at','df','sa','sd','sp'],mineG=r.goals.
  $i('res').innerHTML=h;LASTSHOW={r:r,M:M,ms:ms};if(!quiet&&$i('res').scrollIntoView)$i('res').scrollIntoView({behavior:'smooth'});}
 function metaDate(d){var t=new Date(d+'T00:00:00');return isNaN(t)?d:t.toLocaleDateString(LANG==='it'?'it-IT':'en-GB',{day:'numeric',month:'long',year:'numeric'});}
 /* the footer says where the numbers on screen come from */
-function metaInfo(){var m=window.TMETA,el=$i('metaTxt');if(!m){el.textContent=tr('No tournament data yet: where there is no reliable data, the field is left empty.');return;}
- var num=function(x){return x.toLocaleString(LANG==='it'?'it-IT':'en-US')},args=['Reg '+m.reg,num(m.teams),num(m.events),metaDate(m.from),metaDate(m.to),metaDate(m.date),m.minPlayers];
- el.textContent=(m.src==='official'?tr('{0}, official events (team lists published by Pokedata): {1} teams from {2} events played from {3} to {4}, collected on {5}.',args):tr('{0}, online tournaments (Limitless TCG, {6}+ players): {1} teams from {2} events played from {3} to {4}, collected on {5}.',args))+' '+tr('Only counts are stored; where there is no reliable data, the field is left empty.');}
+function metaMonth(m){var t=new Date(m+'-01T00:00:00');return isNaN(t)?m:t.toLocaleDateString(LANG==='it'?'it-IT':'en-GB',{month:'long',year:'numeric'});}
+function metaInfo(){var m=window.TMETA,el=$i('metaTxt');if(!m){el.textContent=tr('No usage data yet: where there is no reliable data, the field is left empty.');return;}
+ var num=function(x){return x.toLocaleString(LANG==='it'?'it-IT':'en-US')},reg='Reg '+m.reg,text;
+ if(m.src==='ladder')text=tr('{0}, Pokémon Showdown ladder (monthly statistics published by Smogon, weighted towards players rated {1} or higher): {2} battles ({3}), collected on {4}.',[reg,m.cutoff,num(m.battles),(m.from===m.to?metaMonth(m.from):metaMonth(m.from)+' – '+metaMonth(m.to)),metaDate(m.date)]);
+ else text=tr('{0}, online tournaments (Limitless TCG, {6}+ players): {1} teams from {2} events played from {3} to {4}, collected on {5}.',[reg,num(m.teams),num(m.events),metaDate(m.from),metaDate(m.to),metaDate(m.date),m.minPlayers]);
+ el.textContent=text+' '+tr('Only counts are stored; where there is no reliable data, the field is left empty.');}
 metaInfo();
 $i('mSp').value='Incineroar';$i('mSp').onchange();$i('mAb').onchange=function(){mySit.on=false;drawMySit();};$i('mSit').addEventListener('change',function(e){if(e.target.id==='mAbOn')mySit.on=e.target.checked;if(e.target.id==='mFaint')mySit.fa=+e.target.value;});drawMySit();draw();
 function drawHpOpt(){var on=hpOptSel();$i('hpOptList').innerHTML=HPOPT.map(function(r){return '<label class="ck"><input type="checkbox" data-hpopt="'+r[0]+'"'+(on.indexOf(r[0])>=0?' checked':'')+'> '+tr(r[1])+' <span class="mu fm">'+tr(r[2])+'</span></label>'}).join('');}
@@ -698,10 +701,10 @@ EVUI.ev={
  /* a Calculator result becomes a Survive or KO goal */
  goal:function(kind,set,props,notes){if(!takeSet(set))return false;var g=cleanGoal(Object.assign(newGoal(kind),props));if(!g)return false;goals.push(g);draw();queueSave();
   arrive(N_('Goal added from the Calculator for {0}: it is the last one in your list.'),set,notes);return true;}};
-/* ---------- another regulation or kind of event was chosen: everything that shows tournament data is redrawn ---------- */
+/* ---------- another regulation or source was chosen: everything that shows usage data is redrawn ---------- */
 EVUI.onStats.push(function(){var meta=['tmOn','tmSpd','tmKo'].some(function(id){return $i(id).checked});readStats();metaInfo();
- /* a result that used the tournament meta no longer matches the data on screen */
- if(meta&&!$i('res').hidden){$i('res').hidden=true;LASTSHOW=null;say2(tr('Tournament data changed: find the spread again.'));}
+ /* a result that used the meta no longer matches the data on screen */
+ if(meta&&!$i('res').hidden){$i('res').hidden=true;LASTSHOW=null;say2(tr('Usage data changed: find the spread again.'));}
  draw();drawShowcase();renderHero();if($i('allMon').open)amRender();});
 /* this tool's part of the backup of all data */
 EVUI.backup.push({id:'ev',

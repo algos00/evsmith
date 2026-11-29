@@ -18,9 +18,9 @@ A usage guide is built into the page ("How to use EVSmith").
 - Survive, KO and Speed goals with priorities; weather, terrain, screens, Tailwind, Helping Hand and more per goal.
 - Tries every nature, or the one you choose; keeps the points you want fixed.
 - For KO goals, shows the minimum points **with and without Helping Hand**.
-- Optional tournament-meta goals: survive the most used attacks, outspeed the most used Pokémon, and knock out (or take a share of the HP of) the most used Pokémon with your own KO moves.
+- Optional meta goals: survive the most used attacks, outspeed the most used Pokémon, and knock out (or take a share of the HP of) the most used Pokémon with your own KO moves.
 - Explains which goal needs each point, and can spend leftover points for the best resistance or to tune the HP stat (Leftovers, Sitrus Berry, Life Orb, Substitute, poison…).
-- Tournament data per regulation, with online and official events kept apart (see below).
+- Usage data per regulation, from online tournaments or the Showdown ladder (see below).
 - Pokémon pictures, a hexagon chart of the spread, and a type-coloured theme for light and dark mode.
 - Share a setup as a link; import a Showdown set and check it ("Check my spread"), or export the result to Showdown.
 - English and Italian interface (🌐 button; English by default). Game names stay in English, as in Showdown.
@@ -32,13 +32,13 @@ The home screen leads to three tools: **EV Builder** (everything above), **Teamb
 
 - Build a team of up to six sets, as in Pokémon Showdown (item, ability, nature, moves, Stat Points); import and export it as Showdown text. Keep several teams, each with its own name and small pictures of its Pokémon; they are saved in your browser.
 - Once the team has a Pokémon, get suggested partners, each with a short reason.
-- The score combines tournament teammates and usage (about 44%), shared weaknesses and coverage (37%) and missing moves (19%). For coverage, a partner only counts its attacks of its own types. The score measures fit, not the chance to win.
-- Teammate data comes from the tournament data chosen at the top of the page. Where there is none, suggestions use overall usage, types and moves.
+- The score combines teammates and usage (about 44%), shared weaknesses and coverage (37%) and missing moves (19%). For coverage, a partner only counts its attacks of its own types. The score measures fit, not the chance to win.
+- Teammate data comes from the usage data chosen at the top of the page. Where there is none, suggestions use overall usage, types and moves.
 
 ## Calculator
 
 - A damage calculator on its own screen, modelled on [Nerd of Now's NCP VGC Damage Calculator](https://github.com/nerd-of-now/NCP-VGC-Damage-Calculator): two Pokémon with four moves each, the damage of every move in both directions, the damage rolls and the chance to knock out, with field options for doubles and singles.
-- Start from a blank set, a tournament set, a saved team member or a Showdown set.
+- Start from a blank set, the most used set, a saved team member or a Showdown set.
 - Known limits: abilities that change between the hits of one move (Stamina, Weak Armor), Klutz, Plus / Minus and terrain seeds are not applied, and Psychic Terrain does not stop priority moves. Protect blocks a move unless something gets through it.
 
 ## Moving between the tools
@@ -50,13 +50,14 @@ The tools send sets to each other with buttons; nothing is synchronized behind y
 - **EV Builder → Calculator:** open any goal, or the finished spread, in the Calculator.
 - **Calculator or EV Builder → Teambuilding:** save the set into a team.
 
-## Tournament data
+## Usage data
 
-All three tools show the same tournament data, chosen at the top of the page:
+All three tools show the same usage data, chosen at the top of the page:
 
 - **Regulation:** the newest one with data is selected every time you open the app; earlier regulations stay available once there is more than one. A regulation is updated while it is played and then kept as it ended.
-- **Online events** (tournaments on [Limitless TCG](https://play.limitlesstcg.com) with 25 or more players) or **official events** (regionals, internationals, special and world championships, from the team lists published by [Pokedata](https://www.pokedata.ovh/standings2/)). The two are counted separately.
-- Events with banned Pokémon or items, special rules, an unrecognised regulation or more than 5% of unknown Pokémon or items are left out. Only counts are stored: no player names.
+- **Online tournaments** (the default): the team lists of tournaments with 50 or more players on [Limitless TCG](https://play.limitlesstcg.com). Events with banned Pokémon or items, special rules, an unrecognised regulation or more than 5% of unknown Pokémon or items are left out.
+- **Showdown ladder:** the monthly statistics [Smogon](https://www.smogon.com/stats/) publishes for the ladder of [Pokémon Showdown](https://pokemonshowdown.com), weighted towards players rated 1760 or higher. They cover many more battles, appear after a month ends, and are not tournament results.
+- The two are counted separately. Only counts are stored: no player names.
 - Collection starts with Regulation M-C. A new regulation needs the app's game data to be updated first; until then the app keeps showing the previous one and says so.
 
 ## Back up your data
@@ -86,4 +87,4 @@ Edit the files in `src/`, never `dist/`. How the code is organized, how to refre
 - **3D model** (header, only when the page is served online): “Garchomp” by [Icefer547](https://sketchfab.com/Icefer547) on [Sketchfab](https://sketchfab.com/3d-models/garchomp-dcb3101f15bb409d88c154e33dbcb118), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); textures reduced to 1024 px and converted to WebP. It *is* stored in this repository (`src/hero/garchomp.glb`). The character is © Nintendo, Game Freak and The Pokémon Company and is not covered by that license or by the MIT license. Shown with [three.js](https://threejs.org) (MIT).
 - **Code:** MIT, see [`LICENSE`](LICENSE).
 - **Game data:** generated from the public data of [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) (MIT; notice included in the built page).
-- **Tournament data:** counts made from the team lists of [Limitless TCG](https://docs.limitlesstcg.com/developer) tournaments and of official events published by [Pokedata](https://www.pokedata.ovh). Neither states terms for redistributing aggregated data.
+- **Usage data:** counts made from the team lists of [Limitless TCG](https://docs.limitlesstcg.com/developer) tournaments, read with its public API (its terms say nothing about redistributing counts), and from the [Pokémon Showdown usage statistics published by Smogon](https://www.smogon.com/stats/) (the [pkmn](https://github.com/pkmn/smogon) project describes the aggregated statistics as public domain).

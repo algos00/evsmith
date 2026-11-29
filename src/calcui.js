@@ -123,7 +123,7 @@ function option(v,label,cur){return '<option value="'+esc(v)+'"'+(String(v)===St
 function select(cf,i,list,cur,label,extra){return '<select data-cf="'+cf+'" aria-label="'+esc(tr('{0}, Pokémon {1}',[label,i+1]))+'"'+(extra||'')+'>'+list.map(function(x){return option(x[0],x[1],cur)}).join('')+'</select>';}
 function field_(label,html){return '<div><label>'+esc(label)+'</label>'+html+'</div>';}
 function setOptions(m){var h=option('',tr('— choose —'),'')+option('blank',tr('Blank set'),'');
- if(U.metaFor(m.sp))h+=option('meta',tr('Most used tournament set'),'');
+ if(U.metaFor(m.sp))h+=option('meta',tr('Most used set'),'');
  window.TEAMUI.list().forEach(function(t,ti){if(t.slots.length)h+='<optgroup label="'+esc(t.label)+'">'+t.slots.map(function(s){return option('t:'+ti+':'+s.i,s.name,'')}).join('')+'</optgroup>';});return h;}
 function acInput(cf,i,kind,value,label,extra){return '<input class="ac" data-ac="'+kind+'" data-cf="'+cf+'" value="'+esc(value)+'" aria-label="'+esc(tr('{0}, Pokémon {1}',[label,i+1]))+'" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+esc(label)+'"'+(extra||'')+'>';}
 function moveRow(m,x,i,j){var d=isMove(x.n)?MV[x.n]:null,name=acInput('mv'+j,i,'tmove',x.n,tr('Move {0}',[j+1]),' data-sp="'+esc(m.sp)+'"');
@@ -214,7 +214,7 @@ $i('viewCalc').addEventListener('change',function(e){var t=e.target,cf=t.dataset
 function loadChoice(i,v){if(!v)return;var m=st.mon[i],set=null,link=null;
  if(v==='blank'){st.mon[i]=newSpecies(m.sp);save();redraw(i);return;}
  if(v==='meta'){var meta=U.metaFor(m.sp);if(!meta)return;var s=U.metaSet(meta);set={sp:m.sp,ab:s.ab,it:s.it,na:meta.na&&meta.na.length?meta.na[0][0]:'',mv:meta.mv.slice(0,4),pts:m.pts};
-  U.notify(tr('Tournament set loaded. Tournaments do not publish Stat Points, so those stay as you set them.'));}
+  U.notify(tr('Most used set loaded. Stat Points are not filled in, so those stay as you set them.'));}
  else{var p=v.split(':');set=window.TEAMUI.get(+p[1],+p[2]);link={t:+p[1],s:+p[2]};}
  var o=fromSet(set);if(!o)return;o.link=link;st.mon[i]=o;st.sel=[i,0];save();redraw(i);}
 

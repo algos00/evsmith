@@ -47,8 +47,8 @@ point for the best margins ("Perfect spread"). Everything runs in the browser; t
 | `src/teamlogic.js` | Teambuilding suggestions (`TEAM`, no DOM): sub-scores meta / type / roles and their weights |
 | `src/teamui.js` | Teambuilding interface; it uses the helpers `ui.js` exports in `window.EVUI`. State key `evsmith.team.v1` |
 | `src/regs.js` | the regulations (dates, Limitless format id, whether statistics are collected); used by the app and by `tools/update-stats.js` |
-| `src/stats/<reg>.js` | tournament counts of one regulation, online and official events apart, **generated** by `tools/update-stats.js` |
-| `src/stats.js` | chooses a regulation and a kind of event and derives `TMETA`, `TDATA`, `META`, `TEAMDATA` from its counts (`STATS`, no DOM). The newest regulation is the default at every start |
+| `src/stats/<reg>.js` | usage counts of one regulation, online tournaments and Showdown ladder apart, **generated** by `tools/update-stats.js` |
+| `src/stats.js` | chooses a regulation and a source and derives `TMETA`, `TDATA`, `META`, `TEAMDATA` from its counts (`STATS`, no DOM). The newest regulation is the default at every start |
 | `src/statsui.js` | the selector at the top of the tools; calls `EVUI.onStats` after a change |
 | `src/backup.js` | backup and restore of everything stored in the browser; each tool adds its part to `EVUI.backup` (`{id, get, clean, describe, set}`) |
 | `src/i18n.it.js` | Italian texts, keyed by the English ones |
@@ -104,11 +104,11 @@ are limited by the "how many extra points can the meta use" setting, counted fro
   `data-i18n-ph`, `data-i18n-title`) and in `ui.js` (`tr()`, `N_()`). Change an English text and its key must change too;
   `tests/i18n.js` reports missing and unused keys. Game names (Pokémon, moves, abilities, items, natures) stay in English.
 - **Sections:** `<html data-view="home|ev|team|calc">` (CSS shows the matching block); `setView` in `ui.js`. The address is not changed, the history entry holds the section.
-- **Browser storage keys:** `evsmith.state.v1` (saved form), `evsmith.team.v1`, `evsmith.calc.v1`, `evsmith.lang` and `evsmith.stats.v1` (online or official; the regulation is not stored on purpose). **Whatever is newly stored must also join the backup** (`EVUI.backup`), and its `clean` must accept old backups. Share links use `#s=`. Changing the state
+- **Browser storage keys:** `evsmith.state.v1` (saved form), `evsmith.team.v1`, `evsmith.calc.v1`, `evsmith.lang` and `evsmith.stats.v1` (online tournaments or ladder; the old value `official` reads as online; the regulation is not stored on purpose). **Whatever is newly stored must also join the backup** (`EVUI.backup`), and its `clean` must accept old backups. Share links use `#s=`. Changing the state
   format must stay readable by old saved states and old links (`cleanState`, `decodeShare`).
 - **Service worker cache** is named after the version (`evsmith-<version>-shell`); a release invalidates it by itself.
-- **Tournament globals change at run time.** `TDATA`, `META` and `TEAMDATA` are replaced when another regulation or kind of event is chosen: read them when needed, or refresh your copy in an `EVUI.onStats` handler.
-- **Tournament data requests** wait 6.5 s between calls to Limitless (it allows about 50 in 5 minutes) and 3 s to Pokedata. Do not lower it.
+- **Usage globals change at run time.** `TDATA`, `META` and `TEAMDATA` are replaced when another regulation or source is chosen: read them when needed, or refresh your copy in an `EVUI.onStats` handler.
+- **Usage data requests** wait 6.5 s between calls to Limitless (it allows about 50 in 5 minutes) and 2 s to Smogon. Do not lower it.
 
 ## Commands
 
@@ -137,7 +137,7 @@ tests another build.
 
 What each check does is in `tests/README.md`. In short: the damage engine and the situational abilities are compared with
 `@smogon/calc` on random cases; the optimizer is compared with an exhaustive search; `features`, `app-logic`, `contrast`,
-`team`, `stats` (collection and tables of the tournament data), `calculator` (knock out chance and the Calculator's engine options) and `i18n` cover the rest. There are **no browser (end-to-end) tests**: `tests/e2e.js` was removed on 2026-11-19 at the
+`team`, `stats` (collection and tables of the usage data), `calculator` (knock out chance and the Calculator's engine options) and `i18n` cover the rest. There are **no browser (end-to-end) tests**: `tests/e2e.js` was removed on 2026-11-19 at the
 maintainer's request (too slow for what it gave). It covered keyboard use, a full calculation, import, share link, layout at 10
 widths, accessibility names, the Italian interface and offline mode; those are now checked by hand.
 
@@ -211,7 +211,10 @@ fix is always a new version.
 ## Data and licenses
 
 - Code: MIT (`LICENSE`). Game data: generated from Pokémon Showdown (MIT; its notice is included in the built page).
-- Tournament data: counts from Limitless TCG (public API) and Pokedata (official events). Neither states terms for redistributing aggregated data.
+- Usage data: counts from Limitless TCG (public API; its terms say nothing about redistributing counts) and from the Pokémon
+  Showdown statistics Smogon publishes (no license file comes with them; pkmn/smogon describes the aggregated statistics as public domain).
+- Before adding a source, check where its data comes from and what its terms allow, and tell the maintainer first. Pokedata (official
+  events) was removed in 1.8.1: it appears to be derived from RK9.gg, whose terms forbid automated extraction.
 - Pokémon names and pictures belong to their owners and are not covered by the MIT license.
 
 ## Ideas not done yet

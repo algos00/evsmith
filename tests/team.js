@@ -53,7 +53,7 @@ ok('teammate data raises the usual partners and explains it', () => {
   T.setData(table(fake()));
   const after = T.suggest(t, 400).find(x => x.name === 'Archaludon');
   assert(after.parts.meta > before, `${after.parts.meta} > ${before}`);
-  const r = after.reasons.find(x => /tournament teams with/.test(x.k)); assert(r && r.a[0] === 100 && r.a[1] === 'Pelipper');
+  const r = after.reasons.find(x => /of the teams with/.test(x.k)); assert(r && r.a[0] === 100 && r.a[1] === 'Pelipper');
   T.setData(null);
 });
 

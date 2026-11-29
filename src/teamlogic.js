@@ -1,6 +1,6 @@
 /* ---------- Teambuilding: partner suggestions (no DOM access) ---------- */
 /* A team is {slots:[{sp,it,ab,na,mv:[4],pts:{hp..}}]}. Every candidate gets three sub-scores from 0 to 1:
-   meta (how often it is on the same tournament teams), type (shared weaknesses it covers, types its own-type attacks add)
+   meta (how often it is on the same teams), type (shared weaknesses it covers, types its own-type attacks add)
    and roles (useful moves the team does not have yet). */
 (function(G){
 'use strict';
@@ -22,7 +22,7 @@ var HALF={'Thick Fat':['Fire','Ice'],Heatproof:['Fire'],'Water Bubble':['Fire'],
 
 var META_BY={},DATA=null,IX={},PROF={};
 function setData(d){DATA=d||null;IX={};PROF={};if(DATA)DATA.mons.forEach(function(n,i){IX[n]=i;});}
-/* the tournament tables change with the regulation and the events chosen */
+/* the usage tables change with the regulation and the source chosen */
 function reload(){TD=G.TDATA||{};META_BY={};(G.META||[]).forEach(function(m){META_BY[m.n]=m;});setData(G.TEAMDATA);}
 reload();
 
@@ -77,10 +77,10 @@ function metaScore(c,ms,R){var u=usage(c),ci=IX[c];
    var cnt=0;if(ci!==undefined){[[mi,ci],[ci,mi]].forEach(function(q){(DATA.pair[q[0]]||[]).forEach(function(e){if(e[0]===q[1])cnt=Math.max(cnt,e[1]);});});}
    var r=Math.min(1,cnt/tot);sum+=r;n++;if(!best||r>best.r)best={r:r,m:m.name};});
   if(n){var avg=sum/n,s=.75*clamp(avg/.35)+.25*clamp(u/25);
-   if(best.r>=.08)why(R,'meta',s,N_('On {0}% of the tournament teams with {1}'),[Math.round(best.r*100),best.m]);
-   else if(u>=8)why(R,'meta',s*.6,N_('Used by {0}% of tournament teams'),[u]);
+   if(best.r>=.08)why(R,'meta',s,N_('On {0}% of the teams with {1}'),[Math.round(best.r*100),best.m]);
+   else if(u>=8)why(R,'meta',s*.6,N_('Used by {0}% of teams'),[u]);
    return s;}}
- var su=clamp(u/25);if(u>=5)why(R,'meta',su,N_('Used by {0}% of tournament teams'),[u]);return su;}
+ var su=clamp(u/25);if(u>=5)why(R,'meta',su,N_('Used by {0}% of teams'),[u]);return su;}
 
 function typeScore(c,p,T,R){var ab=p.main,ty=types(c),gain=0,pen=0,good=[],imm=[],bad=[];
  TYPES.forEach(function(t){var x=mult(t,ty,ab);
@@ -101,7 +101,7 @@ function roleScore(c,p,ms,R){var sum=0;
   if(hasAny(ms,mv,r.ab))return;
   var best=0,via='';mv.forEach(function(m){var s=mvShare(p,m);if(s>best){best=s;via=m;}});(r.ab||[]).forEach(function(a){var s=abShare(c,p,a);if(s>best){best=s;via=a;}});
   if(best>=25){var v=r.w*clamp(best/60);sum+=v;why(R,'role-'+r.id,v*.8,r.why,[via]);}
-  else if(p.src==='none'){var l=mv.filter(function(m){return canLearn(c,m)})[0];if(l){sum+=r.w*.15;why(R,'role-'+r.id,r.w*.1,N_('Can learn {0} (no tournament sets for it)'),[l]);}}});
+  else if(p.src==='none'){var l=mv.filter(function(m){return canLearn(c,m)})[0];if(l){sum+=r.w*.15;why(R,'role-'+r.id,r.w*.1,N_('Can learn {0} (no usage sets for it)'),[l]);}}});
  var red=['Follow Me','Rage Powder'].filter(function(m){return mvShare(p,m)>=25})[0];
  if(red)ms.some(function(m){var s=m.mv.filter(function(x){return SETUP.indexOf(x)>=0})[0];if(!s)return false;sum+=.5;why(R,'combo',.7,N_('{0} can protect {1} while it uses {2}'),[red,m.name,s]);return true;});
  ms.some(function(m){var a=m.mv.filter(function(x){return ALLY[x]&&mult(ALLY[x],types(c),p.main)===0})[0];if(!a)return false;sum+=.6;why(R,'ally',.8,N_('Immune to {0} from your {1}, which also hits partners'),[a,m.name]);return true;});
@@ -126,7 +126,7 @@ function evaluate(c,ms,T){var p=profile(c),R=[],parts={};
  var total=w?sum/w:0,megas=ms.filter(function(m){return isMega(m.name)}).length;
  if(isMega(c)&&megas>=2){total*=.6;why(R,'mega',3,N_('Your team already has {0} Mega Pokémon, and only one can Mega Evolve per battle'),[megas],true);}
  var reasons=pickReasons(R);
- if(!reasons.some(function(r){return !r.warn}))reasons.unshift({cat:'meta',w:0,k:N_('Used by {0}% of tournament teams'),a:[usage(c)],warn:false});
+ if(!reasons.some(function(r){return !r.warn}))reasons.unshift({cat:'meta',w:0,k:N_('Used by {0}% of teams'),a:[usage(c)],warn:false});
  return{name:c,score:Math.round(total*100),parts:parts,reasons:reasons,total:total};}
 
 function suggest(team,limit){var ms=members(team.slots),T=analyse(ms),taken={};

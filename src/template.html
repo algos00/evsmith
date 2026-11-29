@@ -27,8 +27,8 @@
 
 <nav class="nav" aria-label="EVSmith"><span class="brand">EVSmith</span><button type="button" data-go="home">⌂ Home</button><button type="button" data-go="ev">EV Builder</button><button type="button" data-go="team">Teambuilding</button><button type="button" data-go="calc">Calculator</button><button type="button" class="mini lang-btn" id="langBtn">🌐 Italiano</button></nav>
 
-<div class="statsbar" id="statsBar" hidden><div class="stats-pick"><label for="stReg" data-i18n>Tournament data</label><select id="stReg"></select>
-<fieldset class="seg" id="stSrc"><legend class="sr" data-i18n>Which events</legend><label class="tg"><input type="radio" name="stSrc" value="online"><span data-i18n>Online events</span></label><label class="tg"><input type="radio" name="stSrc" value="official"><span data-i18n>Official events</span></label></fieldset></div>
+<div class="statsbar" id="statsBar" hidden><div class="stats-pick"><label for="stReg" data-i18n>Usage data</label><select id="stReg"></select>
+<fieldset class="seg" id="stSrc"><legend class="sr" data-i18n>Which source</legend><label class="tg"><input type="radio" name="stSrc" value="online"><span data-i18n>Online tournaments</span></label><label class="tg"><input type="radio" name="stSrc" value="ladder"><span data-i18n>Showdown ladder</span></label></fieldset></div>
 <p class="mu" id="stNote" role="status" aria-live="polite"></p></div>
 
 <div class="view" id="viewEv">
@@ -47,7 +47,7 @@
 </ul>
 <span data-i18n>Each goal has its own “Field, Weather &amp; Multiplicator” box: weather, terrain, Tailwind, Reflect, Light Screen, Aurora Veil, Friend Guard and Helping Hand, separately for your side and the opponent’s. “Auto” reads the weather and terrain from the abilities on the field (if both sides set one, the slower Pokémon’s wins, as in battle).</span></li>
 <li data-i18n><b>Priority.</b> The goals are ranked by their order: the first counts most. Drag the ⠿ handle or use ↑ ↓ to change it. If not everything fits in 66 points, EVSmith drops the goals lower in the list first and shows which ones are met.</li>
-<li data-i18n><b>Tournament meta (optional).</b> Adds goals built from the most used Pokémon in tournaments: surviving their best attacks and/or outspeeding them. Your own goals always come first; the meta only uses the extra points you allow. The button “Use the most used tournament set” in a goal fills ability, item, move and nature from tournament data.</li>
+<li data-i18n><b>Meta (optional).</b> Adds goals built from the most used Pokémon: surviving their best attacks and/or outspeeding them. Your own goals always come first; the meta only uses the extra points you allow. The button “Use the most used set” in a goal fills ability, item, move and nature from the usage data.</li>
 <li data-i18n>Press <b>Find the best spread</b>.</li>
 </ol>
 <h3 data-i18n>Reading the result</h3>
@@ -66,7 +66,7 @@
 </ul>
 <h3 data-i18n>Good to know</h3>
 <ul>
-<li data-i18n>The “Where should leftover points go?” list has a <b>Resistance</b> mode: it searches every HP/Def/SpD split of the leftover points and keeps the one with the best average HP margin against the attacks in your Survive goals (and the tournament meta, if on).</li>
+<li data-i18n>The “Where should leftover points go?” list has a <b>Resistance</b> mode: it searches every HP/Def/SpD split of the leftover points and keeps the one with the best average HP margin against the attacks in your Survive goals (and the meta, if on).</li>
 <li data-i18n><b>HP Optimizations</b> (section 1), listed by importance, tune the HP stat with leftover points: multiples of 16 for Leftovers-type recovery, 4n for Sitrus Berry, 10n-1 for Life Orb, 4n+1 for Substitute and so on. Max HP and Min HP choose between equal options. Your goals are never weakened.</li>
 <li data-i18n>Level 50, doubles, IVs 31. Spread moves are reduced by 25% (two targets). Critical hits are optional per goal.</li>
 <li data-i18n>On multi-hit moves, Multiscale and damage-reducing berries only work on the first hit.</li>
@@ -112,9 +112,9 @@
 </div>
 
 <div class="card">
-<h2><span class="n">3</span><span data-i18n>Tournament meta</span></h2>
+<h2><span class="n">3</span><span data-i18n>Meta</span></h2>
 <p class="mu" data-i18n>Three independent options: turn on any of them.</p>
-<label class="ck"><input type="checkbox" id="tmOn"> <span data-i18n>Survive the most used attacks in tournaments</span></label>
+<label class="ck"><input type="checkbox" id="tmOn"> <span data-i18n>Survive the most used attacks of the meta</span></label>
 <label class="ck"><input type="checkbox" id="tmSpd"> <span data-i18n>Outspeed the most used Pokémon (32 points, neutral nature)</span></label>
 <label class="ck"><input type="checkbox" id="tmKo"> <span data-i18n>Knock out the most used Pokémon with the moves of my “Get a KO” goals</span></label>
 <label data-i18n>Damage to deal to each of them</label><select id="tmKp"><option value="100" data-i18n>100% of their HP (a KO)</option><option value="75" data-i18n>75% of their HP</option><option value="50" selected data-i18n>50% of their HP (a 2HKO)</option><option value="33" data-i18n>33% of their HP</option></select>
@@ -123,13 +123,13 @@
 <label data-i18n>Assume their attackers have…</label><select id="tmNat"><option value="off" data-i18n>32 points + offensive nature (worst case)</option><option value="neu" data-i18n>32 points + neutral nature</option></select>
 <div class="g2"><div><label data-i18n>Weather for the meta</label><select id="tmWe"></select></div><div><label data-i18n>Terrain for the meta</label><select id="tmTe"></select></div></div>
 <label data-i18n>How many extra points can the meta use?</label><select id="tmB"><option value="12" data-i18n>Up to 12 points</option><option value="24" selected data-i18n>Up to 24 points</option><option value="36" data-i18n>Up to 36 points</option><option value="66" data-i18n>No limit</option></select>
-<p class="mu" data-i18n>The meta is added to your own goals: your goals come first, then the meta uses the points you allow. Each attack counts by how many teams use the Pokémon, how high the attack is in its list, and how often it hits (accuracy). Tournament results do not show Stat Points, so the points are assumptions.</p>
+<p class="mu" data-i18n>The meta is added to your own goals: your goals come first, then the meta uses the points you allow. Each attack counts by how many teams use the Pokémon, how high the attack is in its list, and how often it hits (accuracy). EVSmith does not take Stat Points from the usage data, so the points are assumptions.</p>
 </div>
 
-<details class="card" id="allMon"><summary data-i18n><b>All Pokémon and their tournament data</b></summary>
+<details class="card" id="allMon"><summary data-i18n><b>All Pokémon and their usage data</b></summary>
 <input type="text" id="amQ" placeholder="Search a Pokémon…" data-i18n-ph style="margin:8px 0">
 <div style="overflow-x:auto"><table id="amT"></table></div>
-<p class="mu" data-i18n>Blank means I have no certain data. Usage = share of the teams in the tournament data chosen at the top (regulation, online or official events). Abilities, items and moves come from tournament results, most used first; percentages are shown where I have them.</p>
+<p class="mu" data-i18n>Blank means I have no certain data. Usage = share of the teams in the usage data chosen at the top (regulation, online tournaments or Showdown ladder). Abilities, items and moves come from the same data, most used first; percentages are shown where I have them.</p>
 </details>
 
 </div>
@@ -201,7 +201,7 @@
 <li data-i18n><b>3D model</b> (page header, only when the page is served online): “<a href="https://sketchfab.com/3d-models/garchomp-dcb3101f15bb409d88c154e33dbcb118" rel="noopener noreferrer">Garchomp</a>” by <a href="https://sketchfab.com/Icefer547" rel="noopener noreferrer">Icefer547</a> on Sketchfab, license <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. Changes: the textures were reduced to 1024 px and converted to WebP. Unlike the pictures above, this model is stored in the repository. The character itself is © Nintendo, Game Freak and The Pokémon Company and is not covered by that license or by this project’s. It is shown with <a href="https://threejs.org" rel="noopener noreferrer">three.js</a> (MIT license, notice below).</li>
 <li data-i18n><b>Game data</b> (Pokémon, moves, abilities, items, learnsets) is generated from the public data of Pokémon Showdown, MIT license (notice below).</li>
 <li data-i18n><b>Damage engine, optimizer and interface</b> were written for EVSmith for Pokémon Champions (level 50, doubles). The engine was compared with the independent calculator @smogon/calc on 40,000 random cases covering abilities, items, status, boosts, weather, terrain, screens and Helping Hand; the differences left come from Champions-specific move data (for example claw moves counting as slicing) and from one-point rounding differences when several stat modifiers stack. The abilities that need a situation were compared with it on a further 12,000 cases. The optimizer was checked against an exhaustive search on 132 random scenarios, including scenarios where not every goal can be met, scenarios that try every nature and scenarios with Foul Play.</li>
-<li><b data-i18n>Tournament data (usage, teammates, abilities, items, moves and natures)</b>: <span id="metaTxt"></span></li>
+<li><b data-i18n>Usage data (Pokémon, teammates, abilities, items, moves and natures)</b>: <span id="metaTxt"></span></li>
 <li data-i18n>Results are estimates for planning, with no warranty of any kind. Always test a spread in battle.</li>
 </ul>
 <p class="ver">EVSmith <span data-i18n>version</span> {{version}} · build {{build}}</p>
