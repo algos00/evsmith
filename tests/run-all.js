@@ -25,6 +25,7 @@ const steps = full ? [
   ['app logic', ['app-logic.js']],
   ['teambuilding', ['team.js']],
   ['tournament statistics', ['stats.js']],
+  ['game data generator', ['build-data.js']],
   ['calculator', ['calculator.js']],
   ['colour contrast (WCAG)', ['contrast.js']],
   ['Italian translation coverage', ['i18n.js']]
@@ -38,6 +39,7 @@ const steps = full ? [
   ['app logic', ['app-logic.js']],
   ['teambuilding', ['team.js']],
   ['tournament statistics', ['stats.js']],
+  ['game data generator', ['build-data.js']],
   ['calculator', ['calculator.js']],
   ['colour contrast (WCAG)', ['contrast.js']],
   ['Italian translation coverage', ['i18n.js']]

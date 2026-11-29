@@ -136,9 +136,11 @@ ok('a whole run: both parts, nothing about players, final after the end', async 
   ['Pokedata: HTTP 403', 'M-C online: 20 teams, fewer than the 60 already stored'].forEach(t => assert(bad.problems.some(p => p.startsWith(t)), t + ' in ' + bad.problems.join(' | ')));
   assert.strictEqual(U.readFile(f).online.info.teams, 60); assert.strictEqual(U.readFile(f).official.info.teams, 70);
   now += 86400e3 * 4; state.down = ''; state.players = 61;
-  const last = await U.run(Object.assign({}, opts, { today: '2026-12-07', cache: path.join(dir, 'cache3') }), io);
+  const open = await U.run(Object.assign({}, opts, { today: '2026-12-07', cache: path.join(dir, 'cache4') }), io);
+  assert.deepStrictEqual([open.written, U.readFile(f).final], [[f], false], 'an official event is played with M-C after its end');
+  const last = await U.run(Object.assign({}, opts, { today: '2026-12-14', cache: path.join(dir, 'cache3') }), io);
   assert.deepStrictEqual(last.written, [f]); assert.strictEqual(U.readFile(f).final, true); assert.strictEqual(U.readFile(f).online.info.teams, 61); assert.strictEqual(U.readFile(f).official.info.teams, 140, 'the late event is finished now');
-  const calls = state.calls.length, after = await U.run(Object.assign({}, opts, { today: '2026-12-14' }), io);
+  const calls = state.calls.length, after = await U.run(Object.assign({}, opts, { today: '2026-12-21' }), io);
   assert.strictEqual(state.calls.length, calls, 'a final regulation is not read again'); assert(after.problems.some(p => /M-D/.test(p)));
 });
 
@@ -156,6 +158,18 @@ ok('online tournaments listed by hand are counted, checked and reported; skipped
   /* a tournament listed for another regulation is not counted here */
   const other = await U.run(Object.assign({}, opts, { cache: path.join(dir, 'cache3'), out: path.join(dir, 'out3'), online: { add: [{ id: 'good', reg: 'M-B' }] } }), io);
   assert.deepStrictEqual(other.written.map(x => U.readFile(x).online), [undefined]);
+});
+
+ok('an official event listed by name counts for the regulation written there, not for the one of its date', async () => {
+  const over = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'official-events.json'), 'utf8'));
+  assert(over.byName.every(x => REGS.some(r => r.id === x.reg && (r.lastEvent || r.to) >= x.to)), 'lastEvent covers the listed events');
+  const dir = tmp(), state = { calls: [], players: 60 }; let now = Date.parse('2026-12-14T00:00:00Z');
+  const net = fakeNet(state), vegas = '<div class="tournament vg"><div class="title">2027 Las Vegas Pokémon VGC Regional Championships</div><div class="dates">December 5-6, 2026</div><form><input type="hidden" name="id" value="1000095"></form></div>';
+  const fetch = async url => { const r = await net(url); if (!/standings2\/$/.test(url)) return r; const html = await r.text(); return Object.assign({}, r, { text: async () => html + vegas }); };
+  const io = { now: () => now, sleep: async ms => { now += ms; }, log: () => {}, fetch };
+  const opts = { out: path.join(dir, 'out'), cache: path.join(dir, 'cache'), minOnline: 10, today: '2026-12-14' };
+  await U.run(opts, io); const file = U.readFile(path.join(opts.out, 'm-c.js'));
+  assert.deepStrictEqual([file.official.info.events, file.official.info.to, file.final], [3, '2026-12-05', true]);
 });
 
 ok('the list of online tournaments added by hand', () => {

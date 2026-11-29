@@ -14,7 +14,8 @@
      --out src/stats     folder of the files
    Which regulation an event belongs to: online events say it themselves (their Limitless format), official events by their
    date (src/regs.js). Manual corrections are in tools/online-events.json and tools/official-events.json. A regulation is updated while it is played; its file
-   becomes final with the first complete run five days after its end and is not touched again.
+   becomes final with the first complete run five days after its end (or after its last official event, when one is played
+   later) and is not touched again.
    Only counts are written: no player names, and the cache keeps team lists without them.
    Set LIMITLESS_API_KEY to send an API key (not needed for tournament data). */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -348,10 +349,11 @@ async function collectOfficial(reg, events, regs, ctx) {
   const { get, R, opts, today, log, report } = ctx, over = opts.overrides;
   const out = { teams: [], events: 0, flagged: 0, excluded: 0, failed: 0, found: 0, dates: [] };
   for (const e of events) {
-    const forced = (over.reg || {})[e.id], r = forced || (regOf(regs, e.start) || {}).id;
+    const named = (over.byName || []).find(x => e.name.toLowerCase().includes(x.name.toLowerCase()) && e.start >= x.from && e.start <= x.to);
+    const forced = (over.reg || {})[e.id] || (named && named.reg), r = forced || (regOf(regs, e.start) || {}).id;
     const label = `${e.id} ${e.start} "${e.name.slice(0, 70)}"`;
     if (r !== reg.id) { if (!r && e.start >= reg.from) report.excluded.push(`${label}: regulation not recognised for this date`); continue; }
-    const skip = (over.skip || {})[e.id] || (!e.added && !forced && !isMajor(e.name) ? 'not a regional, international, special or world championship' : '') || (e.end >= today ? 'not finished yet' : '');
+    const skip = (over.skip || {})[e.id] || (!e.added && !(over.reg || {})[e.id] && !isMajor(e.name) ? 'not a regional, international, special or world championship' : '') || (e.end >= today ? 'not finished yet' : '');
     if (skip) { report.excluded.push(`${label}: ${skip}`); continue; }
     out.found++;
     try {
@@ -418,7 +420,7 @@ async function run(options, io) {
       if (withoutDate(s.data) !== withoutDate(before)) { file[kind] = s.data; changed = true; }
       log(`${reg.id} ${kind}: ${s.data.info.teams} teams from ${s.data.info.events} events (${s.data.info.from} to ${s.data.info.to}), ${s.data.info.flagged} flagged, ${s.data.info.excluded} left out`);
     }
-    file.final = complete && today >= addDays(reg.to, FINAL_AFTER_DAYS) && SOURCES.every(s => file[s]);
+    file.final = complete && today >= addDays(reg.lastEvent || reg.to, FINAL_AFTER_DAYS) && SOURCES.every(s => file[s]);
     if (!SOURCES.some(s => file[s])) continue;
     if (!changed && !(file.final && !(old && old.final))) { log(`${reg.id}: no change`); continue; }
     fs.mkdirSync(opts.out, { recursive: true });
