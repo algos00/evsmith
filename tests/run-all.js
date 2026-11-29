@@ -24,6 +24,7 @@ const steps = full ? [
   ...shard('optimizer vs exhaustive search (seed 2)', ['optimizer-bruteforce.js', '2', '60', '6']),
   ['app logic', ['app-logic.js']],
   ['teambuilding', ['team.js']],
+  ['tournament statistics', ['stats.js']],
   ['calculator', ['calculator.js']],
   ['colour contrast (WCAG)', ['contrast.js']],
   ['Italian translation coverage', ['i18n.js']]
@@ -36,6 +37,7 @@ const steps = full ? [
   ['Perfect spread regression (Mega Floette)', ['regression.js']],
   ['app logic', ['app-logic.js']],
   ['teambuilding', ['team.js']],
+  ['tournament statistics', ['stats.js']],
   ['calculator', ['calculator.js']],
   ['colour contrast (WCAG)', ['contrast.js']],
   ['Italian translation coverage', ['i18n.js']]

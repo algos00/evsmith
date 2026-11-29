@@ -9,7 +9,11 @@ const now = new Date(), pad = n => String(n).padStart(2, '0');
 const date = process.env.BUILD_DATE || `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}`;
 const sha = (process.env.GITHUB_SHA || '').slice(0, 7);
 const vars = { version, build: sha ? `${date} · ${sha}` : date };
+/* @@src/stats/*@@: the statistics of every regulation, one file each (there may be none yet) */
+const statsDir = path.join(root, 'src', 'stats');
+const stats = () => (fs.existsSync(statsDir) ? fs.readdirSync(statsDir).filter(f => f.endsWith('.js')).sort() : []).map(f => fs.readFileSync(path.join(statsDir, f), 'utf8')).join('');
 let html = tpl
+  .replace('@@src/stats/*@@', stats)
   .replace(/@@(src\/[\w.-]+)@@/g, (_, f) => fs.readFileSync(path.join(root, f), 'utf8'))
   .replace(/\{\{(version|build)\}\}/g, (_, k) => vars[k]);
 /* Content-Security-Policy: this page's own scripts (by hash) and the 3D hero module from the same origin, the Google Fonts and the PokéAPI sprites may load; connect-src/img-src blob: are what the glTF loader needs to decode the model's textures */

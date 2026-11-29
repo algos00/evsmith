@@ -1,59 +1,26 @@
 'use strict';
-/* Teambuilding: reading tournament team lists (tools/update-teams.js) and the partner suggestions (src/teamlogic.js).
-   The team lists used here are made up. */
+/* Teambuilding: the partner suggestions (src/teamlogic.js). The team lists used here are made up. */
 const assert = require('assert'), fs = require('fs'), vm = require('vm'), path = require('path');
-const U = require('../tools/update-teams.js');
+const U = require('../tools/update-stats.js');
 const htmlPath = process.env.EVSMITH_HTML || path.join(__dirname, '..', 'dist', 'EVSmith.html');
 const scripts = [...fs.readFileSync(htmlPath, 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 const ctx = {}; ctx.globalThis = ctx; ctx.window = ctx; vm.createContext(ctx);
-['POKEDEX_CHAMPIONS=', 'var TDATA=', 'EVSmith damage engine', 'G.TEAM='].forEach(marker => {
+['POKEDEX_CHAMPIONS=', 'var STATS_DATA=', 'G.STATS=', 'EVSmith damage engine', 'G.TEAM='].forEach(marker => {
   const s = scripts.find(x => x.includes(marker)); assert(s, 'script block not found: ' + marker); vm.runInContext(s, ctx);
 });
-const T = ctx.TEAM, game = U.loadGame(), R = U.makeResolver(game);
+const T = ctx.TEAM;
 let n = 0; const ok = (name, f) => { try { f(); n++; } catch (e) { console.log('FAIL ' + name + ': ' + e.stack); process.exit(1); } };
 const mon = (name, o) => Object.assign({ sp: name, it: '', ab: '', na: '', mv: ['', '', '', ''], pts: {} }, o);
 const team = slots => ({ slots });
-
-ok('species names from Limitless and Pokedata', () => {
-  const cases = [
-    ['charizard', 'Charizard', 'Charizardite Y', 'Mega Charizard Y'], ['garchomp', 'Garchomp', 'Garchompite Z', 'Mega Garchomp Z'],
-    ['floette', 'Floette', 'Floettite', 'Mega Floette'], [null, 'Floette [Eternal Flower]', '', 'Floette-Eternal'],
-    [null, 'Indeedee [Female]', '', 'Indeedee-F'], [null, 'Basculegion [Male]', '', 'Basculegion'], ['basculegion', 'Basculegion ♀', '', 'Basculegion-F'],
-    [null, 'Rotom [Wash Rotom]', '', 'Rotom-Wash'], [null, 'Ninetales [Alolan Form]', '', 'Ninetales-Alola'], [null, 'Hisuian Arcanine', '', 'Arcanine-Hisui'],
-    [null, 'Paldean Tauros Aqua Breed', '', 'Tauros-Paldea-Aqua'], ['aegislash-blade', 'Aegislash', '', 'Aegislash'], ['meowstic-f', 'Meowstic-F', 'Meowsticite', 'Mega Meowstic-F'],
-    ['kommo-o', 'Kommo-o', '', 'Kommo-o'], ['incineroar', 'Incineroar', 'Charizardite Y', 'Incineroar'], ['notamon', 'Notamon', '', null],
-    ['rotom', 'Wash Rotom', '', 'Rotom-Wash'], ['indeedee', 'Indeedee ♀', '', 'Indeedee-F']];
-  cases.forEach(([id, name, item, want]) => assert.strictEqual(R.species(id, name, item), want, `${name} + ${item}`));
-});
-
-ok('team lists: both formats, unknown names and short teams', () => {
-  const unknown = { slots: 0, missed: 0, species: new Map() };
-  const six = ['Incineroar', 'Rillaboom', 'Sneasler', 'Pelipper', 'Archaludon'].map(name => ({ id: name.toLowerCase(), name, item: 'Sitrus Berry', ability: 'x', attacks: ['Protect', 'protect', 'Nope'] }));
-  const a = U.readTeam(six.concat([{ id: 'zzz', name: 'Zzz' }]), R, unknown);
-  assert.strictEqual(a.length, 5); assert.deepStrictEqual([...a[0].mv], ['Protect']); assert.strictEqual(unknown.missed, 1);
-  const b = U.readTeam(JSON.stringify(six.map(p => ({ name: p.name, badges: ['Fake Out'] }))), R);
-  assert.deepStrictEqual([...b[1].mv], ['Fake Out']);
-  assert.strictEqual(U.readTeam(six.slice(0, 3), R), null); assert.strictEqual(U.readTeam(null, R), null); assert.strictEqual(U.readTeam('{oops', R), null);
-});
-
-const P = (name, mv, ab, item) => ({ n: name, ab: ab || null, it: item || null, mv: mv || [] });
+const P = (name, mv, ab, item) => ({ n: name, ab: ab || null, it: item || null, na: null, mv: mv || [] });
 const fake = () => {
   const teams = [];
   for (let i = 0; i < 30; i++) teams.push([P('Pelipper', ['Tailwind'], 'Drizzle'), P('Archaludon'), P('Incineroar', ['Fake Out']), P('Sinistcha')]);
   for (let i = 0; i < 20; i++) teams.push([P('Farigiraf', ['Trick Room']), P('Mega Camerupt'), P('Incineroar', ['Fake Out']), P('Sneasler')]);
   return teams;
 };
-
-ok('teammate counts', () => {
-  const d = U.aggregate(fake()), ix = m => d.mons.indexOf(m);
-  assert.strictEqual(d.n, 50);
-  assert.strictEqual(d.solo[ix('Incineroar')], 50);
-  const pair = d.pair[ix('Pelipper')].find(e => e[0] === ix('Archaludon')); assert.strictEqual(pair[1], 30);
-  assert.strictEqual(d.sets[ix('Pelipper')].mv.Tailwind, 100);
-  const c = {}; vm.createContext(c); vm.runInContext(U.render({ date: '2000-01-01', source: 'test', teams: 50 }, d), c);
-  assert.strictEqual(c.TEAMDATA.mons.length, d.mons.length);
-  vm.runInContext(U.render(null), c); assert.strictEqual(c.TEAMDATA, null);
-});
+/* the teammate table as the app builds it from the counts of a statistics file */
+const table = teams => JSON.parse(JSON.stringify(ctx.STATS.derive(Object.assign({ info: { teams: teams.length } }, U.aggregate(teams))).TEAM));
 
 const names = list => list.map(s => s.name);
 const plain = x => JSON.parse(JSON.stringify(x));
@@ -83,7 +50,7 @@ ok('shared weaknesses and immunities', () => {
 ok('teammate data raises the usual partners and explains it', () => {
   T.setData(null);
   const t = team([mon('Pelipper')]), before = T.suggest(t, 400).find(x => x.name === 'Archaludon').parts.meta;
-  T.setData(plain(U.aggregate(fake())));
+  T.setData(table(fake()));
   const after = T.suggest(t, 400).find(x => x.name === 'Archaludon');
   assert(after.parts.meta > before, `${after.parts.meta} > ${before}`);
   const r = after.reasons.find(x => /tournament teams with/.test(x.k)); assert(r && r.a[0] === 100 && r.a[1] === 'Pelipper');
@@ -92,7 +59,7 @@ ok('teammate data raises the usual partners and explains it', () => {
 
 ok('offensive coverage only counts own-type attacks', () => {
   const mine = [P('Incineroar'), P('Rillaboom', ['High Horsepower', 'Wood Hammer', 'U-turn'], 'Grassy Surge'), P('Sylveon', ['Hyper Voice'], 'Pixilate')];
-  T.setData(plain(U.aggregate(Array.from({ length: 20 }, () => mine))));
+  T.setData(table(Array.from({ length: 20 }, () => mine)));
   const claim = (slots, name) => T.suggest(team(slots), 400).find(x => x.name === name).reasons.find(r => /attacks can hit/.test(r.k));
   const rilla = claim([mon('Incineroar')], 'Rillaboom');
   assert.deepStrictEqual(plain(rilla.a[0].types), ['Grass']);

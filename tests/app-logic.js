@@ -35,8 +35,9 @@ ${fn('newGoal')}
 ${ui.slice(dispStart, dispEnd)}
 ${ui.slice(pureStart, pureEnd)}
 ${stmt('var META_BY=')}
+${fn('readStats')}
+readStats();
 ${stmt('var META_MAX=')}
-${stmt('var TOP=')}
 ${fn('itemLocked')}
 ${fn('soleAb')}
 ${fn('metaSet')}

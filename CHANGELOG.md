@@ -2,6 +2,12 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## Unreleased
+
+- Tournament data is now kept **per regulation**, with **online events** (Limitless TCG) and **official events** (Pokedata) counted separately. Choose them at the top of the page; the newest regulation is the default every time the app opens.
+- The data is read directly from Limitless TCG and Pokedata (it came from MunchStats before) and covers the whole regulation instead of the last 30 days. Teammate counts for the Teambuilding suggestions are included.
+- New **backup**: save your teams, EV Builder setup, Calculator and preferences to a file (or copy them as text) and restore them, for example after the browser data was cleared.
+
 ## 1.7.0
 
 - New third tool, **Calculator**: a damage calculator on its own screen, in the style of Nerd of Now's: two Pokémon with four moves each, Stat Points, natures, boosts, status, current HP, field options, damage rolls and the chance to knock out (with hazards, healing berries and end-of-turn effects).

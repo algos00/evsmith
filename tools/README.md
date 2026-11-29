@@ -1,26 +1,34 @@
 # tools
 
 `build-hero.js` bundles `src/hero/hero.src.js` with three.js into `src/hero/hero.js` (needs `npm install --prefix tools` once;
-the output is committed). `update-meta.js` refreshes `src/tdata.js` (tournament usage and sets) from MunchStats' public JSON
-(data from Limitless TCG). It waits 10 s between requests (the site's robots.txt crawl-delay), sends no personal data,
-and caches the answers in `tools/.cache/`.
+the output is committed).
 
-    node tools/update-meta.js --top 60       # about 11 minutes for 60 Pokémon
-    node tools/update-meta.js --cached       # rebuild from the cache, no network
-    npm run build                            # then rebuild the app
+## update-stats.js
 
-`update-teams.js` builds `src/teamdata.js` (which Pokémon are used together) from the full team
-lists of [Limitless TCG](https://docs.limitlesstcg.com/developer)'s public tournament API, optionally adding
-[Pokedata](https://www.pokedata.ovh) standings of official events. Only counts are written, no player names.
+Builds the tournament statistics, one file per regulation (`src/stats/m-c.js`, ...), each with two parts counted apart:
 
-    node tools/update-teams.js                       # Reg M-C, last 30 days, 25+ players, 2 s between requests
-    node tools/update-teams.js --pokedata ID,ID      # also add official events (you choose the ids; regulation not checked)
-    node tools/update-teams.js --pokedata-file f.json
-    node tools/update-teams.js --cached              # rebuild from the cache, no network
+| part | source | what is read |
+|---|---|---|
+| `online` | [Limitless TCG](https://docs.limitlesstcg.com/developer) public API | VGC tournaments with 25+ players whose format is the regulation: their details and the team lists of the standings |
+| `official` | [Pokedata](https://www.pokedata.ovh/standings2/) | the events on its list (regionals, internationals, special and world championships) and their `RosterData/<id>.json` team lists, Masters division |
 
-The team list format was taken from other open-source tools that read these services, not from official documentation:
-check the output of the first runs. It refuses to write the file with fewer than 200 teams or with more than 5% unknown
-Pokémon. Neither service states clear terms for redistributing aggregated data: ask them before publishing it.
+    node tools/update-stats.js                 # every regulation still open (network, see below)
+    node tools/update-stats.js --reg M-C       # one regulation, even if its file is final
+    node tools/update-stats.js --cached        # rebuild from tools/.cache, no request
+    npm run build                              # then rebuild the app
 
-For `update-meta.js`, check the result: names missing from `src/data.js` are dropped and listed at the end of the run.
-The data is only as fresh as your last run: the app shows the collection date in the footer.
+- **Which regulation:** online events say it (their format); official events get it from their start date and the table in `src/regs.js`.
+  `tools/official-events.json` corrects it (`reg`), skips an event (`skip`) or adds one the page does not list (`add`).
+- **Left out, and listed in the log:** events with banned cards or special rules, played in person (online part), with an unrecognised
+  format or date, still running, or with more than 5% of Pokémon or items that `src/data.js` does not know. Events with fewer unknown
+  ones are counted without them and listed as flagged.
+- **Open and final:** a regulation is collected from its start. The first complete run five days or more after its end marks the file
+  `final`, and later runs do not touch it.
+- **Safety:** a part with fewer than 200 online or 50 official teams is not written; a part much smaller than the stored one, or built
+  while many requests failed, does not replace it (`--force` accepts it).
+- **Pace:** Limitless allows about 50 requests in 5 minutes, so the script waits 6.5 s between them (3 s for Pokedata). The first run of a
+  regulation takes more than an hour; later runs only ask for new events.
+- Only counts are written, and the cache keeps team lists without names or other data about players.
+- Neither service states clear terms for redistributing aggregated data: ask them.
+
+**A new regulation:** add it to `src/regs.js`; once `src/data.js` covers its Pokémon and items, set `collect:true`.

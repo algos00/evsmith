@@ -265,6 +265,11 @@ window.CALCUI={
  empty:function(i){return !isMon(st.mon[i].sp);}
 };
 try{var raw=window.localStorage.getItem(KEY),c=raw&&clean(JSON.parse(raw));if(c)st=c;}catch(e){}
-U.onLang.push(drawAll);U.onView.push(function(v){if(v==='calc')drawAll();});
+U.onLang.push(drawAll);U.onStats.push(drawAll);U.onView.push(function(v){if(v==='calc')drawAll();});
+U.backup.push({id:'calc',
+ get:function(){return JSON.parse(JSON.stringify(st));},
+ clean:clean,
+ describe:function(x){var n=x.mon.map(function(m){return m.sp}).filter(isMon);return n.length?tr('Calculator: {0}',[n.join(', ')]):tr('Calculator: no Pokémon');},
+ set:function(x){st=x;save();drawAll();}});
 drawAll();
 })();

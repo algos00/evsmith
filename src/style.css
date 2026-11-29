@@ -333,3 +333,11 @@ html:not([data-view="home"]) .nav{display:flex}
 .send{border-top:1px solid var(--bd);margin-top:14px;padding-top:12px}
 .bridge{margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--ac);background:var(--card2)}
 .bridge p{margin:0 0 6px}.bridge p:last-child{margin:0}.bridge .toolmsg:empty{display:none}
+/* which tournament data is shown (not on the home screen) */
+.statsbar{display:none}
+html:not([data-view="home"]) .statsbar:not([hidden]){display:block;margin:4px 0 0}
+.stats-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.stats-pick label[for]{margin:0}.stats-pick select{width:auto;margin:0;padding:7px 10px;font-size:13px}.stats-pick .seg{margin:0}
+.statsbar p{margin:4px 0 0}
+/* backup of the user's data */
+#backupBox h3{font:600 15px "Chakra Petch",system-ui,sans-serif;margin:14px 0 4px}#backupBox input[type=file]{width:100%;font:inherit;font-size:13px;color:var(--tx);margin:3px 0}
+#backupBox .tools{margin:6px 0}.bk-have{white-space:pre-line}#bkMsg:empty,#backupBox .toolmsg:empty{display:none}

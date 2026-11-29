@@ -20,7 +20,7 @@ A usage guide is built into the page ("How to use EVSmith").
 - For KO goals, shows the minimum points **with and without Helping Hand**.
 - Optional tournament-meta goals: survive the most used attacks, outspeed the most used Pokémon, and knock out (or take a share of the HP of) the most used Pokémon with your own KO moves.
 - Explains which goal needs each point, and can spend leftover points for the best resistance or to tune the HP stat (Leftovers, Sitrus Berry, Life Orb, Substitute, poison…).
-- Optional tournament meta (usage and sets from online Limitless tournaments).
+- Tournament data per regulation, with online and official events kept apart (see below).
 - Pokémon pictures, a hexagon chart of the spread, and a type-coloured theme for light and dark mode.
 - Share a setup as a link; import a Showdown set and check it ("Check my spread"), or export the result to Showdown.
 - English and Italian interface (🌐 button; English by default). Game names stay in English, as in Showdown.
@@ -33,7 +33,7 @@ The home screen leads to three tools: **EV Builder** (everything above), **Teamb
 - Build a team of up to six sets, as in Pokémon Showdown (item, ability, nature, moves, Stat Points); import and export it as Showdown text. Keep several teams, each with its own name and small pictures of its Pokémon; they are saved in your browser.
 - Once the team has a Pokémon, get suggested partners, each with a short reason.
 - The score combines tournament teammates and usage (about 44%), shared weaknesses and coverage (37%) and missing moves (19%). For coverage, a partner only counts its attacks of its own types. The score measures fit, not the chance to win.
-- Teammate data comes from tournament team lists (`tools/update-teams.js`). Until it has been collected, suggestions use overall usage, types and moves.
+- Teammate data comes from the tournament data chosen at the top of the page. Where there is none, suggestions use overall usage, types and moves.
 
 ## Calculator
 
@@ -49,6 +49,19 @@ The tools send sets to each other with buttons; nothing is synchronized behind y
 - **Calculator → EV Builder:** "Use in EV Builder", or turn the current matchup into a goal ("survive this move", "get this KO"). Options the optimizer does not use are listed after the transfer.
 - **EV Builder → Calculator:** open any goal, or the finished spread, in the Calculator.
 - **Calculator or EV Builder → Teambuilding:** save the set into a team.
+
+## Tournament data
+
+All three tools show the same tournament data, chosen at the top of the page:
+
+- **Regulation:** the newest one with data is selected every time you open the app; earlier regulations stay available once there is more than one. A regulation is updated while it is played and then kept as it ended.
+- **Online events** (tournaments on [Limitless TCG](https://play.limitlesstcg.com) with 25 or more players) or **official events** (regionals, internationals, special and world championships, from the team lists published by [Pokedata](https://www.pokedata.ovh/standings2/)). The two are counted separately.
+- Events with banned Pokémon or items, special rules, an unrecognised regulation or more than 5% of unknown Pokémon or items are left out. Only counts are stored: no player names.
+- Collection starts with Regulation M-C. A new regulation needs the app's game data to be updated first; until then the app keeps showing the previous one and says so.
+
+## Back up your data
+
+Teams, the EV Builder setup, the Calculator and your preferences are stored only in your browser. "Back up or restore your data" at the bottom of every page saves them all to a file (or as text to copy) and restores them from it; a restore replaces what is there, after asking, and can be undone until you leave the page.
 
 ## How it is checked
 
@@ -73,4 +86,4 @@ Edit the files in `src/`, never `dist/`. How the code is organized, how to refre
 - **3D model** (header, only when the page is served online): “Garchomp” by [Icefer547](https://sketchfab.com/Icefer547) on [Sketchfab](https://sketchfab.com/3d-models/garchomp-dcb3101f15bb409d88c154e33dbcb118), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); textures reduced to 1024 px and converted to WebP. It *is* stored in this repository (`src/hero/garchomp.glb`). The character is © Nintendo, Game Freak and The Pokémon Company and is not covered by that license or by the MIT license. Shown with [three.js](https://threejs.org) (MIT).
 - **Code:** MIT, see [`LICENSE`](LICENSE).
 - **Game data:** generated from the public data of [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) (MIT; notice included in the built page).
-- **Tournament usage and sets:** [MunchStats](https://www.munchstats.com) (data from Limitless TCG).
+- **Tournament data:** counts made from the team lists of [Limitless TCG](https://docs.limitlesstcg.com/developer) tournaments and of official events published by [Pokedata](https://www.pokedata.ovh). Neither states terms for redistributing aggregated data.

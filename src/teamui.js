@@ -77,8 +77,7 @@ function drawSide(){drawList();var ms=T.members(team.slots),an=T.analyse(ms),pr=
  last=ms.length?T.suggest(team,8):[];
  $i('sugList').innerHTML=(isFull?'<p class="mu">'+tr('Your team is full: remove a Pokémon to add a suggestion.')+'</p>':'')+'<ol class="sugs">'+last.map(function(s,i){var d=DEX[s.name];
   return '<li class="sug" style="--c1:'+U.TYC[d.t1]+'"><span class="av lg" data-ini="'+esc(s.name[0])+'">'+U.spriteImg(s.name,'small','')+'</span><div class="sug-in"><div class="sug-h"><b>'+esc(s.name)+'</b><span class="score" title="'+esc(tr('Fit score from 0 to 100'))+'">'+s.score+'<small>/100</small></span></div><div class="tys">'+U.typeChips(s.name)+'</div><ul class="reasons">'+s.reasons.map(function(r){return '<li'+(r.warn?' class="warn"':'')+'>'+(r.warn?'⚠️ ':'')+say(r)+'</li>'}).join('')+'</ul>'+(isFull?'':'<button type="button" class="mini" data-add="'+i+'" aria-label="'+esc(tr('Add {0} to the team',[s.name]))+'">'+tr('+ Add to team')+'</button>')+'</div></li>'}).join('')+'</ol>';}
-function drawInfo(){var data=T.data();$i('teamTxt').textContent=data?tr('{0}: {1} team lists, {2}, last {3} days, collected on {4}. Only counts are stored.',[data.info.source,data.info.teams,data.info.format,data.info.days,data.info.date]):tr('not collected yet.');}
-function drawAll(){$i('teamImpTxt').setAttribute('aria-label',tr('Team text'));drawTeams();drawSlots();drawSide();drawInfo();}
+function drawAll(){$i('teamImpTxt').setAttribute('aria-label',tr('Team text'));drawTeams();drawSlots();drawSide();}
 
 /* redraw the set cards without losing the focused field (the change event fires before the focus moves on) */
 function redrawKeepingFocus(){setTimeout(function(){var a=document.activeElement,box=a&&a.closest&&a.closest('#teamSlots .set'),key=box?[box.dataset.slot,a.dataset.f]:null;drawSlots();
@@ -158,6 +157,13 @@ window.TEAMUI={
   t.slots[i]=n;save();drawAll();
   return{link:{t:ti,s:i},message:tr('{0} saved to the team “{1}”.',[set.sp,teamLabel(t,ti)])};}
 };
-U.onLang.push(drawAll);
+U.onLang.push(drawAll);U.onStats.push(function(){T.reload();drawSide();});
+/* everything saved here, for the backup of all data */
+U.backup.push({id:'team',
+ get:function(){return JSON.parse(JSON.stringify({v:2,active:store.active,teams:store.teams}));},
+ clean:clean,
+ describe:function(x){var used=x.teams.filter(function(t){return t.name.trim()||t.slots.some(function(s){return s.sp})});
+  return used.length?tr('Teambuilding, saved teams: {0} ({1})',[used.length,used.slice(0,6).map(function(t){return teamLabel(t,x.teams.indexOf(t))}).join(', ')+(used.length>6?'…':'')]):tr('Teambuilding: no team');},
+ set:function(x){store=x;team=store.teams[store.active];listHtml='';clearText();save();drawAll();}});
 drawAll();
 })();
