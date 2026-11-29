@@ -117,7 +117,7 @@ npm ci --prefix tests     # test dependencies, once
 npm run build             # writes dist/
 npm test                  # build + quick checks (use while developing)
 npm run test:full         # build + everything (before a release; CI runs this)
-npm run update-stats      # refresh src/stats/ (network, over an hour the first time; see tools/README.md)
+npm run update-stats      # refresh src/stats/ (network, up to an hour the first time; see tools/README.md)
 npm run update-sprites    # refresh src/sprites.js (one request)
 ```
 
