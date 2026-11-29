@@ -15,7 +15,7 @@
 <header class="stage" id="stage"><div class="stage-in"><div class="hero"><svg viewBox="0 0 100 100" role="img" aria-label="EVSmith"><title>EVSmith</title><polygon points="50,50 50,6 88.1,28" style="fill:var(--s0);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,28 88.1,72" style="fill:var(--s1);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,72 50,94" style="fill:var(--s2);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 50,94 11.9,72" style="fill:var(--s3);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,72 11.9,28" style="fill:var(--s4);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,28 50,6" style="fill:var(--s5);stroke:var(--bg);stroke-width:2.5"/></svg><h1>EVSmith</h1></div>
 <p class="tag" data-i18n>Three tools for Pokémon Champions: calculate damage, build a team around the meta, and find the Stat Point spread each Pokémon needs.</p>
 <div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button></div>
-<div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button></div><p class="mu home-msg" role="status"></p></div>
+<div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button> <button type="button" class="mini bk-open" data-i18n>💾 Backup</button></div><p class="mu home-msg" role="status"></p></div>
 <div class="stage-3d" id="stage3d"></div><p class="stage-hint" id="stageHint" data-i18n>Drag to rotate</p>
 <span class="sr" id="stageAlt" data-i18n>Interactive 3D model of Garchomp. Drag it to turn it, or use the left and right arrow keys.</span></header>
 <script>(function(){var d=document.documentElement,p=location.protocol;if(p!=="http:"&&p!=="https:")return;d.classList.add("has-stage");function off(){d.classList.remove("has-stage")}import("./hero/hero.js").then(function(m){return m.mount(document.getElementById("stage3d"),{url:"hero/garchomp.glb",labelId:"stageAlt",onLost:off})}).catch(off)})();</script>
@@ -23,9 +23,13 @@
 <header class="top"><div class="top-in"><div class="hero"><svg viewBox="0 0 100 100" role="img" aria-label="EVSmith"><title>EVSmith</title><polygon points="50,50 50,6 88.1,28" style="fill:var(--s0);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,28 88.1,72" style="fill:var(--s1);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,72 50,94" style="fill:var(--s2);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 50,94 11.9,72" style="fill:var(--s3);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,72 11.9,28" style="fill:var(--s4);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,28 50,6" style="fill:var(--s5);stroke:var(--bg);stroke-width:2.5"/></svg><h1>EVSmith</h1></div>
 <p class="tag" data-i18n>Three tools for Pokémon Champions: calculate damage, build a team around the meta, and find the Stat Point spread each Pokémon needs.</p></div><div class="hero-art" id="heroArt" aria-hidden="true"></div></header>
 <div class="home-alt"><div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button></div>
-<div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button></div><p class="mu home-msg" role="status"></p></div>
+<div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button> <button type="button" class="mini bk-open" data-i18n>💾 Backup</button></div><p class="mu home-msg" role="status"></p></div>
 
 <nav class="nav" aria-label="EVSmith"><span class="brand">EVSmith</span><button type="button" data-go="home">⌂ Home</button><button type="button" data-go="ev">EV Builder</button><button type="button" data-go="team">Teambuilding</button><button type="button" data-go="calc">Calculator</button><button type="button" class="mini lang-btn" id="langBtn">🌐 Italiano</button></nav>
+
+<div class="statsbar" id="statsBar" hidden><div class="stats-pick"><label for="stReg" data-i18n>Tournament data</label><select id="stReg"></select>
+<fieldset class="seg" id="stSrc"><legend class="sr" data-i18n>Which events</legend><label class="tg"><input type="radio" name="stSrc" value="online"><span data-i18n>Online events</span></label><label class="tg"><input type="radio" name="stSrc" value="official"><span data-i18n>Official events</span></label></fieldset></div>
+<p class="mu" id="stNote" role="status" aria-live="polite"></p></div>
 
 <div class="view" id="viewEv">
 <div class="layout">
@@ -108,7 +112,7 @@
 </div>
 
 <div class="card">
-<h2><span class="n">3</span><span data-i18n>Tournament meta (Reg M-C)</span></h2>
+<h2><span class="n">3</span><span data-i18n>Tournament meta</span></h2>
 <p class="mu" data-i18n>Three independent options: turn on any of them.</p>
 <label class="ck"><input type="checkbox" id="tmOn"> <span data-i18n>Survive the most used attacks in tournaments</span></label>
 <label class="ck"><input type="checkbox" id="tmSpd"> <span data-i18n>Outspeed the most used Pokémon (32 points, neutral nature)</span></label>
@@ -125,7 +129,7 @@
 <details class="card" id="allMon"><summary data-i18n><b>All Pokémon and their tournament data</b></summary>
 <input type="text" id="amQ" placeholder="Search a Pokémon…" data-i18n-ph style="margin:8px 0">
 <div style="overflow-x:auto"><table id="amT"></table></div>
-<p class="mu" data-i18n>Blank means I have no certain data. Usage = share of tournament teams (online events, last 30 days, Reg M-C). Abilities, items and moves come from tournament results, most used first; percentages are shown where I have them.</p>
+<p class="mu" data-i18n>Blank means I have no certain data. Usage = share of the teams in the tournament data chosen at the top (regulation, online or official events). Abilities, items and moves come from tournament results, most used first; percentages are shown where I have them.</p>
 </details>
 
 </div>
@@ -176,6 +180,20 @@
 <div class="calc-bar" id="calcBar" aria-hidden="true" hidden></div>
 </div>
 
+<details class="card" id="backupBox"><summary data-i18n><b>Back up or restore your data</b></summary>
+<p class="mu" data-i18n>Your teams, your EV Builder setup, the Calculator and your preferences are kept only in this browser: clearing its data erases them. Save a backup file from time to time and keep it somewhere safe.</p>
+<h3 data-i18n>Back up</h3>
+<div class="tools"><button class="mini" id="bkSave" type="button" data-i18n>💾 Download a backup file</button><button class="mini" id="bkCopy" type="button" data-i18n>📋 Copy the backup as text</button></div>
+<textarea id="bkOut" rows="4" readonly hidden spellcheck="false" aria-label="Backup"></textarea>
+<p class="mu toolmsg" role="status" aria-live="polite"></p>
+<p class="mu bk-have" id="bkHave"></p>
+<h3 data-i18n>Restore</h3>
+<label for="bkFile" data-i18n>Choose a backup file</label><input type="file" id="bkFile" accept=".json,application/json,text/plain">
+<label for="bkText" data-i18n>…or paste the backup text</label><textarea id="bkText" rows="4" spellcheck="false" autocomplete="off"></textarea>
+<div class="tools"><button class="mini" id="bkLoad" type="button" data-i18n>Restore from the text</button><button class="mini" id="bkUndo" type="button" hidden data-i18n>↶ Undo the restore</button></div>
+<p id="bkMsg" role="status" aria-live="polite"></p>
+</details>
+
 <footer class="disc">
 <p data-i18n><b>Unofficial fan project.</b> EVSmith is not affiliated with, sponsored by or endorsed by Nintendo, Game Freak, Creatures Inc. or The Pokémon Company. Pokémon and all related names are trademarks of their respective owners and are used here only to identify the games’ characters and mechanics. EVSmith is free and has no commercial purpose.</p>
 <ul>
@@ -183,8 +201,7 @@
 <li data-i18n><b>3D model</b> (page header, only when the page is served online): “<a href="https://sketchfab.com/3d-models/garchomp-dcb3101f15bb409d88c154e33dbcb118" rel="noopener noreferrer">Garchomp</a>” by <a href="https://sketchfab.com/Icefer547" rel="noopener noreferrer">Icefer547</a> on Sketchfab, license <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer">CC BY 4.0</a>. Changes: the textures were reduced to 1024 px and converted to WebP. Unlike the pictures above, this model is stored in the repository. The character itself is © Nintendo, Game Freak and The Pokémon Company and is not covered by that license or by this project’s. It is shown with <a href="https://threejs.org" rel="noopener noreferrer">three.js</a> (MIT license, notice below).</li>
 <li data-i18n><b>Game data</b> (Pokémon, moves, abilities, items, learnsets) is generated from the public data of Pokémon Showdown, MIT license (notice below).</li>
 <li data-i18n><b>Damage engine, optimizer and interface</b> were written for EVSmith for Pokémon Champions (level 50, doubles). The engine was compared with the independent calculator @smogon/calc on 40,000 random cases covering abilities, items, status, boosts, weather, terrain, screens and Helping Hand; the differences left come from Champions-specific move data (for example claw moves counting as slicing) and from one-point rounding differences when several stat modifiers stack. The abilities that need a situation were compared with it on a further 12,000 cases. The optimizer was checked against an exhaustive search on 132 random scenarios, including scenarios where not every goal can be met, scenarios that try every nature and scenarios with Foul Play.</li>
-<li><b data-i18n>Tournament usage, abilities, items, moves and natures</b>: <span id="metaTxt">MunchStats (online Limitless tournaments, Regulation M-C). Collected on 14 November 2026 and not updated automatically; where no reliable data exists, the field is left empty.</span></li>
-<li><b data-i18n>Team lists for Teambuilding</b>: <span id="teamTxt"></span></li>
+<li><b data-i18n>Tournament data (usage, teammates, abilities, items, moves and natures)</b>: <span id="metaTxt"></span></li>
 <li data-i18n>Results are estimates for planning, with no warranty of any kind. Always test a spread in battle.</li>
 </ul>
 <p class="ver">EVSmith <span data-i18n>version</span> {{version}} · build {{build}}</p>
@@ -213,9 +230,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 </main>
 <script>@@src/shim.js@@</script>
 <script>@@src/data.js@@</script>
-<script>@@src/tdata.js@@</script>
-<script>@@src/teamdata.js@@</script>
+<script>@@src/regs.js@@
+@@src/stats/*@@</script>
 <script>@@src/sprites.js@@</script>
+<script>@@src/stats.js@@</script>
 <script>@@src/engine.js@@</script>
 <script>@@src/kochance.js@@</script>
 <script>@@src/i18n.it.js@@</script>
@@ -223,5 +241,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script>@@src/teamlogic.js@@</script>
 <script>@@src/teamui.js@@</script>
 <script>@@src/calcui.js@@</script>
+<script>@@src/statsui.js@@</script>
+<script>@@src/backup.js@@</script>
 </body>
 </html>

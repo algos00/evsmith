@@ -5,7 +5,7 @@
 (function(G){
 'use strict';
 function N_(s){return s;}
-var DEX=G.POKEDEX_CHAMPIONS,MV=G.MOVES_CHAMPIONS,LOCK=G.LOCK_ITEM_LOOKUP,LS=G.LEARNSETS,MN=G.MOVE_NAMES,TD=G.TDATA||{},TYPES=G.ENG.TYPES,te=G.ENG.te,ATE=G.ENG.ATE;
+var DEX=G.POKEDEX_CHAMPIONS,MV=G.MOVES_CHAMPIONS,LOCK=G.LOCK_ITEM_LOOKUP,LS=G.LEARNSETS,MN=G.MOVE_NAMES,TD={},TYPES=G.ENG.TYPES,te=G.ENG.te,ATE=G.ENG.ATE;
 var WEIGHTS={meta:.35,type:.30,roles:.15};
 var ROLES=[
  {id:'speed',w:1,mv:['Tailwind','Trick Room','Icy Wind','Electroweb','Thunder Wave'],why:N_('Adds speed control ({0}), which your team does not have')},
@@ -20,10 +20,11 @@ var ALLY={Earthquake:'Ground',Bulldoze:'Ground',Surf:'Water',Discharge:'Electric
 var IMMUNE={Levitate:'Ground','Earth Eater':'Ground','Flash Fire':'Fire','Well-Baked Body':'Fire','Water Absorb':'Water','Storm Drain':'Water','Dry Skin':'Water','Volt Absorb':'Electric','Lightning Rod':'Electric','Motor Drive':'Electric','Sap Sipper':'Grass'};
 var HALF={'Thick Fat':['Fire','Ice'],Heatproof:['Fire'],'Water Bubble':['Fire'],'Purifying Salt':['Ghost']};
 
-var META_BY={};(G.META||[]).forEach(function(m){META_BY[m.n]=m;});
-var DATA=null,IX={};
-function setData(d){DATA=d||null;IX={};if(DATA)DATA.mons.forEach(function(n,i){IX[n]=i;});}
-setData(G.TEAMDATA);
+var META_BY={},DATA=null,IX={},PROF={};
+function setData(d){DATA=d||null;IX={};PROF={};if(DATA)DATA.mons.forEach(function(n,i){IX[n]=i;});}
+/* the tournament tables change with the regulation and the events chosen */
+function reload(){TD=G.TDATA||{};META_BY={};(G.META||[]).forEach(function(m){META_BY[m.n]=m;});setData(G.TEAMDATA);}
+reload();
 
 /* own keys only: typed or stored text like "constructor" is not a Pokémon or a move */
 function has(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
@@ -40,7 +41,6 @@ function isDamage(m){return has(MV,m)&&MV[m].category!=='Status';}
 function canLearn(n,m){if(!has(LS,n))return false;var l=LS[n];for(var i=0;i<l.length;i++)if(MN[l[i]]===m)return true;return false;}
 
 /* ---------- what a candidate usually brings ---------- */
-var PROF={};
 function profile(n){var key=(DATA?'d':'m')+n;if(PROF[key]&&PROF[key].data===DATA)return PROF[key];
  var i=IX[n],p={mv:{},ab:{},src:'none',data:DATA};
  if(DATA&&i!==undefined&&DATA.sets[i]){p.mv=DATA.sets[i].mv;p.ab=DATA.sets[i].ab;p.src='teams';}
@@ -146,5 +146,5 @@ function problems(slots){var out=[],sp={},it={},megas=0;
  if(megas>2)out.push({k:N_('{0} Mega Pokémon: only one can Mega Evolve per battle.'),a:[megas]});
  return out;}
 
-G.TEAM={WEIGHTS:WEIGHTS,suggest:suggest,members:members,analyse:analyse,problems:problems,effName:effName,baseKey:baseKey,mult:mult,setData:setData,data:function(){return DATA},pool:pool};
+G.TEAM={WEIGHTS:WEIGHTS,suggest:suggest,members:members,analyse:analyse,problems:problems,effName:effName,baseKey:baseKey,mult:mult,setData:setData,reload:reload,data:function(){return DATA},pool:pool};
 })(typeof window!=='undefined'?window:globalThis);

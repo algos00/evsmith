@@ -294,7 +294,7 @@ async function collectOnline(reg, rows, regs, ctx) {
         x => ({ isOnline: x.isOnline, decklists: x.decklists, bannedCards: x.bannedCards, specialRules: x.specialRules }));
       const why = d.isOnline === false ? 'played in person' : d.decklists === false ? 'no team lists' : present(d.bannedCards) ? 'has banned Pokémon or items: ' + JSON.stringify(d.bannedCards).slice(0, 120) : present(d.specialRules) ? 'has special rules: ' + JSON.stringify(d.specialRules).slice(0, 120) : '';
       if (why) { out.excluded++; report.excluded.push(`${label}: ${why}`); continue; }
-      const lists = await get(`${API}/tournaments/${id}/standings`, `limitless_${id}.json`, keep, listsOfStandings);
+      const lists = await get(`${API}/tournaments/${id}/standings`, `limitless_${id}_lists.json`, keep, listsOfStandings);
       addEvent(out, judgeEvent(lists, R), day(t.date), label, report);
     } catch (e) { out.failed++; report.failed.push(`${label}: ${e.message}`); }
   }
@@ -329,7 +329,7 @@ async function collectOfficial(reg, events, regs, ctx) {
     out.found++;
     try {
       const keep = e.end < addDays(today, -7) ? Infinity : 3 * 3600e3;
-      const lists = await get(`${POKEDATA}/RosterData/${safe(e.id)}.json`, `pokedata_${safe(e.id)}.json`, keep, listsOfRoster);
+      const lists = await get(`${POKEDATA}/RosterData/${safe(e.id)}.json`, `pokedata_${safe(e.id)}_lists.json`, keep, listsOfRoster);
       const j = judgeEvent(lists, R);
       log(`${reg.id} official: ${label}: ${j.teams.length} teams`);
       addEvent(out, j, e.start, label, report);

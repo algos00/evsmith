@@ -1,14 +1,13 @@
 {
   "name": "evsmith",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "license": "MIT",
   "description": "EVSmith: Stat Point spread optimizer for Pokémon Champions (VGC). Ships as the single file dist/EVSmith.html.",
   "scripts": {
     "build": "node build.js",
     "test": "node build.js && npm --prefix tests test",
-    "update-meta": "node tools/update-meta.js",
-    "update-teams": "node tools/update-teams.js",
+    "update-stats": "node tools/update-stats.js",
     "update-sprites": "node tools/build-sprites.js",
     "test:full": "node build.js && npm --prefix tests run test:full"
   },

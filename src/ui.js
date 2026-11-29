@@ -371,8 +371,11 @@ function card(g,i){var T={surv:'🛡️ '+tr('Survive'),ko:'⚔️ '+tr('Get a K
  if(DEX[g.sp])h+='<button type="button" class="mini gc-calc" data-calc="'+i+'">'+tr('Open in the Calculator')+'</button>';
  return h+'</div>';}
 /* ---------- dati d'uso dei tornei (tutti i Pokémon; dove non so, vuoto) ---------- */
-var META_BY={};META.forEach(function(m){META_BY[m.n]=m;});
-var TOP=Object.keys(TDATA).filter(function(n){return DEX[n]}).map(function(n){return{n:n,u:TDATA[n].u,r:TDATA[n].r}}).sort(function(a,b){return a.r-b.r});
+var META_BY={},TOP=[];
+/* TDATA and META change with the regulation and the events chosen: read them again */
+function readStats(){META_BY={};META.forEach(function(m){META_BY[m.n]=m;});
+ TOP=Object.keys(TDATA).filter(function(n){return DEX[n]}).map(function(n){return{n:n,u:TDATA[n].u,r:TDATA[n].r}}).sort(function(a,b){return a.r-b.r});}
+readStats();
 function soleAb(sp){var d=DEX[sp];return d&&d.abs.length===1?d.abs[0]:'';}
 function metaSet(m){var d=DEX[m.n],ab=soleAb(m.n);for(var i=0;!ab&&i<m.ab.length;i++){if(d.abs.indexOf(m.ab[i])>=0)ab=m.ab[i];}return{ab:ab,it:itemLocked(m.n)?'':(m.it[0]||'')};}
 function dmgMoves(m,k){var out=[];m.mv.forEach(function(v){if(out.length<k&&MV[v]&&MV[v].category!=='Status'&&!MV[v].unsupported)out.push(v)});return out;}
@@ -584,7 +587,11 @@ function show(r,M,ms,quiet){var K=['hp','at','df','sa','sd','sp'],mineG=r.goals.
  h+=exportHtml(r,M);
  h+='<p class="mu">'+tr('Calculated in {0} s with the EVSmith damage engine.',[(ms/1000).toFixed(1)])+'</p>';
  $i('res').innerHTML=h;LASTSHOW={r:r,M:M,ms:ms};if(!quiet&&$i('res').scrollIntoView)$i('res').scrollIntoView({behavior:'smooth'});}
-function metaInfo(){if(typeof TMETA==='undefined')return;$i('metaTxt').textContent=tr('{0}, {1}, tournaments with {2}+ players over the last {3} days ({4} teams). Collected on {5} and not updated automatically; where no reliable data exists, the field is left empty.',[TMETA.source,TMETA.format,TMETA.minPlayers,TMETA.days,TMETA.teams.toLocaleString(LANG==='it'?'it-IT':'en-US'),TMETA.date]);}
+function metaDate(d){var t=new Date(d+'T00:00:00');return isNaN(t)?d:t.toLocaleDateString(LANG==='it'?'it-IT':'en-GB',{day:'numeric',month:'long',year:'numeric'});}
+/* the footer says where the numbers on screen come from */
+function metaInfo(){var m=window.TMETA,el=$i('metaTxt');if(!m){el.textContent=tr('No tournament data yet: where there is no reliable data, the field is left empty.');return;}
+ var num=function(x){return x.toLocaleString(LANG==='it'?'it-IT':'en-US')},args=['Reg '+m.reg,num(m.teams),num(m.events),metaDate(m.from),metaDate(m.to),metaDate(m.date),m.minPlayers];
+ el.textContent=(m.src==='official'?tr('{0}, official events (team lists published by Pokedata): {1} teams from {2} events played from {3} to {4}, collected on {5}.',args):tr('{0}, online tournaments (Limitless TCG, {6}+ players): {1} teams from {2} events played from {3} to {4}, collected on {5}.',args))+' '+tr('Only counts are stored; where there is no reliable data, the field is left empty.');}
 metaInfo();
 $i('mSp').value='Incineroar';$i('mSp').onchange();$i('mAb').onchange=function(){mySit.on=false;drawMySit();};$i('mSit').addEventListener('change',function(e){if(e.target.id==='mAbOn')mySit.on=e.target.checked;if(e.target.id==='mFaint')mySit.fa=+e.target.value;});drawMySit();draw();
 function drawHpOpt(){var on=hpOptSel();$i('hpOptList').innerHTML=HPOPT.map(function(r){return '<label class="ck"><input type="checkbox" data-hpopt="'+r[0]+'"'+(on.indexOf(r[0])>=0?' checked':'')+'> '+tr(r[1])+' <span class="mu fm">'+tr(r[2])+'</span></label>'}).join('');}
@@ -647,7 +654,7 @@ window.addEventListener('popstate',function(e){setView(e.state&&e.state.view);})
 /* after a reload the page is on the home screen again: the current history entry must say so too */
 try{window.history.replaceState(null,'');}catch(err){}
 /* what the Teambuilding script uses */
-var EVUI=window.EVUI={items:ITL.concat(STONES),itemList:ITL,STA:STA,BO:BO,abOpts:abOpts,sitBlock:sitBlock,metaFor:function(n){return META_BY[n];},metaSet:metaSet,go:go,onView:[],tr:tr,esc:esc,spriteImg:spriteImg,typeChips:typeChips,TYC:TYC,tyInk:tyInk,natLab:natLab,showdownSet:showdownSet,parseShowdownSet:parseShowdownSet,copy:copyText,notify:say2,onLang:[]};
+var EVUI=window.EVUI={items:ITL.concat(STONES),itemList:ITL,STA:STA,BO:BO,abOpts:abOpts,sitBlock:sitBlock,metaFor:function(n){return META_BY[n];},metaSet:metaSet,go:go,onView:[],onStats:[],backup:[],tr:tr,esc:esc,spriteImg:spriteImg,typeChips:typeChips,TYC:TYC,tyInk:tyInk,natLab:natLab,showdownSet:showdownSet,parseShowdownSet:parseShowdownSet,copy:copyText,notify:say2,onLang:[]};
 /* ---------- links with the Calculator and Teambuilding ---------- */
 var STATK=['hp','at','df','sa','sd','sp'],BRIDGE=null;
 /* your Pokémon as section 1 shows it; points left empty come from the result on screen, if it is for this Pokémon */
@@ -691,6 +698,17 @@ EVUI.ev={
  /* a Calculator result becomes a Survive or KO goal */
  goal:function(kind,set,props,notes){if(!takeSet(set))return false;var g=cleanGoal(Object.assign(newGoal(kind),props));if(!g)return false;goals.push(g);draw();queueSave();
   arrive(N_('Goal added from the Calculator for {0}: it is the last one in your list.'),set,notes);return true;}};
+/* ---------- another regulation or kind of event was chosen: everything that shows tournament data is redrawn ---------- */
+EVUI.onStats.push(function(){var meta=['tmOn','tmSpd','tmKo'].some(function(id){return $i(id).checked});readStats();metaInfo();
+ /* a result that used the tournament meta no longer matches the data on screen */
+ if(meta&&!$i('res').hidden){$i('res').hidden=true;LASTSHOW=null;say2(tr('Tournament data changed: find the spread again.'));}
+ draw();drawShowcase();renderHero();if($i('allMon').open)amRender();});
+/* this tool's part of the backup of all data */
+EVUI.backup.push({id:'ev',
+ get:function(){return JSON.parse(JSON.stringify(readState()));},
+ clean:cleanState,
+ describe:function(x){return tr('EV Builder: {0}, goals: {1}',[x.m.sp,x.g.length]);},
+ set:function(x){applyState(x);$i('res').hidden=true;LASTSHOW=null;BRIDGE=null;drawBridge();saveLocal();}});
 /* ---------- interface language ---------- */
 var LANG_KEY='evsmith.lang';
 /* static texts of the page: the English HTML is the key (kept on the element the first time) */
@@ -705,6 +723,11 @@ function setLang(l){LANG=l==='it'?'it':'en';applyStatic();fillSelects();acBox.se
  EVUI.onLang.forEach(function(f){f();});}
 document.querySelectorAll('.lang-btn').forEach(function(b){b.onclick=function(){setLang(LANG==='it'?'en':'it');try{window.localStorage.setItem(LANG_KEY,LANG);}catch(e){}};});
 (function(){var l=null;try{l=window.localStorage.getItem(LANG_KEY);}catch(e){}if(l!=='it')l='en';setLang(l);})();
+EVUI.backup.push({id:'lang',
+ get:function(){return LANG;},
+ clean:function(x){return x==='it'||x==='en'?x:null;},
+ describe:function(x){return tr('Language: {0}',[x==='it'?'Italiano':'English']);},
+ set:function(x){setLang(x);try{window.localStorage.setItem(LANG_KEY,LANG);}catch(e){}}});
 /* installable app + offline cache, only when served over http(s) (not when the file is opened directly) */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',function(){var l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);navigator.serviceWorker.register('sw.js').catch(function(){});});
 (function(){var st=null;try{if(/^#s=/.test(location.hash))st=decodeShare(location.hash.slice(3));else{var raw=window.localStorage.getItem(LS_KEY);if(raw)st=cleanState(JSON.parse(raw));}}catch(e){st=null;}
