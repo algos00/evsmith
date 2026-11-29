@@ -2,6 +2,12 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## 1.8.1
+
+- Reg M-C statistics: added the tournaments of its first two weeks that Limitless TCG marks as custom, and left out 21 tournaments played with rules of their own (off meta, one type, themed cups).
+- The Las Vegas Regional (5–6 December), still played with Reg M-C, will count for it.
+- For maintainers: `tools/build-data.js` rebuilds the game data from Pokémon Showdown, ready for the Pokémon of Reg M-D.
+
 ## 1.8.0
 
 - Tournament data is now kept **per regulation**, with **online events** (Limitless TCG) and **official events** (Pokedata) counted separately. Choose them at the top of the page; the newest regulation is the default every time the app opens.
