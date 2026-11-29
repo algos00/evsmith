@@ -1,0 +1,6 @@
+{
+  "comment": "Manual corrections for official events (Pokedata). Events are read from pokedata.ovh/standings2/ and get their regulation from their start date. add: events the page does not list ({\"id\",\"name\",\"start\",\"end\"}). skip: {\"id\": \"reason\"}. reg: {\"id\": \"M-C\"} when the date gives the wrong regulation.",
+  "add": [],
+  "skip": {},
+  "reg": {}
+}

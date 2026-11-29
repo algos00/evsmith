@@ -1,15 +1,80 @@
-name: Update tournament meta
+name: Update tournament statistics
+
+# Every Monday (and on demand from the Actions tab): refreshes the statistics of the regulation being played (src/stats/<reg>.js)
+# from Limitless TCG (online) and Pokedata (official events). On the main branch the change is proposed as a pull request;
+# started on another branch, it is committed to that branch. Nothing is merged or released automatically.
+# Needs, for the pull request: Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests".
 on:
+  schedule:
+    - cron: '17 5 * * 1'
   workflow_dispatch:
+    inputs:
+      reg:
+        description: 'Only this regulation, e.g. M-C (empty: every one still open)'
+        default: ''
+
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-stats
+  cancel-in-progress: false
+
 jobs:
-  probe:
+  update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # the first run of a regulation reads every tournament at the pace Limitless allows; later runs only read the new ones
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/probe.js
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      # team lists already read (without player names)
+      - uses: actions/cache/restore@v4
+        with:
+          path: tools/.cache
+          key: stats-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: stats-
+      - run: node tools/update-stats.js ${REG:+--reg "$REG"}
+        env:
+          REG: ${{ inputs.reg }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: tools/.cache
+          key: stats-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Stop if nothing changed
+        id: diff
+        run: |
+          if [ -z "$(git status --porcelain -- src/stats)" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "No change in the statistics."; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Commit to the branch the run was started on
+        if: steps.diff.outputs.changed == 'true' && github.ref_name != 'main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/stats
+          git commit -m "Update tournament statistics ($(date -u +%Y-%m-%d))"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+      - if: steps.diff.outputs.changed == 'true'
+        run: npm ci --prefix tests && npm test
+      - name: Open a pull request
+        if: steps.diff.outputs.changed == 'true' && github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="stats/$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add src/stats
+          git commit -m "Update tournament statistics ($(date -u +%Y-%m-%d))"
+          git push --force origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Update tournament statistics ($(date -u +%Y-%m-%d))" \
+            --body "Automatic refresh of \`src/stats/\` (Limitless TCG online tournaments, Pokedata official events). Check the step log: it lists the events left out or flagged and any part that could not be read. The quick tests passed on this data. Check the diff, merge, then tag a release to publish it. Note: pull requests opened by this workflow do not start the *Test* workflow by themselves; push an empty commit or re-run it if you want the full checks." \
+            || echo "A pull request for $branch already exists."
