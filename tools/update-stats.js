@@ -120,7 +120,9 @@ function readTeam(list, R, unknown) {
     if (!n) { if (unknown) { unknown.missed++; bump(unknown.species, String(raw.name || raw.id || '?').slice(0, 40)); } continue; }
     if (seen.has(n)) continue; seen.add(n);
     const mv = [...new Set((Array.isArray(raw.attacks) ? raw.attacks : []).map(R.move).filter(Boolean))].slice(0, 4);
-    team.push({ n, ab: R.ability(raw.ability), it: item, mv, na: R.nature(raw.nature) });
+    /* team lists give a Mega Pokémon the ability it has before Mega Evolution: it is counted with its own, the only one */
+    const mega = /^Mega /.test(n) && R.DEX[n].abs.length === 1;
+    team.push({ n, ab: mega ? R.DEX[n].abs[0] : R.ability(raw.ability), it: item, mv, na: R.nature(raw.nature) });
   }
   return team.length >= 4 ? team : null;
 }
@@ -384,6 +386,9 @@ async function collectLadder(reg, ctx) {
       const found = addMonth({ mons: new Map(), sets: new Map(), pairs: new Map(), teams: 0, battles: 0 }, data, R);
       if (found.share > MAX_UNKNOWN) { out.failed++; report.failed.push(`ladder ${month}: ${(found.share * 100).toFixed(1)}% of the Pokémon are not in the game data`); continue; }
       addMonth(total, data, R);
+      /* a few published numbers, to be compared with Smogon's own tables */
+      const first = data.species.slice().sort((a, b) => b.usage - a.usage).slice(0, 6), share = x => (x * 100).toFixed(1) + '%';
+      log(`${reg.id} ladder ${month}: most used ${first.map(x => { const best = Object.entries(x.with).sort((a, b) => b[1] - a[1])[0]; return `${x.name} ${share(x.usage)}${best ? ` (with ${best[0]} ${share(best[1] / x.weight)})` : ''}`; }).join(', ')}`);
       found.unknown.forEach((v, k) => bump(report.species, k, v));
       out.months.push(month);
       log(`${reg.id} ladder ${month}: ${format}, ${data.battles} battles`);

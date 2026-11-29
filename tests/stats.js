@@ -32,6 +32,8 @@ const sixList = () => SIX.map(x => mon(x));
 ok('team lists: unknown names, natures and short teams', () => {
   const team = U.readTeam(sixList().slice(0, 5).concat([{ id: 'zzz', name: 'Zzz' }]), R);
   assert.strictEqual(team.length, 5); assert.deepStrictEqual([...team[0].mv], ['Protect']); assert.strictEqual(team[0].na, 'Naive');
+  const mega = U.readTeam([mon('Charizard', { item: 'Charizardite Y', ability: 'Blaze' })].concat(sixList().slice(0, 3)), R);
+  assert.deepStrictEqual([mega[0].n, mega[0].ab, mega[1].ab], ['Mega Charizard Y', 'Drought', 'Intimidate'], 'a Mega has its own ability');
   assert.strictEqual(U.readTeam(sixList().slice(0, 3), R), null); assert.strictEqual(U.readTeam(null, R), null); assert.strictEqual(U.readTeam('oops', R), null);
 });
 
