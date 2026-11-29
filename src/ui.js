@@ -708,7 +708,9 @@ EVUI.backup.push({id:'ev',
  get:function(){return JSON.parse(JSON.stringify(readState()));},
  clean:cleanState,
  describe:function(x){return tr('EV Builder: {0}, goals: {1}',[x.m.sp,x.g.length]);},
- set:function(x){applyState(x);$i('res').hidden=true;LASTSHOW=null;BRIDGE=null;drawBridge();saveLocal();}});
+ set:function(x){applyState(x);$i('res').hidden=true;LASTSHOW=null;BRIDGE=null;drawBridge();saveLocal();
+  /* a shared setup left in the address would replace the restored one at the next reload */
+  if(/^#s=/.test(location.hash))history.replaceState(window.history.state,'',location.href.split('#')[0]);}});
 /* ---------- interface language ---------- */
 var LANG_KEY='evsmith.lang';
 /* static texts of the page: the English HTML is the key (kept on the element the first time) */
