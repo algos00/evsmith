@@ -1,5 +1,5 @@
 'use strict';
-/* Teambuilding: the partner suggestions (src/teamlogic.js). The team lists used here are made up. */
+/* Teambuilding: the partner suggestions and the resistance finder (src/teamlogic.js). The team lists used here are made up. */
 const assert = require('assert'), fs = require('fs'), vm = require('vm'), path = require('path');
 const U = require('../tools/update-stats.js');
 const htmlPath = process.env.EVSMITH_HTML || path.join(__dirname, '..', 'dist', 'EVSmith.html');
@@ -84,6 +84,88 @@ ok('Mega forms and rule checks', () => {
   assert.deepStrictEqual(plain(T.problems([mon('Incineroar', { mv: ['Fake Out', 'Flare Blitz', '', ''] }), mon('')])), []);
   const two = team([mon('Mega Floette'), mon('Mega Camerupt')]);
   assert(T.suggest(two, 400).find(x => x.name === 'Mega Staraptor').reasons.some(r => r.warn && /Mega/.test(r.k)));
+});
+
+const atk = (sp, mv, ab) => ({ sp, ab: ab || '', mv });
+const find = (list, o) => T.resist(list, o);
+const row = (r, name) => r.results.find(x => x.name === name);
+const PAIR = [atk('Staraptor', ['Brave Bird', 'Close Combat', 'Protect']), atk('Raichu', ['Thunderbolt', 'Grass Knot'])];
+
+ok('resistance finder: counted attacks and STAB', () => {
+  const r = find(PAIR, { all: true });
+  assert.deepStrictEqual(plain(r.attacks.map(a => [a.mv, a.type, a.stab])), [['Brave Bird', 'Flying', true], ['Close Combat', 'Fighting', false], ['Thunderbolt', 'Electric', true], ['Grass Knot', 'Grass', false]]);
+  assert.deepStrictEqual(plain(r.skipped), ['Protect']);
+  assert.strictEqual(r.results.length, Object.keys(ctx.POKEDEX_CHAMPIONS).length);
+  const g = row(r, 'Gengar');
+  assert.deepStrictEqual(plain(g.n), { imm: 1, immStab: 0, res: 1, resStab: 0, weak: 0, weakStab: 0 });
+  const used = find(PAIR);
+  assert(used.results.length === T.pool().length && used.results.length > 20);
+});
+
+ok('resistance finder: ranking order and the count chosen first', () => {
+  const keys = ['imm', 'immStab', 'res', 'resStab', 'weak', 'weakStab'];
+  ['imm', 'immStab', 'res', 'resStab', 'weak'].forEach(first => {
+    const order = [first].concat(keys.filter(k => k !== first)), list = find(PAIR, { sort: first, all: true }).results;
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1].n, b = list[i].n, k = order.find(x => a[x] !== b[x]);
+      if (k) assert(/^weak/.test(k) ? a[k] < b[k] : a[k] > b[k], `${first}: ${list[i - 1].name} before ${list[i].name} on ${k}`);
+    }
+  });
+});
+
+ok('resistance finder: the ability that does best is counted, and named when it matters', () => {
+  const r = find([atk('Raichu', ['Thunderbolt'])], { all: true }), rai = row(r, 'Raichu'), pel = row(r, 'Pelipper'), gar = row(r, 'Garchomp');
+  assert.strictEqual(rai.ab, 'Lightning Rod'); assert.strictEqual(rai.n.imm, 1); assert(rai.needsAb);
+  assert.strictEqual(pel.n.weak, 1); assert(!pel.needsAb);
+  assert.strictEqual(gar.n.immStab, 1); assert(!gar.needsAb);
+  assert.strictEqual(row(find([atk('Garchomp', ['Earthquake'])], { all: true }), 'Mega Eelektross').n.imm, 1);
+  assert.strictEqual(T.mult('Ground', ['Electric'], 'Eelevate'), 0);
+});
+
+ok('resistance finder: moves and abilities that change type or effectiveness', () => {
+  const a = (sp, mv, ab, extra) => T.attacks([atk(sp, [mv], ab), ...(extra || [])]).list[0];
+  assert.deepStrictEqual([a('Sylveon', 'Hyper Voice', 'Pixilate').type, a('Sylveon', 'Hyper Voice', 'Pixilate').stab], ['Fairy', true]);
+  assert.strictEqual(a('Pelipper', 'Weather Ball', 'Drizzle').type, 'Water');
+  assert.strictEqual(a('Raichu', 'Weather Ball', '', [atk('Pelipper', [], 'Drizzle')]).type, 'Water');
+  assert.strictEqual(a('Raichu', 'Weather Ball').type, 'Normal');
+  const x = (att, ty, ab) => T.against(att, ty, ab || '');
+  assert.strictEqual(x(a('Raichu', 'Thunderbolt'), ['Water', 'Flying']), 4);
+  assert.strictEqual(x(a('Pelipper', 'Surf'), ['Water', 'Dragon']), .25);
+  assert.strictEqual(x(a('Charizard', 'Flamethrower'), ['Normal'], 'Thick Fat'), .5);
+  assert.strictEqual(x(a('Charizard', 'Flamethrower'), ['Normal'], 'Fluffy'), 2);
+  assert.strictEqual(x(a('Charizard', 'Flare Blitz'), ['Normal'], 'Fluffy'), 1);
+  assert.strictEqual(x(a('Raichu', 'Seismic Toss'), ['Steel']), 1);
+  assert.strictEqual(x(a('Raichu', 'Seismic Toss'), ['Ghost']), 0);
+  assert.strictEqual(x(a('Raichu', 'Fake Out'), ['Normal'], 'Armor Tail'), 0);
+  assert.strictEqual(x(a('Garchomp', 'Earthquake', 'Mold Breaker'), ['Fire'], 'Levitate'), 2);
+});
+
+ok('resistance finder agrees with the damage engine on every immunity', () => {
+  const D = ctx.POKEDEX_CHAMPIONS, MV = ctx.MOVES_CHAMPIONS, A = ctx.ENG;
+  const defs = {}; Object.keys(D).forEach(n => D[n].abs.forEach(ab => { const k = [D[n].t1, D[n].t2, ab].join(); if (!defs[k]) defs[k] = [n, ab]; }));
+  /* moves that can only differ by name are checked once for each type and set of flags */
+  const kinds = {}; Object.keys(MV).filter(m => MV[m].category !== 'Status' && !MV[m].unsupported).forEach(m => {
+    const v = MV[m], special = /^(Self-Destruct|Explosion|Mind Blown|Misty Explosion|Freeze-Dry|Flying Press|Future Sight|Seismic Toss|Night Shade|Super Fang)$/.test(m);
+    kinds[special ? m : [v.type, v.isSound, v.isBullet, v.isPriority].join()] = m;
+  });
+  const moves = Object.values(kinds);
+  let cases = 0;
+  ['', 'Scrappy', 'Mold Breaker', 'Pixilate', 'Liquid Voice'].forEach(aab => moves.forEach(m => {
+    const att = T.attacks([atk('Incineroar', [m], aab || 'None')]).list[0];
+    Object.values(defs).forEach(([n, ab]) => {
+      A.mkField({ weather: '', terrain: '' });
+      const mk = (name, a, mv) => A.mkPoke({ name, ability: a, nature: 'Hardy', sp: {}, moves: mv });
+      const out = A.calc(mk('Incineroar', aab || 'None', [m]), mk(n, ab, []), true).mine[0];
+      assert.strictEqual(T.against(att, [D[n].t1, D[n].t2].filter(Boolean), ab) === 0, out.why === 'immune', `${aab} ${m} vs ${n} (${ab})`); cases++;
+    });
+  }));
+  assert(cases > 20000, 'cases ' + cases);
+});
+
+ok('resistance finder: odd input', () => {
+  const r = find([atk('constructor', ['Surf']), atk('Raichu', ['constructor', '', 'toString']), null], { sort: '__proto__' });
+  assert.strictEqual(r.attacks.length, 0); assert.strictEqual(r.results.length, 0);
+  assert.strictEqual(find([]).results.length, 0);
 });
 
 ok('odd input', () => {

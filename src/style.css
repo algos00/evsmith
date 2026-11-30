@@ -268,6 +268,17 @@ html:not([data-view="home"]) .nav{display:flex}
 .reasons{margin:6px 0;font-size:13px;line-height:1.4}.reasons li{margin-bottom:3px;padding-left:12px;position:relative}
 .reasons li::before{content:"•";position:absolute;left:0;color:var(--ac)}
 .reasons li.warn{padding-left:0;color:var(--mu)}.reasons li.warn::before{content:none}
+/* Teambuilding: the two parts and the resistance finder */
+.subnav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.subnav .mini{border-radius:99px}.subnav .mini[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:700}
+.atk-mon{display:flex;gap:12px;align-items:center}.atk-mon .set-id,.atk-mon .sug-in{flex:1;min-width:0}.atk-mon .set-id .tys{justify-content:flex-start}
+.atk-moves{display:grid;gap:0 8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.sug.match{display:block}
+.finder-opts{display:grid;gap:0 10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.cnts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cnt{border:1px solid var(--bd);border-radius:8px;padding:3px 8px;font-size:12px}.cnt b{font:700 15px "Chakra Petch",system-ui,sans-serif}.cnt small{color:var(--mu)}
+.atk-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-size:13px}.atk-line>.mu{min-width:72px}
+.atk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--bd);border-radius:99px;padding:1px 8px}.atk i{width:9px;height:9px;border-radius:50%;background:var(--c)}.atk b{font-size:10px;color:var(--mu)}
+.atk-ab{margin:5px 0 0;font-size:13px}
 .team-tools{margin-top:10px}
 #teamName+.tools{margin-top:8px}
 /* saved teams: name and small pixel pictures of the Pokémon */

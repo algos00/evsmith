@@ -1,11 +1,11 @@
-/* ---------- Teambuilding: partner suggestions (no DOM access) ---------- */
+/* ---------- Teambuilding: partner suggestions and resistance finder (no DOM access) ---------- */
 /* A team is {slots:[{sp,it,ab,na,mv:[4],pts:{hp..}}]}. Every candidate gets three sub-scores from 0 to 1:
    meta (how often it is on the same teams), type (shared weaknesses it covers, types its own-type attacks add)
    and roles (useful moves the team does not have yet). */
 (function(G){
 'use strict';
 function N_(s){return s;}
-var DEX=G.POKEDEX_CHAMPIONS,MV=G.MOVES_CHAMPIONS,LOCK=G.LOCK_ITEM_LOOKUP,LS=G.LEARNSETS,MN=G.MOVE_NAMES,TD={},TYPES=G.ENG.TYPES,te=G.ENG.te,ATE=G.ENG.ATE;
+var DEX=G.POKEDEX_CHAMPIONS,MV=G.MOVES_CHAMPIONS,LOCK=G.LOCK_ITEM_LOOKUP,LS=G.LEARNSETS,MN=G.MOVE_NAMES,TD={},TYPES=G.ENG.TYPES,te=G.ENG.te,ATE=G.ENG.ATE,IGN=G.ENG.IGN;
 var WEIGHTS={meta:.35,type:.30,roles:.15};
 var ROLES=[
  {id:'speed',w:1,mv:['Tailwind','Trick Room','Icy Wind','Electroweb','Thunder Wave'],why:N_('Adds speed control ({0}), which your team does not have')},
@@ -17,7 +17,7 @@ var ROLES=[
 var SETUP=['Swords Dance','Nasty Plot','Dragon Dance','Calm Mind','Quiver Dance','Bulk Up','Shell Smash','Trick Room'];
 /* moves that also hit the partner next to the user */
 var ALLY={Earthquake:'Ground',Bulldoze:'Ground',Surf:'Water',Discharge:'Electric','Lava Plume':'Fire','Sludge Wave':'Poison'};
-var IMMUNE={Levitate:'Ground','Earth Eater':'Ground','Flash Fire':'Fire','Well-Baked Body':'Fire','Water Absorb':'Water','Storm Drain':'Water','Dry Skin':'Water','Volt Absorb':'Electric','Lightning Rod':'Electric','Motor Drive':'Electric','Sap Sipper':'Grass'};
+var IMMUNE={Levitate:'Ground',Eelevate:'Ground','Earth Eater':'Ground','Flash Fire':'Fire','Well-Baked Body':'Fire','Water Absorb':'Water','Storm Drain':'Water','Dry Skin':'Water','Volt Absorb':'Electric','Lightning Rod':'Electric','Motor Drive':'Electric','Sap Sipper':'Grass'};
 var HALF={'Thick Fat':['Fire','Ice'],Heatproof:['Fire'],'Water Bubble':['Fire'],'Purifying Salt':['Ghost']};
 
 var META_BY={},DATA=null,IX={},PROF={};
@@ -136,6 +136,69 @@ function suggest(team,limit){var ms=members(team.slots),T=analyse(ms),taken={};
  var out=[],seen={};for(var i=0;i<all.length&&out.length<(limit||8);i++){var k=baseKey(all[i].name);if(!seen[k]){seen[k]=1;out.push(all[i]);}}
  return out;}
 
+/* ---------- resistance finder: which Pokémon take a list of attacks best ---------- */
+/* Attackers are [{sp,ab,mv:[names]}]. Only what changes the damage by type is counted: the type chart, immunities
+   from abilities, and abilities that raise or lower the damage of a type. Items, weather and terrain do not change
+   the damage here; weather and terrain only set the type of Weather Ball and Terrain Pulse. */
+var WEATHER={Drought:'Fire',Drizzle:'Water','Sand Stream':'Rock','Snow Warning':'Ice'},TERRAIN={'Electric Surge':'Electric','Grassy Surge':'Grass','Psychic Surge':'Psychic'};
+/* moves that Damp stops */
+var BOOM=/^(Self-Destruct|Explosion|Mind Blown|Misty Explosion)$/;
+/* abilities that stop priority moves */
+var NOPRIO={'Armor Tail':1,'Queenly Majesty':1,Dazzling:1};
+/* the amount of damage of these moves ignores the type: only an immunity counts against them */
+var FLAT=['Seismic Toss','Night Shade','Super Fang',"Nature's Madness",'Ruination','Counter','Mirror Coat','Metal Burst','Comeuppance','Endeavor','Final Gambit','Fissure','Sheer Cold','Horn Drill','Guillotine'];
+var NOATE=/^(Judgment|Multi-Attack|Natural Gift|Revelation Dance|Techno Blast|Terrain Pulse|Weather Ball)$/;
+/* the best result first: each count in turn, more immunities and resistances, fewer weaknesses */
+var ORDER=['imm','immStab','res','resStab','weak','weakStab'];
+
+/* the weather or terrain the listed attackers bring, when they agree on one */
+function shared(list,table){var o={};list.forEach(function(m){if(has(table,m.ab))o[table[m.ab]]=1;});var k=Object.keys(o);return k.length===1?k[0]:'';}
+function attackType(name,m,wx,tr){var own=types(m.sp);
+ if(name==='Weather Ball')return m.ab==='Mega Sol'?'Fire':(has(WEATHER,m.ab)?WEATHER[m.ab]:wx)||'Normal';
+ if(name==='Terrain Pulse'){var t=has(TERRAIN,m.ab)?TERRAIN[m.ab]:tr;return t&&own.indexOf('Flying')<0&&m.ab!=='Levitate'&&m.ab!=='Eelevate'?t:'Normal';}
+ if(name==='Raging Bull'&&/^Tauros-Paldea/.test(m.sp))return /Aqua/.test(m.sp)?'Water':/Blaze/.test(m.sp)?'Fire':'Fighting';
+ if(name==='Aura Wheel'&&/^Morpeko/.test(m.sp))return /Hangry/.test(m.sp)?'Dark':'Electric';
+ if(name==='Revelation Dance'&&/^Oricorio/.test(m.sp))return own[0];
+ return NOATE.test(name)?MV[name].type:moveType(name,m.ab);}
+/* every attack of the list; status moves (and Struggle, which has no type) are left out */
+function attacks(list){var ms=(list||[]).filter(function(m){return m&&has(DEX,m.sp)}).map(function(m){var d=DEX[m.sp];return{sp:m.sp,ab:isMega(m.sp)||d.abs.length===1?d.ab:m.ab||'',mv:m.mv||[]};}),
+  wx=shared(ms,WEATHER),tr=shared(ms,TERRAIN),out={list:[],skipped:[]};
+ ms.forEach(function(m,i){m.mv.forEach(function(name){if(!has(MV,name))return;if(!isDamage(name)||name==='Struggle'){out.skipped.push(name);return;}
+   var type=attackType(name,m,wx,tr);
+   out.list.push({mv:name,by:m.sp,i:i,type:type,stab:m.ab==='Protean'||m.ab==='Libero'||types(m.sp).indexOf(type)>=0,flat:FLAT.indexOf(name)>=0,scrappy:m.ab==='Scrappy',mold:m.ab==='Mold Breaker'});});});
+ return out;}
+/* the damage multiplier of one attack on a Pokémon with these types and this ability: 0 is an immunity */
+function against(a,ty,ab){var v=MV[a.mv];if(a.mold&&has(IGN,ab))ab='';
+ if((has(IMMUNE,ab)&&IMMUNE[ab]===a.type)||(ab==='Soundproof'&&v.isSound)||(ab==='Bulletproof'&&v.isBullet)||(v.isPriority&&has(NOPRIO,ab))||(ab==='Damp'&&BOOM.test(a.mv)))return 0;
+ var x=ty.reduce(function(x,t){var y=a.mv==='Freeze-Dry'&&t==='Water'?2:te(a.type,t);
+  if(!y&&(a.mv==='Future Sight'||a.mv==='Doom Desire'||(a.scrappy&&t==='Ghost'&&(a.type==='Normal'||a.type==='Fighting'))))y=1;
+  return x*y*(a.mv==='Flying Press'?te('Flying',t):1);},1);
+ if(!x||a.flat)return x?1:0;
+ if(has(HALF,ab)&&HALF[ab].indexOf(a.type)>=0)x*=.5;
+ if(a.type==='Fire'){if(ab==='Dry Skin')x*=1.25;
+  /* Fluffy doubles Fire damage and halves contact damage: a Fire contact move stays as it was */
+  if(ab==='Fluffy'&&!v.makesContact)x*=2;}
+ return x;}
+function tally(atks,ty,ab){var n={imm:0,immStab:0,res:0,resStab:0,weak:0,weakStab:0},mults=atks.map(function(a){var x=against(a,ty,ab),k=x===0?'imm':x<1?'res':x>1?'weak':'';
+  if(k){n[k]++;if(a.stab)n[k+'Stab']++;}return x;});return{ab:ab,n:n,mult:mults};}
+function order(first){return ORDER.indexOf(first)>0?[first].concat(ORDER.filter(function(k){return k!==first})):ORDER;}
+function compare(a,b,keys){for(var i=0;i<keys.length;i++){var k=keys[i],d=k.indexOf('weak')===0?a.n[k]-b.n[k]:b.n[k]-a.n[k];if(d)return d;}return 0;}
+function same(a,b){return !compare(a,b,ORDER);}
+/* a candidate is shown with whichever of its abilities does best here; on a tie, with the one it usually has */
+function defender(c,atks,keys){var p=profile(c),d=DEX[c],abs=isMega(c)||d.abs.length===1?[d.ab]:d.abs.slice();
+ abs.sort(function(a,b){return (b===p.main)-(a===p.main)||(p.ab[b]||0)-(p.ab[a]||0)});
+ var all=abs.map(function(a){return tally(atks,types(c),a)}),best=all.reduce(function(x,y){return compare(y,x,keys)<0?y:x});
+ /* the ability is worth naming when the counts depend on it */
+ var usual=all.filter(function(x){return x.ab===p.main})[0];
+ best.name=c;best.needsAb=!same(best,tally(atks,types(c),''))||!!(usual&&!same(best,usual));
+ best.abShare=abs.length>1&&p.src!=='none'?p.ab[best.ab]||0:null;
+ return best;}
+/* options: sort (the count to look at first), all (every Pokémon of the game, not only the ones in use) */
+function resist(list,options){var o=options||{},found=attacks(list),keys=order(o.sort),names=o.all?[]:pool();if(!names.length)names=Object.keys(DEX);
+ var results=found.list.length?names.map(function(c){return defender(c,found.list,keys)}):[];
+ results.sort(function(a,b){return compare(a,b,keys)||usage(b.name)-usage(a.name)||a.name.localeCompare(b.name)});
+ return{attacks:found.list,skipped:found.skipped,results:results};}
+
 /* rule problems of the team the user typed */
 function problems(slots){var out=[],sp={},it={},megas=0;
  (slots||[]).forEach(function(s,i){if(!s||!s.sp)return;if(!has(DEX,s.sp)){out.push({k:N_('Slot {0}: pick a Pokémon from the list.'),a:[i+1]});return;}
@@ -146,5 +209,5 @@ function problems(slots){var out=[],sp={},it={},megas=0;
  if(megas>2)out.push({k:N_('{0} Mega Pokémon: only one can Mega Evolve per battle.'),a:[megas]});
  return out;}
 
-G.TEAM={WEIGHTS:WEIGHTS,suggest:suggest,members:members,analyse:analyse,problems:problems,effName:effName,baseKey:baseKey,mult:mult,setData:setData,reload:reload,data:function(){return DATA},pool:pool};
+G.TEAM={WEIGHTS:WEIGHTS,suggest:suggest,members:members,analyse:analyse,problems:problems,effName:effName,baseKey:baseKey,mult:mult,resist:resist,attacks:attacks,against:against,setData:setData,reload:reload,data:function(){return DATA},pool:pool};
 })(typeof window!=='undefined'?window:globalThis);

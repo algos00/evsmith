@@ -6,7 +6,7 @@
 var U=window.EVUI,tr=U.tr;
 function $i(id){return document.getElementById(id);}
 function has(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
-var MAXLEN=5e6,ORDER=['team','ev','calc','stats','lang'],undo=null;
+var MAXLEN=5e6,ORDER=['team','finder','ev','calc','stats','lang'],undo=null;
 function parts(){return U.backup.slice().sort(function(a,b){return ORDER.indexOf(a.id)-ORDER.indexOf(b.id)});}
 function make(){var data={};parts().forEach(function(p){data[p.id]=p.get();});return{app:'EVSmith',kind:'backup',v:1,saved:new Date().toISOString(),data:data};}
 /* a pasted or chosen text: {list:[{part,data}], unread, saved} or {error} */

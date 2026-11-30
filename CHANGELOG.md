@@ -2,6 +2,11 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## Unreleased
+
+- Teambuilding: new **resistance finder**. Enter Pokémon and their moves, or copy your team, and get the Pokémon ranked by immunities, immunities to STAB moves, resistances and resistances to STAB moves; it is saved in the browser and included in the backup.
+- Fix: partner suggestions and weaknesses now count the Ground immunity of the Eelevate ability.
+
 ## 1.8.1
 
 - **New data sources.** The app now offers **online tournaments** (Limitless TCG, the default) and the **Showdown ladder** (monthly statistics published by Smogon, weighted towards stronger players, rating cutoff 1630). The official event data from Pokedata was removed.

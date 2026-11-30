@@ -277,6 +277,6 @@ function calc(me,opp,all){
  res.weather=ctx.cn?'':ctx.weather;res.terrain=ctx.terrain;
  if(!res.mine.length)res.mine.push({damage:[0],description:''});if(!res.theirs.length)res.theirs.push({damage:[0],description:''});
  return res;}
-G.ENG={mkPoke:mkPoke,mkField:mkField,calc:calc,statOf:statOf,hpOf:hpOf,te:te,TYPES:TYPES,ATE:ATE};
+G.ENG={mkPoke:mkPoke,mkField:mkField,calc:calc,statOf:statOf,hpOf:hpOf,te:te,TYPES:TYPES,ATE:ATE,IGN:IGN};
 })(typeof window!=='undefined'?window:globalThis);
 

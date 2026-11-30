@@ -135,6 +135,8 @@ function freeSlot(t){return t.slots.length<MAX||t.slots.some(function(s){return 
 window.TEAMUI={
  list:function(){return store.teams.map(function(t,ti){return{label:teamLabel(t,ti),slots:t.slots.map(function(s,i){return isMon(s.sp)?{i:i,name:T.effName(s.sp,s.it)}:null}).filter(Boolean)};});},
  get:function(t,s){var x=store.teams[t]&&store.teams[t].slots[s];return x&&isMon(x.sp)?slotSet(x):null;},
+ /* the Pokémon of the team being edited */
+ current:function(){return team.slots.filter(function(s){return isMon(s.sp)}).map(slotSet);},
  destinations:function(name,link){var list=this.list(),def='';
   function same(t,i){return !!list[t]&&list[t].slots.some(function(s){return s.i===i&&s.name===name});}
   if(link&&same(link.t,link.s))def=link.t+':'+link.s;

@@ -143,6 +143,8 @@
 </div>
 
 <div class="view" id="viewTeam">
+<div class="subnav" role="group" aria-label="Teambuilding"><button type="button" class="mini" data-panel="teamPanel" aria-pressed="true" data-i18n>My team</button><button type="button" class="mini" data-panel="finderPanel" aria-pressed="false" data-i18n>Resistance finder</button></div>
+<div id="teamPanel">
 <div class="layout">
 <div class="col-in">
 <div class="card">
@@ -168,6 +170,27 @@
 </div>
 </div>
 </div>
+<div id="finderPanel" hidden>
+<div class="layout">
+<div class="col-in">
+<div class="card">
+<h2 data-i18n>Attacking Pokémon</h2>
+<p class="mu" data-i18n>Enter the Pokémon and the moves you want to check: EVSmith ranks the Pokémon that are immune to or resist the most of them.</p>
+<div id="finderSlots"></div>
+<button class="add" id="finderAdd" type="button" data-i18n>+ Add Pokémon</button>
+<div class="tools"><button class="mini" id="finderFromTeam" type="button" data-i18n>⇩ Copy my team</button><button class="mini" id="finderClear" type="button" data-i18n>↺ Clear</button><span class="mu toolmsg" role="status" aria-live="polite"></span></div>
+</div>
+</div>
+<div class="col-out">
+<div class="card"><h2 data-i18n>Best matches</h2>
+<div class="finder-opts"><div><label for="finderSort" data-i18n>Sort first by</label><select id="finderSort"></select></div><div><label for="finderAmong" data-i18n>Search among</label><select id="finderAmong"></select></div></div>
+<p class="mu" id="finderNote" role="status" aria-live="polite"></p><ol class="sugs" id="finderList"></ol>
+<button class="add" id="finderMore" type="button" hidden data-i18n>Show more</button>
+<p class="mu" data-i18n>Only damaging moves count, once for each Pokémon that has them. STAB is a move of one of its user’s own types. Ties are broken by the other counts, in the order of the list above (fewer weaknesses are better), then by usage. Types and abilities count; items, weather and terrain do not change the result, except for the type of Weather Ball and Terrain Pulse.</p></div>
+</div>
+</div>
+</div>
+</div>
 
 <div class="view" id="viewCalc">
 <div class="card" id="calcResults"></div>
@@ -181,7 +204,7 @@
 </div>
 
 <details class="card" id="backupBox"><summary data-i18n><b>Back up or restore your data</b></summary>
-<p class="mu" data-i18n>Your teams, your EV Builder setup, the Calculator and your preferences are kept only in this browser: clearing its data erases them. Save a backup file from time to time and keep it somewhere safe.</p>
+<p class="mu" data-i18n>Your teams, your EV Builder setup, the Calculator, the resistance finder and your preferences are kept only in this browser: clearing its data erases them. Save a backup file from time to time and keep it somewhere safe.</p>
 <h3 data-i18n>Back up</h3>
 <div class="tools"><button class="mini" id="bkSave" type="button" data-i18n>💾 Download a backup file</button><button class="mini" id="bkCopy" type="button" data-i18n>📋 Copy the backup as text</button></div>
 <textarea id="bkOut" rows="4" readonly hidden spellcheck="false" aria-label="Backup"></textarea>
@@ -240,6 +263,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script>@@src/ui.js@@</script>
 <script>@@src/teamlogic.js@@</script>
 <script>@@src/teamui.js@@</script>
+<script>@@src/finderui.js@@</script>
 <script>@@src/calcui.js@@</script>
 <script>@@src/statsui.js@@</script>
 <script>@@src/backup.js@@</script>
