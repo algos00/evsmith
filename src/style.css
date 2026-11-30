@@ -272,7 +272,7 @@ html:not([data-view="home"]) .nav{display:flex}
 .subnav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}.subnav .mini{border-radius:99px}.subnav .mini[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:700}
 .atk-mon{display:flex;gap:12px;align-items:center}.atk-mon .set-id,.atk-mon .sug-in{flex:1;min-width:0}.atk-mon .set-id .tys{justify-content:flex-start}
 .atk-moves{display:grid;gap:0 8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.sug.match{display:block}
+.sug.match{display:block}.sug.match .sug-h{flex-wrap:wrap}.use{font-size:13px}
 .finder-opts{display:grid;gap:0 10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
 .cnts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .cnt{border:1px solid var(--bd);border-radius:8px;padding:3px 8px;font-size:12px}.cnt b{font:700 15px "Chakra Petch",system-ui,sans-serif}.cnt small{color:var(--mu)}

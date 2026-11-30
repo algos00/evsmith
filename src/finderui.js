@@ -6,7 +6,7 @@ function N_(s){return s;}
 function $i(id){return document.getElementById(id);}
 var KEY='evsmith.finder.v1',MAX=6,STEP=15;
 var SORTS=[['imm',N_('Immunities')],['immStab',N_('Immunities to STAB moves')],['res',N_('Resistances')],['resStab',N_('Resistances to STAB moves')],['weak',N_('Fewest weaknesses')]],
- AMONG=[['used',N_('Pokémon in use')],['all',N_('Every Pokémon in the game')]],
+ AMONG=[['used',N_('Most used Pokémon ({0})')],['seen',N_('Every Pokémon in the usage data ({0})')],['all',N_('Every Pokémon in the game ({0})')]],
  /* count, its title, and the class of its badge */
  KINDS=[['imm',N_('Immunities'),N_('Immune to')],['res',N_('Resistances'),N_('Resists')],['weak',N_('Weaknesses'),N_('Weak to')]];
 var store=empty(),shown=STEP;
@@ -35,16 +35,18 @@ function card(s,i){var d=isMon(s.sp)?DEX[s.sp]:null,del=store.mons.length>1||s.s
   '<label>'+tr('Ability')+'</label><select data-f="ab" aria-label="'+esc(tr('{0}, attacker {1}',[tr('Ability'),i+1]))+'">'+(abs.length>1?option('','—',s.ab):'')+abs.map(function(a){return option(a,a,s.ab)}).join('')+'</select>'+
   '<label>'+tr('Moves')+'</label><div class="atk-moves">'+s.mv.map(function(m,k){return acInput(i,'mv'+k,'tmove',m,tr('Move {0}',[k+1]),' data-sp="'+esc(s.sp)+'"')}).join('')+'</div></article>';}
 function drawSlots(){$i('finderSlots').innerHTML=store.mons.map(card).join('');$i('finderAdd').hidden=store.mons.length>=MAX;}
-function drawOptions(){$i('finderSort').innerHTML=SORTS.map(function(x){return option(x[0],tr(x[1]),store.sort)}).join('');$i('finderAmong').innerHTML=AMONG.map(function(x){return option(x[0],tr(x[1]),store.among)}).join('');}
+function drawOptions(){$i('finderSort').innerHTML=SORTS.map(function(x){return option(x[0],tr(x[1]),store.sort)}).join('');$i('finderAmong').innerHTML=AMONG.map(function(x){return option(x[0],tr(x[1],[T.candidates(x[0]).length]),store.among)}).join('');}
 
 function chip(a,x,twice){var c=U.TYC[a.type],times=x===.25?' ×¼':x>=4?' ×'+x:'';
  return '<span class="atk" style="--c:'+c+'" title="'+esc(a.by+' · '+tr(a.type))+'"><i></i>'+esc(a.mv)+(twice?' <small>'+esc(a.by)+'</small>':'')+(a.stab?' <b>STAB</b>':'')+times+'</span>';}
+/* the data keeps one decimal: a Pokémon it has seen can round to 0 */
+function use(u){return u===null?tr('Not in the usage data'):u<.1?tr('Usage: under 0.1%'):tr('Usage: {0}%',[u]);}
 function row(r,rank,atks,twice){var d=DEX[r.name],n=r.n;
  var counts=KINDS.map(function(k){return '<span class="cnt '+k[0]+'"><b>'+n[k[0]]+'</b> '+esc(tr(k[1]))+' <small>'+esc(tr('STAB: {0}',[n[k[0]+'Stab']]))+'</small></span>'}).join('');
  var lines=KINDS.map(function(k){var hit=atks.map(function(a,i){var x=r.mult[i],is=k[0]==='imm'?x===0:k[0]==='res'?x>0&&x<1:x>1;return is?chip(a,x,twice[a.mv]):''}).join('');return hit?'<div class="atk-line"><span class="mu">'+esc(tr(k[2]))+'</span>'+hit+'</div>':''}).join('');
  var ab=r.needsAb?'<p class="mu atk-ab">'+esc(r.abShare===null?tr('Ability counted: {0}',[r.ab]):tr('Ability counted: {0} ({1}% of its sets)',[r.ab,r.abShare]))+'</p>':'';
- return '<li class="sug match" style="--c1:'+U.TYC[d.t1]+'"><div class="atk-mon"><span class="av lg" data-ini="'+esc(r.name[0])+'">'+U.spriteImg(r.name,'small','')+'</span><div class="sug-in"><div class="sug-h"><b>'+rank+'. '+esc(r.name)+'</b></div><div class="tys">'+U.typeChips(r.name)+'</div></div></div>'+ab+'<div class="cnts">'+counts+'</div>'+lines+'</li>';}
-function drawResults(){var out=T.resist(store.mons,{sort:store.sort,all:store.among==='all'}),n=out.attacks.length,note;
+ return '<li class="sug match" style="--c1:'+U.TYC[d.t1]+'"><div class="atk-mon"><span class="av lg" data-ini="'+esc(r.name[0])+'">'+U.spriteImg(r.name,'small','')+'</span><div class="sug-in"><div class="sug-h"><b>'+rank+'. '+esc(r.name)+'</b><span class="mu use">'+esc(use(r.usage))+'</span></div><div class="tys">'+U.typeChips(r.name)+'</div></div></div>'+ab+'<div class="cnts">'+counts+'</div>'+lines+'</li>';}
+function drawResults(){var out=T.resist(store.mons,{sort:store.sort,among:store.among}),n=out.attacks.length,note;
  if(!n)note=tr('Add at least one Pokémon with a damaging move to see the ranking.');
  else{note=tr('Attacks counted: {0} (STAB: {1}). Pokémon compared: {2}.',[n,out.attacks.filter(function(a){return a.stab}).length,out.results.length]);}
  if(out.skipped.length)note+=' '+tr('Status moves are not counted: {0}.',[out.skipped.filter(function(m,i,a){return a.indexOf(m)===i}).join(', ')]);
@@ -84,7 +86,7 @@ document.querySelector('#viewTeam .subnav').addEventListener('click',function(e)
  this.querySelectorAll('[data-panel]').forEach(function(x){var on=x===b;x.setAttribute('aria-pressed',on?'true':'false');$i(x.dataset.panel).hidden=!on;});});
 
 try{var raw=window.localStorage.getItem(KEY),st=raw&&clean(JSON.parse(raw));if(st)store=st;}catch(e){}
-U.onLang.push(drawAll);U.onStats.push(drawResults);
+U.onLang.push(drawAll);U.onStats.push(function(){drawOptions();drawResults();});
 U.backup.push({id:'finder',
  get:function(){return JSON.parse(JSON.stringify(store));},
  clean:clean,

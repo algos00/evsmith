@@ -92,7 +92,7 @@ const row = (r, name) => r.results.find(x => x.name === name);
 const PAIR = [atk('Staraptor', ['Brave Bird', 'Close Combat', 'Protect']), atk('Raichu', ['Thunderbolt', 'Grass Knot'])];
 
 ok('resistance finder: counted attacks and STAB', () => {
-  const r = find(PAIR, { all: true });
+  const r = find(PAIR, { among: 'all' });
   assert.deepStrictEqual(plain(r.attacks.map(a => [a.mv, a.type, a.stab])), [['Brave Bird', 'Flying', true], ['Close Combat', 'Fighting', false], ['Thunderbolt', 'Electric', true], ['Grass Knot', 'Grass', false]]);
   assert.deepStrictEqual(plain(r.skipped), ['Protect']);
   assert.strictEqual(r.results.length, Object.keys(ctx.POKEDEX_CHAMPIONS).length);
@@ -102,10 +102,25 @@ ok('resistance finder: counted attacks and STAB', () => {
   assert(used.results.length === T.pool().length && used.results.length > 20);
 });
 
+ok('resistance finder: the most used, every Pokémon in the data, every Pokémon of the game', () => {
+  const D = ctx.POKEDEX_CHAMPIONS;
+  /* made-up usage: one common Pokémon with its sets, one seen so rarely that its share rounds to 0 */
+  const d = ctx.STATS.derive({ info: { teams: 20000 }, mons: ['Incineroar', 'Runerigus'], n: [9000, 5], sets: [{ mv: [], ab: [], it: [], na: [] }], pair: [] });
+  const keep = [ctx.TDATA, ctx.META, ctx.TEAMDATA];
+  ctx.TDATA = d.TDATA; ctx.META = d.META; ctx.TEAMDATA = d.TEAM; T.reload();
+  const q = [atk('Raichu', ['Thunderbolt'])], names = a => find(q, { among: a }).results.map(x => x.name).sort();
+  assert.deepStrictEqual(plain(names('used')), ['Incineroar']);
+  assert.deepStrictEqual(plain(names('seen')), ['Incineroar', 'Runerigus']);
+  assert.strictEqual(names('all').length, Object.keys(D).length);
+  const all = find(q, { among: 'all' });
+  assert.deepStrictEqual([row(all, 'Incineroar').usage, row(all, 'Runerigus').usage, row(all, 'Pelipper').usage], [45, 0, null]);
+  [ctx.TDATA, ctx.META, ctx.TEAMDATA] = keep; T.reload();
+});
+
 ok('resistance finder: ranking order and the count chosen first', () => {
   const keys = ['imm', 'immStab', 'res', 'resStab', 'weak', 'weakStab'];
   ['imm', 'immStab', 'res', 'resStab', 'weak'].forEach(first => {
-    const order = [first].concat(keys.filter(k => k !== first)), list = find(PAIR, { sort: first, all: true }).results;
+    const order = [first].concat(keys.filter(k => k !== first)), list = find(PAIR, { sort: first, among: 'all' }).results;
     for (let i = 1; i < list.length; i++) {
       const a = list[i - 1].n, b = list[i].n, k = order.find(x => a[x] !== b[x]);
       if (k) assert(/^weak/.test(k) ? a[k] < b[k] : a[k] > b[k], `${first}: ${list[i - 1].name} before ${list[i].name} on ${k}`);
@@ -114,11 +129,11 @@ ok('resistance finder: ranking order and the count chosen first', () => {
 });
 
 ok('resistance finder: the ability that does best is counted, and named when it matters', () => {
-  const r = find([atk('Raichu', ['Thunderbolt'])], { all: true }), rai = row(r, 'Raichu'), pel = row(r, 'Pelipper'), gar = row(r, 'Garchomp');
+  const r = find([atk('Raichu', ['Thunderbolt'])], { among: 'all' }), rai = row(r, 'Raichu'), pel = row(r, 'Pelipper'), gar = row(r, 'Garchomp');
   assert.strictEqual(rai.ab, 'Lightning Rod'); assert.strictEqual(rai.n.imm, 1); assert(rai.needsAb);
   assert.strictEqual(pel.n.weak, 1); assert(!pel.needsAb);
   assert.strictEqual(gar.n.immStab, 1); assert(!gar.needsAb);
-  assert.strictEqual(row(find([atk('Garchomp', ['Earthquake'])], { all: true }), 'Mega Eelektross').n.imm, 1);
+  assert.strictEqual(row(find([atk('Garchomp', ['Earthquake'])], { among: 'all' }), 'Mega Eelektross').n.imm, 1);
   assert.strictEqual(T.mult('Ground', ['Electric'], 'Eelevate'), 0);
 });
 

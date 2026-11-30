@@ -193,9 +193,14 @@ function defender(c,atks,keys){var p=profile(c),d=DEX[c],abs=isMega(c)||d.abs.le
  best.name=c;best.needsAb=!same(best,tally(atks,types(c),''))||!!(usual&&!same(best,usual));
  best.abShare=abs.length>1&&p.src!=='none'?p.ab[best.ab]||0:null;
  return best;}
-/* options: sort (the count to look at first), all (every Pokémon of the game, not only the ones in use) */
-function resist(list,options){var o=options||{},found=attacks(list),keys=order(o.sort),names=o.all?[]:pool();if(!names.length)names=Object.keys(DEX);
+/* who is compared: 'used' the most used Pokémon (the ones partners are suggested from), 'seen' every Pokémon the usage
+   data counts at least once, 'all' every Pokémon of the game. Without usage data it is always every Pokémon. */
+function candidates(among){var names=[];if(among==='seen'){var o={};Object.keys(TD).concat(DATA?DATA.mons:[]).forEach(function(n){if(has(DEX,n))o[n]=1;});names=Object.keys(o);}
+ else if(among!=='all')names=pool();return names.length?names:Object.keys(DEX);}
+/* options: sort (the count to look at first), among (see candidates). usage is null for a Pokémon the data does not have */
+function resist(list,options){var o=options||{},found=attacks(list),keys=order(o.sort),names=candidates(o.among);
  var results=found.list.length?names.map(function(c){return defender(c,found.list,keys)}):[];
+ results.forEach(function(r){r.usage=has(TD,r.name)||IX[r.name]!==undefined?usage(r.name):null;});
  results.sort(function(a,b){return compare(a,b,keys)||usage(b.name)-usage(a.name)||a.name.localeCompare(b.name)});
  return{attacks:found.list,skipped:found.skipped,results:results};}
 
@@ -209,5 +214,5 @@ function problems(slots){var out=[],sp={},it={},megas=0;
  if(megas>2)out.push({k:N_('{0} Mega Pokémon: only one can Mega Evolve per battle.'),a:[megas]});
  return out;}
 
-G.TEAM={WEIGHTS:WEIGHTS,suggest:suggest,members:members,analyse:analyse,problems:problems,effName:effName,baseKey:baseKey,mult:mult,resist:resist,attacks:attacks,against:against,setData:setData,reload:reload,data:function(){return DATA},pool:pool};
+G.TEAM={WEIGHTS:WEIGHTS,suggest:suggest,members:members,analyse:analyse,problems:problems,effName:effName,baseKey:baseKey,mult:mult,resist:resist,candidates:candidates,attacks:attacks,against:against,setData:setData,reload:reload,data:function(){return DATA},pool:pool};
 })(typeof window!=='undefined'?window:globalThis);

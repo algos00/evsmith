@@ -609,8 +609,6 @@ var I18N_IT={
 "Resistances":"Resistenze",
 "Resistances to STAB moves":"Resistenze alle mosse STAB",
 "Fewest weaknesses":"Meno debolezze",
-"Pokémon in use":"Pokémon utilizzati",
-"Every Pokémon in the game":"Tutti i Pokémon del gioco",
 "Immune to":"Immune a",
 "Resists":"Resiste a",
 "Weaknesses":"Debolezze",
@@ -627,5 +625,11 @@ var I18N_IT={
 "Replace the attacking Pokémon with your team?":"Sostituire i Pokémon attaccanti con la tua squadra?",
 "Remove every attacking Pokémon?":"Rimuovere tutti i Pokémon attaccanti?",
 "Resistance finder: {0}":"Cerca resistenze: {0}",
-"Resistance finder: empty":"Cerca resistenze: vuoto"
+"Resistance finder: empty":"Cerca resistenze: vuoto",
+"Most used Pokémon ({0})":"Pokémon più usati ({0})",
+"Every Pokémon in the usage data ({0})":"Tutti i Pokémon presenti nei dati ({0})",
+"Every Pokémon in the game ({0})":"Tutti i Pokémon del gioco ({0})",
+"Not in the usage data":"Assente nei dati di utilizzo",
+"Usage: under 0.1%":"Utilizzo: meno dello 0.1%",
+"Usage: {0}%":"Utilizzo: {0}%"
 };
