@@ -53,12 +53,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: release-files
-      - name: Create the GitHub Release
+      # The release may exist already: creating it on the GitHub website, with a new tag, also starts this workflow
+      - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" "EVSmith-${GITHUB_REF_NAME}.html" \
-            --repo "${GITHUB_REPOSITORY}" --title "EVSmith ${GITHUB_REF_NAME}" --generate-notes
+          file="EVSmith-${GITHUB_REF_NAME}.html"
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "$file" --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "$file" \
+              --repo "${GITHUB_REPOSITORY}" --title "EVSmith ${GITHUB_REF_NAME}" --generate-notes
+          fi
 
   pages:
     # Only when the repository variable PUBLISH_PAGES is 'true' (Settings -> Secrets and variables -> Actions -> Variables)

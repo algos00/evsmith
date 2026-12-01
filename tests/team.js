@@ -76,6 +76,17 @@ ok('offensive coverage only counts own-type attacks', () => {
   }));
 });
 
+ok('Dry Skin and Fluffy: a Fire weakness in the team and in the finder alike', () => {
+  const fire = T.attacks([{ sp: 'Incineroar', ab: 'Intimidate', mv: ['Fire Blast'] }]).list[0], D = ctx.POKEDEX_CHAMPIONS;
+  [['Toxicroak', 'Dry Skin', 1.25], ['Heliolisk', 'Dry Skin', 1.25], ['Houndstone', 'Fluffy', 2]].forEach(([name, ab, x]) => {
+    const types = [D[name].t1, D[name].t2].filter(Boolean);
+    assert.strictEqual(T.mult('Fire', types, ab), x, name); assert.strictEqual(T.against(fire, types, ab), x, name);
+    assert.strictEqual(T.analyse(T.members([mon(name, { ab })])).weak.Fire, 1, name);
+  });
+  assert.strictEqual(T.mult('Water', ['Poison', 'Fighting'], 'Dry Skin'), 0);
+  assert.strictEqual(T.mult('Fire', ['Grass', 'Poison'], 'Thick Fat'), 1);
+});
+
 ok('Mega forms and rule checks', () => {
   assert.strictEqual(T.effName('Charizard', 'Charizardite Y'), 'Mega Charizard Y');
   assert.strictEqual(T.effName('Charizard', 'Sitrus Berry'), 'Charizard');
@@ -187,6 +198,9 @@ ok('odd input', () => {
   T.setData(null);
   const slots = [mon('constructor'), mon('__proto__'), mon('Incineroar', { mv: ['constructor', 'toString', '', ''] })];
   check(T.suggest(team(slots), 8)); T.problems(slots);
+  const stored = [mon('Incineroar', { ab: 'constructor', it: 'toString' })];
+  check(T.suggest(team(stored), 8)); assert.strictEqual(T.analyse(T.members(stored)).weak.Water, 1);
+  assert.strictEqual(T.mult('Fire', ['Normal'], '__proto__'), 1);
 });
 
 console.log(`team: ${n} checks passed`);

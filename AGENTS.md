@@ -11,7 +11,7 @@ Pokémon must survive, KO and outspeed; it finds the 66-point spread (max 32 per
 point for the best margins ("Perfect spread"). Everything runs in the browser; there is no server and no tracking.
 
 - Three tools behind a home screen: **EV Builder** (the optimizer), **Teambuilding** (team editor with partner suggestions, and the resistance finder) and **Calculator** (damage calculator modelled on Nerd of Now's NCP VGC Damage Calculator). The page always opens on the home screen, also from a share link.
-- Ships as one HTML file, `dist/EVSmith.html` (about 440 KB), plus `sw.js`, `manifest.webmanifest` and `icons/` next to it
+- Ships as one HTML file, `dist/EVSmith.html` (about 790 KB), plus `sw.js`, `manifest.webmanifest` and `icons/` next to it
   for the installable/offline version (only used when served over http/https).
 - Repository: `github.com/algos00/evsmith` (public, MIT). Live: https://algos00.github.io/evsmith/ (GitHub Pages).
 - Unofficial fan project. Never imply affiliation with Nintendo, Game Freak, Creatures or The Pokémon Company. Sprites
@@ -25,7 +25,7 @@ point for the best margins ("Perfect spread"). Everything runs in the browser; t
 ## Conventions
 
 - Chat with the maintainer is in Italian. Code, comments, commit messages, issues and docs are in English. The only
-  Italian in the repo is the interface translation (`src/i18n.it.js`) and a few older comments in `src/ui.js`.
+  Italian in the repo is the interface translation (`src/i18n.it.js`).
 - Commit subjects: short, imperative, no prefix (`Fix header pictures overlapping the text at 1000-1199px`,
   `Release 1.3.0`). History on `main` is linear; no branch policy has been set.
 - Edit `src/`, never `dist/` (it is git-ignored and rebuilt).
@@ -168,8 +168,8 @@ Notes learned while doing it:
 
 - `test.yml`: runs `npm run test:full` on every push to `main` and on pull requests (Node 22, `ubuntu-latest`).
 - `release.yml`: runs on a pushed `v*` tag. Checks that the tag equals `package.json` version, runs `npm run test:full` again,
-  builds, creates the GitHub Release with `EVSmith-vX.Y.Z.html` attached, and deploys GitHub Pages when the repository variable
-  `PUBLISH_PAGES` is `true` (it is).
+  builds, creates the GitHub Release with `EVSmith-vX.Y.Z.html` attached (if the release exists already, it only adds or
+  replaces that file), and deploys GitHub Pages when the repository variable `PUBLISH_PAGES` is `true` (it is).
 - `update-meta.yml` (*Update tournament statistics*): Mondays 05:17 UTC (and on demand) runs `tools/update-stats.js`. On `main` it opens a pull
   request if `src/stats/` changed; started on another branch it commits the files to that branch. The cache of team lists is kept between runs
   (GitHub Actions cache). The log lists the events left out or flagged. The
@@ -189,7 +189,9 @@ A release is a version tag. Pushing the tag builds, tests, publishes the GitHub 
    `CHANGELOG.md` (user-visible changes; the changelog does not list test or tooling work unless it matters to users).
 4. Commit as `Release X.Y.Z` and push `main`. Wait for the *Test* workflow on that commit to be green
    (`gh run watch`, or `gh run list -L3`).
-5. Tag that same commit and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+5. Tag that same commit and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`. Where tags cannot be pushed, the
+   maintainer creates the release on the GitHub website with the new tag `vX.Y.Z` on that commit; the file is added by the
+   workflow.
 6. Watch the *Release* workflow (`gh run watch`). Then check `gh release view vX.Y.Z` (the HTML file is attached) and that
    https://algos00.github.io/evsmith/ shows the new version in the footer.
 

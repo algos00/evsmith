@@ -80,7 +80,9 @@ $i('finderFromTeam').onclick=function(){var list=window.TEAMUI.current();if(!lis
 $i('finderClear').onclick=function(){if(used()&&!confirm(tr('Remove every attacking Pokémon?')))return;store.mons=empty().mons;drawSlots();changed();};
 $i('finderSort').onchange=function(){store.sort=oneOf(SORTS,this.value);changed();};
 $i('finderAmong').onchange=function(){store.among=oneOf(AMONG,this.value);changed();};
-$i('finderMore').onclick=function(){shown+=STEP;drawResults();};
+$i('finderMore').onclick=function(){var from=shown;shown+=STEP;drawResults();
+ /* the button goes away with the last page: the keyboard goes on from the first result just added */
+ if(this.hidden){var next=$i('finderList').children[from];if(next){next.tabIndex=-1;next.focus({preventScroll:true});}}};
 /* the two parts of Teambuilding */
 document.querySelector('#viewTeam .subnav').addEventListener('click',function(e){var b=e.target.closest('[data-panel]');if(!b)return;
  this.querySelectorAll('[data-panel]').forEach(function(x){var on=x===b;x.setAttribute('aria-pressed',on?'true':'false');$i(x.dataset.panel).hidden=!on;});});

@@ -1,12 +1,15 @@
 
-/* EVSmith damage engine — scritto da zero (livello 50, doppi, Pokémon Champions).
-   Usa i dati di gioco di data.js. Le regole seguono il calcolo standard dei danni (Gen 9). */
+/* EVSmith damage engine — written from scratch (level 50, doubles, Pokémon Champions).
+   It uses the game data of data.js. The rules follow the standard damage calculation (Gen 9). */
 (function(G){
 'use strict';
 var TYPES=['Normal','Fire','Water','Electric','Grass','Ice','Fighting','Poison','Ground','Flying','Psychic','Bug','Rock','Ghost','Dragon','Dark','Steel','Fairy'];
 var CH=["111111111111h011h1","1hh122111112h1h121","12h1h111211121h111","112hh111021111h111","1h21h11h2h1h21h1h1","1hh12h1122111121h1","2111121h1hhh20122h","1111211hh111hh1102","1212h112101h211121","111h21211112h111h1","1111112211h11110h1","1h1121hh1h211h12hh","121112h1h2121111h1","011111111121121h11","1111111111111121h0","111111h11121121h1h","1hhh121111112111h2","1h11112h11111122h1"];
 function te(a,d){var i=TYPES.indexOf(a),j=TYPES.indexOf(d);if(i<0||j<0)return 1;var c=CH[i][j];return c==='2'?2:c==='h'?.5:c==='0'?0:1;}
 var DEX=G.POKEDEX_CHAMPIONS,MV=G.MOVES_CHAMPIONS,NAT=G.NATURES,LOCK=G.LOCK_ITEM_LOOKUP;
+/* these tables are looked up by names that can be typed, come with a shared link or be read from storage: without a
+   prototype, a name like "constructor" is not found in them */
+[DEX,MV,NAT,LOCK,G.LEARNSETS].forEach(function(t){if(t)Object.setPrototypeOf(t,null);});
 var K5=['at','df','sa','sd','sp'];
 function natMod(n,k){var m=NAT[n]||['',''];return m[0]===m[1]?1:(m[0]===k?1.1:(m[1]===k?0.9:1));}
 function statOf(b,sp,nat,k){return Math.floor(((Math.floor((b*2+31)*50/100)+5)+sp)*natMod(nat,k));}
@@ -23,7 +26,7 @@ var CRASH={'High Jump Kick':1,'Jump Kick':1,'Supercell Slam':1,'Axe Kick':1};
 var ATE={Aerilate:'Flying',Pixilate:'Fairy',Refrigerate:'Ice',Dragonize:'Dragon'};
 var WSET={Drought:'Sun',Drizzle:'Rain','Sand Stream':'Sand','Snow Warning':'Snow'}; /* Sand Spit and Seed Sower only trigger when hit: choose them by hand */
 var TSET={'Electric Surge':'Electric','Grassy Surge':'Grassy','Psychic Surge':'Psychic','Misty Surge':'Misty'};
-/* abilità dei difensori che Mold Breaker ignora */
+/* defenders' abilities that Mold Breaker ignores */
 var IGN={Levitate:1,'Volt Absorb':1,'Lightning Rod':1,'Motor Drive':1,'Water Absorb':1,'Dry Skin':1,'Flash Fire':1,'Sap Sipper':1,'Earth Eater':1,Soundproof:1,Bulletproof:1,Multiscale:1,Filter:1,'Solid Rock':1,'Fur Coat':1,'Thick Fat':1,Heatproof:1,'Water Bubble':1,'Marvel Scale':1,'Punk Rock':1,'Purifying Salt':1,Fluffy:1,Unaware:1,'Grass Pelt':1,'Heavy Metal':1,'Light Metal':1,'Shell Armor':1,'Battle Armor':1,'Friend Guard':1,'Mirror Armor':1,'Clear Body':1,'White Smoke':1,'Hyper Cutter':1,'Aura Guard':1};
 var NO_INTI={'Clear Body':1,'White Smoke':1,'Full Metal Body':1,'Hyper Cutter':1,'Inner Focus':1,Oblivious:1,'Own Tempo':1,Scrappy:1};
 
@@ -42,12 +45,12 @@ function mkPoke(c){var d=DEX[c.name],p={name:c.name};p.t1=d.t1;p.t2=d.t2||'';p.t
 var FIELD={};
 function mkField(o){FIELD=o||{};return FIELD;}
 function sideOn(k,s){return !!FIELD[k+s];}
-/* clima/terreno: manuale oppure automatico dalle abilità (vince il più lento) */
+/* weather and terrain: chosen by hand, or automatically from the abilities (the slower Pokémon wins) */
 function rawSpeed(p){return p.rawStats.sp;}
 function resolve(me,opp){
  var W=FIELD.weather,T=FIELD.terrain,ps=[me,opp];
  function auto(map){var c=ps.filter(function(p){return map[p.ab]});if(!c.length)return '';if(c.length===1)return map[c[0].ab];
-  var slow=rawSpeed(me)<rawSpeed(opp)?me:(rawSpeed(opp)<rawSpeed(me)?opp:opp);return map[slow.ab];}
+  var slow=rawSpeed(me)<rawSpeed(opp)?me:opp;return map[slow.ab];}
  var cn=ps.some(function(p){return p.ab==='Cloud Nine'||p.ab==='Air Lock'});
  return{weather:(W==='auto'||W===undefined)?auto(WSET):W,terrain:(T==='auto'||T===undefined)?auto(TSET):T,cn:cn};}
 function effB(p,k){return Math.max(-6,Math.min(6,p.boosts[k]||0));}
@@ -75,7 +78,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(abA==='Mold Breaker'&&IGN[abD])abD='';
  var wx=ctx.cn?'':ctx.weather;if(abA==='Mega Sol')wx='Sun';
  var tr=ctx.terrain,type=mv.type,bp=mv.bp,cat=mv.category,physical=cat==='Physical',notes=[];
- /* tipo della mossa */
+ /* type of the move */
  if(mv.name==='Weather Ball'){bp=wx?100:50;type={Sun:'Fire',Rain:'Water',Sand:'Rock',Snow:'Ice'}[wx]||'Normal';}
  if(mv.name==='Terrain Pulse'&&tr&&grounded(a,false)){bp=100;type={Electric:'Electric',Grassy:'Grass',Misty:'Fairy',Psychic:'Psychic'}[tr];}
  if(mv.name==='Raging Bull'&&/^Tauros-Paldea/.test(a.name)){type=/Aqua/.test(a.name)?'Water':/Blaze/.test(a.name)?'Fire':'Fighting';}
@@ -84,7 +87,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  var ate=false;if(type==='Normal'&&ATE[abA]&&!/^(Judgment|Multi-Attack|Natural Gift|Revelation Dance|Techno Blast|Terrain Pulse|Weather Ball)$/.test(mv.name)){type=ATE[abA];ate=true;}
  if(abA==='Liquid Voice'&&mv.isSound)type='Water';
  var aTypes=(abA==='Libero'||abA==='Protean')?[type]:a.types;
- /* immunità */
+ /* immunities */
  var imm=false,grav=!!FIELD.gravity;
  if(!grav&&(abD==='Levitate'||abD==='Eelevate')&&type==='Ground')imm=true;
  if(!grav&&d.item==='Air Balloon'&&type==='Ground')imm=true;
@@ -98,7 +101,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(imm)return{r:null,notes:[abD||d.item]};
  if(mv.isPriority&&((tr==='Psychic'&&grounded(d,abA==='Mold Breaker'))||abD==='Armor Tail'||abD==='Queenly Majesty'||abD==='Dazzling'))return{r:null,notes:[]};
  if(abD==='Damp'||abA==='Damp'){if(/^(Self-Destruct|Explosion|Mind Blown|Misty Explosion)$/.test(mv.name))return{r:null,notes:[]};}
- /* efficacia */
+ /* effectiveness */
  var eff=1;d.types.forEach(function(t){var x=te(type,t);
   if(mv.name==='Freeze-Dry'&&t==='Water')x=2;
   if(x===0&&(mv.name==='Future Sight'||mv.name==='Doom Desire'))x=1;
@@ -111,7 +114,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  var quarter=false;
  if(FIELD['protect'+dSide]&&!/^(Feint|Phantom Force|Shadow Force|Hyperspace Fury|Hyperspace Hole)$/.test(mv.name)){
   if((abA==='Piercing Drill'||abA==='Unseen Fist')&&mv.makesContact)quarter=true;else return{r:null,why:'protect',notes:[]};}
- /* potenza base speciale */
+ /* special base power */
  var n=mv.name,dst=d.status!=='Healthy';
  if(n==='Facade'&&a.status!=='Healthy'&&a.status!=='Asleep'&&a.status!=='Frozen')bp*=2;
  if((n==='Hex'||n==='Infernal Parade')&&dst)bp*=2;
@@ -132,10 +135,10 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if((n==='Earthquake'||n==='Bulldoze'||n==='Magnitude')&&tr==='Grassy'&&grounded(d,abA==='Mold Breaker'))bm.push(2048);
  if(n==='Misty Explosion'&&tr==='Misty'&&grounded(a,false))bm.push(6144);
  if(n==='Triple Axel')bp=20*hitNo;if(n==='Triple Kick')bp=10*hitNo;
- /* danno fisso */
+ /* fixed damage */
  var fixed=n==='Seismic Toss'||n==='Night Shade'?50:n==='Dragon Rage'?40:n==='Sonic Boom'?20:n==='Super Fang'||n==="Nature's Madness"||n==='Ruination'?Math.max(1,Math.floor(d.curHP/2)):0;
  if(fixed)return{r:[quarter?Math.max(1,rnd(fixed*1024/4096)):fixed],fixed:true,notes:[],through:quarter?['Protect']:[]};
- /* modificatori della potenza */
+ /* power modifiers */
  if(FIELD['helpingHand'+aSide]){bm.push(6144);notes.push('Helping Hand');}
  if(abA==='Analytic'&&ctx.aSpeed<=ctx.dSpeed){bm.push(5325);notes.push(abA);}
  if(abA==='Steely Spirit'&&type==='Steel'){bm.push(6144);notes.push(abA);}
@@ -163,7 +166,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(tr==='Misty'&&type==='Dragon'&&grounded(d,abA==='Mold Breaker')){bm.push(2048);notes.push('Misty Terrain');}
  if(abD==='Dry Skin'&&type==='Fire'){bm.push(5120);}
  bp=Math.max(1,am(bp,chain(bm)));
- /* attacco */
+ /* attack */
  var atkP=a,atkK=physical?'at':'sa',defK=(physical||mv.dealsPhysicalDamage)?'df':'sd';
  if(n==='Foul Play'){atkP=d;atkK='at';}else if(n==='Body Press')atkK='df';
  var ab=effB(atkP,atkK);if(n==='Electro Shot'||n==='Meteor Beam')ab=Math.min(6,ab+1);if(crit&&ab<0)ab=0;if(abD==='Unaware'&&atkP===a)ab=0;
@@ -183,7 +186,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(abD==='Water Bubble'&&type==='Fire')am_.push(2048);
  if(abD==='Purifying Salt'&&type==='Ghost')am_.push(2048);
  atk=Math.max(1,am(atk,chain(am_)));
- /* difesa */
+ /* defence */
  var dm=[],dn=[];
  var db=effB(d,defK);if((d.item==='Grassy Seed'&&tr==='Grassy'&&defK==='df')||(d.item==='Electric Seed'&&tr==='Electric'&&defK==='df')||(d.item==='Misty Seed'&&tr==='Misty'&&defK==='sd')||(d.item==='Psychic Seed'&&tr==='Psychic'&&defK==='sd')){db=Math.min(6,db+1);dn.push(d.item);}if(crit&&db>0)db=0;if(abA==='Unaware'||mv.ignoresDefenseBoosts)db=0;
  var def=Math.floor(d.rawStats[defK]*stg(db));
@@ -193,14 +196,14 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(defK==='df'&&abD==='Fur Coat'){dm.push(8192);dn.push(abD);}
  if(defK==='df'&&abD==='Grass Pelt'&&tr==='Grassy'){dm.push(6144);dn.push(abD);}
  def=Math.max(1,am(def,chain(dm)));
- /* danno base */
+ /* base damage */
  var base=Math.floor(Math.floor(Math.floor(2*50/5+2)*bp*atk/def)/50)+2;
  if((mv.isSpread||(n==='Expanding Force'&&tr==='Psychic'&&grounded(a,false)))&&FIELD.spread!==false)base=am(base,3072);
  if(child)base=am(base,1024); /* Parental Bond's second hit: 25% of the base damage, before the random roll */
  if((wx==='Sun'&&type==='Fire')||(wx==='Rain'&&type==='Water'))base=am(base,6144);
  else if((wx==='Sun'&&type==='Water')||(wx==='Rain'&&type==='Fire'))base=am(base,2048);
  if(crit)base=am(base,6144);
- /* modificatori finali */
+ /* final modifiers */
  var stab=4096;if(aTypes.indexOf(type)>=0)stab=abA==='Adaptability'?8192:6144;
  var burn=a.status==='Burned'&&physical&&abA!=='Guts'&&!mv.ignoresBurn;
  var fm=[];

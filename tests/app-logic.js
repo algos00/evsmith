@@ -132,6 +132,16 @@ ok('hostile input is neutralised', () => {
   assert.strictEqual(c.g.length, 1); assert.strictEqual(c.g[0].sp, ''); assert.strictEqual(typeof c.g[0].spA, 'number'); assert.strictEqual(c.g[0].f.weather, 'auto'); assert(!('evil"key' in c.g[0].f));
   assert.strictEqual(c.m.sp, 'Incineroar'); assert.strictEqual(c.m.lk.hp, '');
 });
+ok('names every object has are not found in the game tables', () => {
+  ['constructor', 'toString', '__proto__', 'valueOf', 'hasOwnProperty'].forEach(x => {
+    const s = sample(); s.m.sp = x; s.m.ab = x; s.m.na = x; s.g[0].sp = x; s.g[0].mv = x;
+    const out = T.cleanState(JSON.parse(JSON.stringify(s)));
+    assert.deepStrictEqual([out.m.sp, out.g[0].sp, out.g[0].mv], ['Incineroar', '', ''], x);
+    const set = T.parseShowdownSet(x + '\n- ' + x);
+    assert.deepStrictEqual([set.name, set.moves.length], ['', 0], x);
+  });
+});
+
 ok('Showdown import', () => {
   const S = { hp: 32, at: 32, df: 2, sa: 0, sd: 0, sp: 0 };
   const txt = T.showdownSet({ name: 'Incineroar', item: 'Sitrus Berry', ability: 'Intimidate', nature: 'Adamant', S, moves: ['Flare Blitz', 'Knock Off'] });

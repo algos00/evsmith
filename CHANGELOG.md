@@ -6,6 +6,8 @@ All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
 - Teambuilding: new **resistance finder**. Enter Pokémon and their moves, or copy your team, and get the Pokémon ranked by immunities, immunities to STAB moves, resistances and resistances to STAB moves. Compare the most used Pokémon, every one in the usage data or every one in the game. What you enter is saved in the browser and included in the backup.
 - Fix: partner suggestions and weaknesses now count the Ground immunity of the Eelevate ability.
+- Fix: partner suggestions and weaknesses now count that Dry Skin and Fluffy make a Pokémon weak to Fire, as the resistance finder does.
+- Fix: importing the word “constructor” as a Pokémon or move, or opening an altered link or backup with it, no longer causes an error.
 
 ## 1.8.1
 

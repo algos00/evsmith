@@ -6,7 +6,7 @@ var DEX=POKEDEX_CHAMPIONS,MV=MOVES_CHAMPIONS;
 var SPECIES=Object.keys(DEX).sort(function(a,b){return a.localeCompare(b)}),MOVEL=Object.keys(MV).filter(function(m){return MV[m].category!=='Status'&&!MV[m].unsupported}).sort();
 var ABL=ABILITIES_CHAMPIONS.slice().sort(function(a,b){return a.localeCompare(b)}),ITL=ITEMS_CHAMPIONS.slice().sort(function(a,b){return a.localeCompare(b)}),NAT=Object.keys(NATURES).sort();
 var LANG='en';
-/* interface language: English texts are the keys; I18N_IT (src/i18n.js) holds the Italian ones. {0}, {1}… are replaced by the arguments. */
+/* interface language: English texts are the keys; I18N_IT (src/i18n.it.js) holds the Italian ones. {0}, {1}… are replaced by the arguments. */
 /* N_ marks a text for translation where it is defined; tr() translates it where it is shown */
 function N_(s){return s;}
 function tr(s,a){var r=(LANG==='it'&&typeof I18N_IT!=='undefined'&&I18N_IT[s]!==undefined)?I18N_IT[s]:s;return a?r.replace(/\{(\d+)\}/g,function(m,i){return a[+i]}):r;}
@@ -17,10 +17,9 @@ var tick=function(){return new Promise(function(r){setTimeout(r,0)})};
 function natLab(n){var m=NATURES[n];return m[0]?n+' (+'+SL[m[0]]+' −'+SL[m[1]]+')':n+' ('+tr('neutral')+')';}
 function nm(n){var m=NATURES[n]||['',''],o={at:1,df:1,sa:1,sd:1,sp:1};if(m[0]&&m[1]&&m[0]!==m[1]){o[m[0]]=1.1;o[m[1]]=0.9;}return o;}
 function cls(x){return x>1?'p':(x<1?'m':'n');}
-function repNat(keys,cl){if(!keys.length)return 'Hardy';for(var i=0;i<NAT.length;i++){var m=nm(NAT[i]);if(keys.every(function(k,j){return cls(m[k])===cl[j]}))return NAT[i];}return 'Hardy';}
 var NATS=NAT.filter(function(n){var m=NATURES[n];return m[0]&&m[0]!==m[1]}).concat(['Hardy']);
 
-/* ---------- motore ---------- */
+/* ---------- engine ---------- */
 function mkMe(M,sp,nat,mv,bo){return A.mkPoke({name:M.name,ability:M.ability,item:M.item,nature:nat,sp:sp,boosts:bo||{},status:M.status,abOn:M.abOn,fainted:M.fainted,moves:mv||[]});}
 function myBoost(g){var m=MV[g.mv]||{},k=g.mv==='Body Press'?'df':(m.category==='Special'?'sa':'at'),o={};o[k]=+g.mbo||0;return o;}
 function mkOpp(o,mv){return A.mkPoke({name:o.name,ability:o.ability,item:o.item,nature:o.nature,sp:o.sp,boosts:o.boosts||{},status:o.status,abOn:o.abOn,fainted:o.fainted,moves:mv?[{name:mv.move,crit:mv.crit,hits:mv.hits}]:[]});}
@@ -33,23 +32,14 @@ function ko(M,sp,nat,K){var me=mkMe(M,sp,nat,[{name:K.move,crit:K.crit,hits:K.hi
 function binMin(f){if(!f(32))return 33;var lo=0,hi=32;while(lo<hi){var m=(lo+hi)>>1;if(f(m))hi=m;else lo=m+1}return lo;}
 function depOf(M,G){var f=false,s=false;function H(sp){return G.atts.map(function(a){var r=sv(M,sp,'Hardy',a).rolls;return r[r.length-1]})}
 var b=H({}),d=H({df:32}),e=H({sd:32});b.forEach(function(v,i){if(d[i]!==v)f=true;if(e[i]!==v)s=true});return f&&s?'ds':f?'d':s?'s':'h';}
-function buildTab(M,G,dep,nat){
- var th=G.thr-1e-9,ok=function(h,d,s){return gp(M,{hp:h,df:d,sd:s},nat,G)>=th},i,h,d;
- if(dep==='h'){var t=[];for(h=0;h<=32;h++)t.push(ok(h,0,0));return t;}
- var out=[];
- if(dep==='d'||dep==='s'){for(h=0;h<=32;h++)out.push(binMin(function(x){return dep==='d'?ok(h,x,0):ok(h,0,x)}));return out;}
- for(h=0;h<=32;h++){var row=[],prev=binMin(function(s){return ok(h,0,s)});row.push(prev);
-  for(d=1;d<=32;d++){var s=prev;if(s>32){if(ok(h,d,32))s=binMin(function(x){return ok(h,d,x)});}else{while(s>0&&ok(h,d,s-1))s--;}row.push(s);prev=s;}
-  out.push(row);}
- return out;}
 function koDep(M,K){var r=function(sp){var x=ko(M,sp,'Hardy',K).rolls;return x[x.length-1]},b=r({});if(r({at:32})!==b)return 'at';if(r({sa:32})!==b)return 'sa';if(r({df:32})!==b)return 'df';if(r({sp:32})!==b)return 'sp';return 'none';}
 function koNeed(M,K,key,nat){if(key==='none')return ko(M,{},nat,K).p>=K.thr-1e-9?0:33;if(key==='sp'){var arr=[];for(var x=0;x<=32;x++)arr.push(ko(M,{sp:x},nat,K).p>=K.thr-1e-9);return arr;}return binMin(function(x){var sp={};sp[key]=x;return ko(M,sp,nat,K).p>=K.thr-1e-9});}
 function koPts(M,K,nat){var key=K.key;if(key!=='at'&&key!=='sa'&&key!=='df')return null;
  var f=function(hh){return koNeed(M,Object.assign({},K,{hh:hh}),key,nat)};return{k:key,no:f(false),hh:f(true)};}
 function spdOk(M,S,nat){A.mkField(S.fo||FOG);var o=[];for(var s=0;s<=32;s++){var r=A.calc(mkMe(M,{sp:s},nat),mkOpp(S.opp));o.push(S.mode==='under'?r.mySpeed<r.oppSpeed:r.mySpeed>r.oppSpeed);}return o;}
 
-/* ---------- ottimizzatore ---------- */
-/* ---------- come spendere i punti avanzati ---------- */
+/* ---------- optimizer ---------- */
+/* ---------- how to spend the leftover points ---------- */
 /* Extra HP optimizations: the HP stat is tuned with leftover points so that it fits what the player ticked (n = any whole number) */
 var HPOPT=[['recovery',N_('Recovery'),'16n',function(s){return s%16===0}],['poisonheal',N_('Poison Heal'),'8n',function(s){return s%8===0}],['lifeorb',N_('Life Orb'),'10n-1',function(s){return s%10===9}],['substitute',N_('Substitute'),'4n+1',function(s){return s%4===1}],['residual',N_('Residual damage'),'16n-1',function(s){return s%16===15}],['sitrus',N_('Sitrus Berry'),'4n',function(s){return s%4===0}],['poison',N_('Poison'),'8n-1',function(s){return s%8===7}],['maxhp',N_('Max HP'),N_('prefer high HP')],['minhp',N_('Min HP'),N_('prefer low HP')]];
 function tuneHp(base,hp0,room,sel){var conds=HPOPT.filter(function(r){return r[3]&&sel.indexOf(r[0])>=0}),high=sel.indexOf('maxhp')>=0&&sel.indexOf('minhp')<0,best=null;
@@ -147,7 +137,6 @@ var EPS=1e-12;
 function numAsc(a,b){return a-b;}
 function zeroV(n){var v=new Array(n);for(var i=0;i<n;i++)v[i]=0;return v;}
 function newP(V){return{f:zeroV(V),g:[]};}
-function copyP(a){return{f:a.f.slice(),g:a.g.slice()};}
 function mergeP(a,b){var f=new Float64Array(a.f.length),i;for(i=0;i<f.length;i++)f[i]=a.f[i]+b.f[i];var g=new Float64Array(a.g.length+b.g.length);g.set(a.g);g.set(b.g,a.g.length);g.sort();return{f:f,g:g};}
 function freezeP(c){c.f=Float64Array.from(c.f);c.g=Float64Array.from(c.g).sort();return c;}
 /* compare the coordinates that rank before the margins */
@@ -286,7 +275,7 @@ function fillSelects(){var keep=function(id,html){var el=$i(id),v=el.value;el.in
  keep('tmWe',pair(WE));keep('tmTe',pair(TE));}
 fillSelects();
 var CK=[['tailwind',N_('Tailwind')],['reflect',N_('Reflect')],['lightScreen',N_('Light Screen')],['auroraVeil',N_('Aurora Veil')],['helpingHand',N_('Helping Hand')],['friendGuard',N_('Friend Guard')]];
-/* autocomplete fatto a mano (le liste del browser danno problemi con le tastiere dei telefoni) */
+/* hand-made autocomplete (the browser's own lists misbehave with phone keyboards) */
 var acBox=document.createElement('div');acBox.id='acbox';acBox.hidden=true;acBox.setAttribute('role','listbox');acBox.setAttribute('aria-label',tr('Suggestions'));document.body.appendChild(acBox);var acIn=null,acAct=-1;
 var acLive=document.createElement('div');acLive.className='sr';acLive.setAttribute('aria-live','polite');document.body.appendChild(acLive);
 var STONES=Object.keys(LOCK_ITEM_LOOKUP).map(function(k){return LOCK_ITEM_LOOKUP[k]}).filter(function(x,i,a){return a.indexOf(x)===i&&ITL.indexOf(x)<0});
@@ -398,7 +387,7 @@ function metaGoals(){var atk=$i('tmOn').checked,spd=$i('tmSpd').checked,kod=$i('
  /* every meta goal is one more item in the exhaustive search: keep the most used ones so the calculation stays within seconds */
  if(gs.length>META_MAX){gs=gs.slice(0,META_MAX);gs.cut=true;}
  return gs;}
-/* tabella di tutti i Pokémon */
+/* table of all Pokémon */
 function amRender(){var q=$i('amQ').value.trim().toLowerCase(),T=$i('amT'),pc=function(m,k,n){return m.pc&&m.pc[k]&&m.pc[k][n]!==undefined?' '+m.pc[k][n]+'%':'';};
  var rows=SPECIES.filter(function(n){return !q||n.toLowerCase().indexOf(q)>=0}).map(function(n){var t=TDATA[n],m=META_BY[n];
   return '<tr><td class="nm"><span class="av xs" data-ini="'+esc(n[0])+'">'+spriteImg(n,'small','')+'</span>'+esc(n)+'</td><td>'+(t?t.u+'% <span class="mu">#'+t.r+'</span>':'')+'</td><td>'+(m?m.ab.slice(0,2).map(function(a){return esc(a)+pc(m,'ab',a)}).join(', '):'')+'</td><td>'+(m?m.it.slice(0,3).map(function(a){return esc(a)+pc(m,'it',a)}).join(', '):'')+'</td><td>'+(m?m.mv.slice(0,4).map(function(a){return esc(a)+pc(m,'mv',a)}).join(', '):'')+'</td><td>'+(m&&m.na?m.na.slice(0,2).map(function(a){return esc(a[0])+' '+a[1]+'%'}).join(', '):'')+'</td></tr>';}).join('');
@@ -470,7 +459,7 @@ function showdownSet(o){var K=[['hp','HP'],['at','Atk'],['df','Def'],['sa','SpA'
 /* Reads a Pokémon Showdown set (the text of Teambuilder → Export). Returns what it understood and warnings about the rest. */
 var DEXN=null;
 function nz(x){return String(x).toLowerCase().replace(/[^a-z0-9]/g,'');}
-function findSpecies(x){if(!DEXN){DEXN={};Object.keys(DEX).forEach(function(k){DEXN[nz(k)]=k;});}
+function findSpecies(x){if(!DEXN){DEXN=Object.create(null);Object.keys(DEX).forEach(function(k){DEXN[nz(k)]=k;});}
  var m=/^(.+?)-Mega(?:-([XYZ]))?$/i.exec(x),c=m?['Mega '+m[1]+(m[2]?' '+m[2].toUpperCase():''),x]:[x];for(var i=0;i<c.length;i++)if(DEXN[nz(c[i])])return DEXN[nz(c[i])];return '';}
 function parseShowdownSet(text){var out={name:'',item:'',ability:'',nature:'',ev:null,moves:[],warn:[]},lines=String(text||'').split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean);
  if(!lines.length){out.warn.push(tr('The text is empty.'));return out;}
