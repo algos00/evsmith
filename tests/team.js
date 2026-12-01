@@ -87,6 +87,41 @@ ok('Dry Skin and Fluffy: a Fire weakness in the team and in the finder alike', (
   assert.strictEqual(T.mult('Fire', ['Grass', 'Poison'], 'Thick Fat'), 1);
 });
 
+ok('contact moves against Fluffy and Aura Guard', () => {
+  const D = ctx.POKEDEX_CHAMPIONS, types = n => [D[n].t1, D[n].t2].filter(Boolean);
+  const hit = (move, sp, ab, target, targetAb) => T.against(T.attacks([{ sp, ab, mv: [move] }]).list[0], types(target), targetAb);
+  /* Houndstone is a Ghost: Fire contact stays neutral, other contact moves are halved */
+  [['Flare Blitz', 1], ['Fire Blast', 2], ['Knock Off', 1], ['Dark Pulse', 2], ['Brave Bird', .5], ['Surf', 1]]
+    .forEach(([move, x]) => assert.strictEqual(hit(move, 'Incineroar', 'Intimidate', 'Houndstone', 'Fluffy'), x, move));
+  assert.strictEqual(hit('Brave Bird', 'Staraptor', 'Intimidate', 'Houndstone', 'Sand Rush'), 1);
+  assert.strictEqual(hit('Brave Bird', 'Staraptor', 'Mold Breaker', 'Houndstone', 'Fluffy'), 1);
+  assert.strictEqual(hit('Brave Bird', 'Decidueye', 'Long Reach', 'Houndstone', 'Fluffy'), 1);
+  assert.strictEqual(T.mult('Fire', types('Houndstone'), 'Fluffy'), 2); assert.strictEqual(T.mult('Dark', types('Houndstone'), 'Fluffy'), 2);
+});
+
+ok('resistance finder agrees with the damage engine on Fluffy, Aura Guard and Long Reach', () => {
+  const D = ctx.POKEDEX_CHAMPIONS, A = ctx.ENG;
+  const poke = (name, ability, move) => A.mkPoke({ name, ability, item: '', nature: 'Serious', status: 'Healthy', sp: { at: 32, sa: 32, df: 0, sd: 0, hp: 0 }, boosts: {}, moves: [move, '', '', ''] });
+  let compared = 0;
+  ['Garchomp', 'Decidueye'].forEach(sp => {
+    const ab = sp === 'Decidueye' ? 'Long Reach' : 'Rough Skin';
+    [['Houndstone', 'Fluffy'], ['Mega Lucario Z', 'Aura Guard']].forEach(([target, guard]) => {
+      Object.keys(ctx.MOVES_CHAMPIONS).forEach(move => {
+        const attack = T.attacks([{ sp, ab, mv: [move] }]).list[0];
+        /* Shell Side Arm makes contact only when it hits physically, which depends on stats the finder does not ask for */
+        if (!attack || attack.flat || move === 'Shell Side Arm') return;
+        const damage = targetAb => { A.mkField({ weather: '', terrain: '' }); const o = A.calc(poke(sp, ab, move), poke(target, targetAb, 'Surf'), true).mine[0]; return o.why ? 0 : Math.max(...o.damage); };
+        const plain = damage('None'), guarded = damage(guard);
+        if (plain < 20 || !guarded) return;
+        const types = [D[target].t1, D[target].t2].filter(Boolean), expected = T.against(attack, types, guard) / T.against(attack, types, 'None');
+        assert(Math.abs(guarded / plain - expected) < expected * .12, `${sp} ${move} on ${target}: engine ${(guarded / plain).toFixed(2)}, finder ${expected}`);
+        compared++;
+      });
+    });
+  });
+  assert(compared > 500, 'compared only ' + compared);
+});
+
 ok('Mega forms and rule checks', () => {
   assert.strictEqual(T.effName('Charizard', 'Charizardite Y'), 'Mega Charizard Y');
   assert.strictEqual(T.effName('Charizard', 'Sitrus Berry'), 'Charizard');

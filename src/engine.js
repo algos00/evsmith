@@ -110,6 +110,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
   if(mv.name==='Flying Press')x*=te('Flying',t);
   eff*=x;});
  if(eff===0)return{r:null,notes:[]};
+ if(abA==='Long Reach'&&mv.makesContact)mv=Object.assign({},mv,{makesContact:false});
  /* Protect stops the move; Piercing Drill and Unseen Fist let a quarter of a contact move through */
  var quarter=false;
  if(FIELD['protect'+dSide]&&!/^(Feint|Phantom Force|Shadow Force|Hyperspace Fury|Hyperspace Hole)$/.test(mv.name)){
