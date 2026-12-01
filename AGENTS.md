@@ -10,7 +10,7 @@ EVSmith: a Stat Point spread optimizer for **Pokémon Champions** (level 50, dou
 Pokémon must survive, KO and outspeed; it finds the 66-point spread (max 32 per stat) that does it: with the fewest points ("Minimum points") or using every
 point for the best margins ("Perfect spread"). Everything runs in the browser; there is no server and no tracking.
 
-- Three tools behind a home screen: **EV Builder** (the optimizer), **Teambuilding** (team editor with partner suggestions) and **Calculator** (damage calculator modelled on Nerd of Now's NCP VGC Damage Calculator). The page always opens on the home screen, also from a share link.
+- Three tools behind a home screen: **EV Builder** (the optimizer), **Teambuilding** (team editor with partner suggestions, and the resistance finder) and **Calculator** (damage calculator modelled on Nerd of Now's NCP VGC Damage Calculator). The page always opens on the home screen, also from a share link.
 - Ships as one HTML file, `dist/EVSmith.html` (about 440 KB), plus `sw.js`, `manifest.webmanifest` and `icons/` next to it
   for the installable/offline version (only used when served over http/https).
 - Repository: `github.com/algos00/evsmith` (public, MIT). Live: https://algos00.github.io/evsmith/ (GitHub Pages).
@@ -44,8 +44,9 @@ point for the best margins ("Perfect spread"). Everything runs in the browser; t
 | `src/ui.js` | optimizer (`solve`, `sv`, `gp`, `ko`, ...), the EV Builder and shared interface |
 | `src/kochance.js` | chance to knock out (`KO`, no DOM): rolls over several turns, hazards, berries, end-of-turn effects |
 | `src/calcui.js` | Calculator interface (`CALCUI`). State key `evsmith.calc.v1`. The tools talk through `EVUI` (`ui.js`), `TEAMUI` (`teamui.js`) and `CALCUI` |
-| `src/teamlogic.js` | Teambuilding suggestions (`TEAM`, no DOM): sub-scores meta / type / roles and their weights |
+| `src/teamlogic.js` | Teambuilding suggestions (`TEAM`, no DOM): sub-scores meta / type / roles and their weights; the resistance finder's ranking (`resist`) |
 | `src/teamui.js` | Teambuilding interface; it uses the helpers `ui.js` exports in `window.EVUI`. State key `evsmith.team.v1` |
+| `src/finderui.js` | resistance finder interface (in Teambuilding). State key `evsmith.finder.v1` |
 | `src/regs.js` | the regulations (dates, Limitless format id, whether statistics are collected); used by the app and by `tools/update-stats.js` |
 | `src/stats/<reg>.js` | usage counts of one regulation, online tournaments and Showdown ladder apart, **generated** by `tools/update-stats.js` |
 | `src/stats.js` | chooses a regulation and a source and derives `TMETA`, `TDATA`, `META`, `TEAMDATA` from its counts (`STATS`, no DOM). The newest regulation is the default at every start |
@@ -101,10 +102,10 @@ are limited by the "how many extra points can the meta use" setting, counted fro
   name. Moving or renaming those breaks every test that loads the app. New functions the tests need go into the `SOLVE`
   export at the bottom of `load.js`.
 - **Translations.** Keys of `I18N_IT` are the exact English strings used in `template.html` (`data-i18n`,
-  `data-i18n-ph`, `data-i18n-title`) and in `ui.js` (`tr()`, `N_()`). Change an English text and its key must change too;
+  `data-i18n-ph`, `data-i18n-title`) and in the scripts (`tr()`, `N_()`). Change an English text and its key must change too;
   `tests/i18n.js` reports missing and unused keys. Game names (Pokémon, moves, abilities, items, natures) stay in English.
 - **Sections:** `<html data-view="home|ev|team|calc">` (CSS shows the matching block); `setView` in `ui.js`. The address is not changed, the history entry holds the section.
-- **Browser storage keys:** `evsmith.state.v1` (saved form), `evsmith.team.v1`, `evsmith.calc.v1`, `evsmith.lang` and `evsmith.stats.v1` (online tournaments or ladder; the old value `official` reads as online; the regulation is not stored on purpose). **Whatever is newly stored must also join the backup** (`EVUI.backup`), and its `clean` must accept old backups. Share links use `#s=`. Changing the state
+- **Browser storage keys:** `evsmith.state.v1` (saved form), `evsmith.team.v1`, `evsmith.finder.v1`, `evsmith.calc.v1`, `evsmith.lang` and `evsmith.stats.v1` (online tournaments or ladder; the old value `official` reads as online; the regulation is not stored on purpose). **Whatever is newly stored must also join the backup** (`EVUI.backup`), and its `clean` must accept old backups. Share links use `#s=`. Changing the state
   format must stay readable by old saved states and old links (`cleanState`, `decodeShare`).
 - **Service worker cache** is named after the version (`evsmith-<version>-shell`); a release invalidates it by itself.
 - **Usage globals change at run time.** `TDATA`, `META` and `TEAMDATA` are replaced when another regulation or source is chosen: read them when needed, or refresh your copy in an `EVUI.onStats` handler.
