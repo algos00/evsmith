@@ -2,9 +2,9 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
-## Unreleased
+## 1.9.0
 
-- Teambuilding: new **resistance finder**. Enter Pokémon and their moves, or copy your team, and get the Pokémon ranked by immunities, immunities to STAB moves, resistances and resistances to STAB moves; it is saved in the browser and included in the backup.
+- Teambuilding: new **resistance finder**. Enter Pokémon and their moves, or copy your team, and get the Pokémon ranked by immunities, immunities to STAB moves, resistances and resistances to STAB moves. Compare the most used Pokémon, every one in the usage data or every one in the game. What you enter is saved in the browser and included in the backup.
 - Fix: partner suggestions and weaknesses now count the Ground immunity of the Eelevate ability.
 
 ## 1.8.1
