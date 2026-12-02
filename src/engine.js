@@ -197,8 +197,8 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  var dm=[],dn=[];
  var db=effB(d,defK);if((d.item==='Grassy Seed'&&tr==='Grassy'&&defK==='df')||(d.item==='Electric Seed'&&tr==='Electric'&&defK==='df')||(d.item==='Misty Seed'&&tr==='Misty'&&defK==='sd')||(d.item==='Psychic Seed'&&tr==='Psychic'&&defK==='sd')){db=Math.min(6,db+1);dn.push(d.item);}if(crit&&db>0)db=0;if(abA==='Unaware'||mv.ignoresDefenseBoosts)db=0;
  var def=Math.floor(d.rawStats[defK]*stg(db));
- if(wx==='Sand'&&d.types.indexOf('Rock')>=0&&defK==='sd')dm.push(6144);
- if(wx==='Snow'&&d.types.indexOf('Ice')>=0&&defK==='df')dm.push(6144);
+ /* Sand and Snow raise the stat itself (rounded on its own); the abilities and items are chained afterwards */
+ if((wx==='Sand'&&d.types.indexOf('Rock')>=0&&defK==='sd')||(wx==='Snow'&&d.types.indexOf('Ice')>=0&&defK==='df'))def=am(def,6144);
  if(defK==='sd'&&d.item==='Assault Vest')dm.push(6144);
  if(defK==='df'&&abD==='Marvel Scale'&&dst){dm.push(6144);dn.push(abD);}
  if(defK==='df'&&abD==='Fur Coat'){dm.push(8192);dn.push(abD);}
