@@ -27,7 +27,7 @@ var ATE={Aerilate:'Flying',Pixilate:'Fairy',Refrigerate:'Ice',Dragonize:'Dragon'
 var WSET={Drought:'Sun',Drizzle:'Rain','Sand Stream':'Sand','Snow Warning':'Snow'}; /* Sand Spit and Seed Sower only trigger when hit: choose them by hand */
 var TSET={'Electric Surge':'Electric','Grassy Surge':'Grassy','Psychic Surge':'Psychic','Misty Surge':'Misty'};
 /* defenders' abilities that Mold Breaker ignores */
-var IGN={Levitate:1,'Volt Absorb':1,'Lightning Rod':1,'Motor Drive':1,'Water Absorb':1,'Dry Skin':1,'Flash Fire':1,'Sap Sipper':1,'Earth Eater':1,Soundproof:1,Bulletproof:1,Multiscale:1,Filter:1,'Solid Rock':1,'Fur Coat':1,'Thick Fat':1,Heatproof:1,'Water Bubble':1,'Marvel Scale':1,'Punk Rock':1,'Purifying Salt':1,Fluffy:1,Unaware:1,'Grass Pelt':1,'Heavy Metal':1,'Light Metal':1,'Shell Armor':1,'Battle Armor':1,'Friend Guard':1,'Mirror Armor':1,'Clear Body':1,'White Smoke':1,'Hyper Cutter':1,'Aura Guard':1};
+var IGN={Levitate:1,'Volt Absorb':1,'Lightning Rod':1,'Motor Drive':1,'Water Absorb':1,'Dry Skin':1,'Storm Drain':1,'Flash Fire':1,'Sap Sipper':1,'Earth Eater':1,Soundproof:1,Bulletproof:1,Multiscale:1,Filter:1,'Solid Rock':1,'Fur Coat':1,'Thick Fat':1,Heatproof:1,'Water Bubble':1,'Marvel Scale':1,'Punk Rock':1,'Purifying Salt':1,Fluffy:1,Unaware:1,'Grass Pelt':1,'Heavy Metal':1,'Light Metal':1,'Shell Armor':1,'Battle Armor':1,'Friend Guard':1,'Mirror Armor':1,'Clear Body':1,'White Smoke':1,'Hyper Cutter':1,'Aura Guard':1};
 var NO_INTI={'Clear Body':1,'White Smoke':1,'Full Metal Body':1,'Hyper Cutter':1,'Inner Focus':1,Oblivious:1,'Own Tempo':1,Scrappy:1};
 
 function mkMove(n,o){var d=MV[n]||{type:'Normal',category:'Status',bp:0},m={};for(var k in d)m[k]=d[k];m.name=n;
@@ -38,6 +38,8 @@ function mkPoke(c){var d=DEX[c.name],p={name:c.name};p.t1=d.t1;p.t2=d.t2||'';p.t
  var s=c.sp||{};p.sps={hp:s.hp||0,at:s.at||0,df:s.df||0,sa:s.sa||0,sd:s.sd||0,sp:s.sp||0};
  p.nature=c.nature||'Hardy';p.maxHP=hpOf(d.bs.hp,p.sps.hp);p.curHP=c.curHP?Math.max(1,Math.min(p.maxHP,Math.round(c.curHP))):p.maxHP;p.noInti=!!c.noInti;
  p.rawStats={};p.boosts={};K5.forEach(function(k){p.rawStats[k]=statOf(d.bs[k],p.sps[k],p.nature,k);p.boosts[k]=(c.boosts&&c.boosts[k])||0;});
+ /* Commander: Tatsugiri inside Dondozo's mouth gives Dondozo +2 in every stat, and it is hit as a single target */
+ p.commander=c.commander===true&&c.name==='Dondozo';if(p.commander)K5.forEach(function(k){p.boosts[k]=Math.min(6,p.boosts[k]+2);});
  p.ab=c.ability||d.ab||'';p.ability=p.ab;var lk=LOCK[c.name];p.item=lk!==undefined?lk:(c.item||'');
  p.status=c.status||'Healthy';p.weight=d.w||1;p.abOn=!!c.abOn;p.fainted=Math.max(0,Math.min(5,+c.fainted||0));
  var ms=(c.moves||[]).map(function(x){return typeof x==='string'?mkMove(x):mkMove(x.name,x)});p.moves=ms;return p;}
@@ -92,7 +94,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(!grav&&(abD==='Levitate'||abD==='Eelevate')&&type==='Ground')imm=true;
  if(!grav&&d.item==='Air Balloon'&&type==='Ground')imm=true;
  if((abD==='Volt Absorb'||abD==='Lightning Rod'||abD==='Motor Drive')&&type==='Electric')imm=true;
- if((abD==='Water Absorb'||abD==='Dry Skin')&&type==='Water')imm=true;
+ if((abD==='Water Absorb'||abD==='Dry Skin'||abD==='Storm Drain')&&type==='Water')imm=true;
  if(abD==='Flash Fire'&&type==='Fire')imm=true;
  if(abD==='Sap Sipper'&&type==='Grass')imm=true;
  if(abD==='Earth Eater'&&type==='Ground')imm=true;
@@ -178,6 +180,10 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if((LOWHP[atkAb]===type&&(a.abOn||a.curHP*3<=a.maxHP))||(a.abOn&&atkAb==='Flash Fire'&&type==='Fire')){am_.push(6144);notes.push(atkAb);}
  if(a.abOn&&atkAb==='Stakeout'){am_.push(8192);notes.push(atkAb);}
  if(physical&&atkAb==='Guts'&&a.status!=='Healthy'){am_.push(6144);notes.push(atkAb);}
+ if(physical&&atkAb==='Toxic Boost'&&(a.status==='Poisoned'||a.status==='Badly Poisoned')){am_.push(8192);notes.push(atkAb);}
+ if(type==='Electric'&&atkAb==='Transistor'){am_.push(5325);notes.push(atkAb);}
+ if(type==='Dragon'&&atkAb==="Dragon's Maw"){am_.push(6144);notes.push(atkAb);}
+ if(physical&&a.item==='Choice Band'||!physical&&a.item==='Choice Specs'){am_.push(6144);notes.push(a.item);}
  if(!physical&&atkAb==='Solar Power'&&wx==='Sun'){am_.push(6144);notes.push(atkAb);}
  if(atkAb==='Fire Mane'&&type==='Fire'){am_.push(6144);notes.push(atkAb);}
  if(atkAb==='Water Bubble'&&type==='Water'){am_.push(8192);notes.push(atkAb);}
@@ -193,13 +199,14 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  var def=Math.floor(d.rawStats[defK]*stg(db));
  if(wx==='Sand'&&d.types.indexOf('Rock')>=0&&defK==='sd')dm.push(6144);
  if(wx==='Snow'&&d.types.indexOf('Ice')>=0&&defK==='df')dm.push(6144);
+ if(defK==='sd'&&d.item==='Assault Vest')dm.push(6144);
  if(defK==='df'&&abD==='Marvel Scale'&&dst){dm.push(6144);dn.push(abD);}
  if(defK==='df'&&abD==='Fur Coat'){dm.push(8192);dn.push(abD);}
  if(defK==='df'&&abD==='Grass Pelt'&&tr==='Grassy'){dm.push(6144);dn.push(abD);}
  def=Math.max(1,am(def,chain(dm)));
  /* base damage */
  var base=Math.floor(Math.floor(Math.floor(2*50/5+2)*bp*atk/def)/50)+2;
- if((mv.isSpread||(n==='Expanding Force'&&tr==='Psychic'&&grounded(a,false)))&&FIELD.spread!==false)base=am(base,3072);
+ if((mv.isSpread||(n==='Expanding Force'&&tr==='Psychic'&&grounded(a,false)))&&FIELD.spread!==false&&!d.commander)base=am(base,3072);
  if(child)base=am(base,1024); /* Parental Bond's second hit: 25% of the base damage, before the random roll */
  if((wx==='Sun'&&type==='Fire')||(wx==='Rain'&&type==='Water'))base=am(base,6144);
  else if((wx==='Sun'&&type==='Water')||(wx==='Rain'&&type==='Fire'))base=am(base,2048);

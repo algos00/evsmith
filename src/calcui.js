@@ -19,7 +19,7 @@ function has(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
 function isMon(n){return has(DEX,n);}
 function isMove(n){return has(MV,n);}
 function blankMove(){return{n:'',bp:0,ty:'',cat:'',crit:false,hits:0};}
-function blankMon(){return{sp:'',ab:'',it:'',na:'Hardy',st:'Healthy',tox:1,abOn:false,fainted:0,inti:true,cur:0,pts:{hp:0,at:0,df:0,sa:0,sd:0,sp:0},bo:{at:0,df:0,sa:0,sd:0,sp:0},mv:[blankMove(),blankMove(),blankMove(),blankMove()],link:null};}
+function blankMon(){return{sp:'',ab:'',it:'',na:'Hardy',st:'Healthy',tox:1,abOn:false,fainted:0,inti:true,cm:false,cur:0,pts:{hp:0,at:0,df:0,sa:0,sd:0,sp:0},bo:{at:0,df:0,sa:0,sd:0,sp:0},mv:[blankMove(),blankMove(),blankMove(),blankMove()],link:null};}
 function blankSide(){var o={spikes:0};SIDE.forEach(function(x){o[x[0]]=false});return o;}
 function blankState(){return{v:1,fmt:'d',we:'auto',te:'auto',aura:false,grav:false,side:[blankSide(),blankSide()],mon:[blankMon(),blankMon()],sel:[0,0]};}
 var st=blankState();
@@ -31,7 +31,7 @@ function keys(list){return list.map(function(x){return x[0]});}
 function cleanMon(raw){var o=blankMon();if(!raw||typeof raw!=='object')return o;
  o.sp=typeof raw.sp==='string'?raw.sp.slice(0,40):'';
  o.ab=pick(ABILITIES_CHAMPIONS,raw.ab,'');o.it=typeof raw.it==='string'&&(U.items.indexOf(raw.it)>=0)?raw.it:'';
- o.na=has(NATURES,raw.na)?raw.na:'Hardy';o.st=pick(U.STA,raw.st,'Healthy');o.tox=int(raw.tox,1,15,1);o.abOn=raw.abOn===true;o.fainted=int(raw.fainted,0,5,0);o.inti=raw.inti!==false;o.cur=int(raw.cur,0,999,0);
+ o.na=has(NATURES,raw.na)?raw.na:'Hardy';o.st=pick(U.STA,raw.st,'Healthy');o.tox=int(raw.tox,1,15,1);o.abOn=raw.abOn===true;o.fainted=int(raw.fainted,0,5,0);o.inti=raw.inti!==false;o.cm=raw.cm===true&&raw.sp==='Dondozo';o.cur=int(raw.cur,0,999,0);
  STATS.forEach(function(k){o.pts[k[0]]=int(raw.pts&&raw.pts[k[0]],0,32,0)});BOOSTS.forEach(function(k){o.bo[k]=int(raw.bo&&raw.bo[k],-6,6,0)});
  o.mv=[0,1,2,3].map(function(i){var m=raw.mv&&raw.mv[i],b=blankMove();if(!m||typeof m!=='object')return b;b.n=typeof m.n==='string'?m.n.slice(0,40):'';b.bp=int(m.bp,0,999,0);b.ty=pick(A.TYPES,m.ty,'');b.cat=pick(keys(CATS),m.cat,'');b.crit=m.crit===true;b.hits=int(m.hits,0,10,0);return b;});
  var l=raw.link;if(l&&typeof l==='object')o.link={t:int(l.t,0,99,0),s:int(l.s,0,5,0)};
@@ -54,14 +54,14 @@ function toSet(i){var m=st.mon[i];return{sp:m.sp,it:m.it,ab:m.ab,na:m.na,st:m.st
 /* a new species starts empty: only what the game forces (Mega Stone, single ability) is filled in */
 function newSpecies(name){var m=blankMon();m.sp=name;if(isMon(name)){if(LOCK_ITEM_LOOKUP[name])m.it=LOCK_ITEM_LOOKUP[name];if(DEX[name].abs.length===1)m.ab=DEX[name].abs[0];}return m;}
 function formsOf(n){var key=T.baseKey(n);if(key==='Porygon')return[];return Object.keys(DEX).filter(function(x){return T.baseKey(x)===key});}
-function changeForme(m,n){var d=DEX[n],wasStone=!!LOCK_ITEM_LOOKUP[m.sp];m.sp=n;if(d.abs.indexOf(m.ab)<0)m.ab=d.abs.length===1?d.abs[0]:'';m.it=LOCK_ITEM_LOOKUP[n]||(wasStone?'':m.it);m.abOn=false;m.cur=0;}
+function changeForme(m,n){var d=DEX[n],wasStone=!!LOCK_ITEM_LOOKUP[m.sp];m.sp=n;if(d.abs.indexOf(m.ab)<0)m.ab=d.abs.length===1?d.abs[0]:'';m.it=LOCK_ITEM_LOOKUP[n]||(wasStone?'':m.it);m.abOn=false;m.cm=false;m.cur=0;}
 
 /* ---------- calculation ---------- */
 function fieldCfg(){var f={weather:st.we,terrain:st.te,singles:st.fmt==='s',spread:st.fmt!=='s',gravity:st.grav,fairyAura:st.aura};
  ['L','R'].forEach(function(s,i){ENGINE_SIDE.forEach(function(k){if(st.side[i][k])f[k+s]=1});});return f;}
 function maxHP(m){return A.hpOf(DEX[m.sp].bs.hp,m.pts.hp);}
 function curHP(m){var x=maxHP(m);return m.cur&&m.cur<x?m.cur:x;}
-function engineMon(m){return A.mkPoke({name:m.sp,ability:m.ab||'None',item:m.it,nature:m.na,status:m.st,sp:m.pts,boosts:m.bo,abOn:m.abOn,fainted:m.fainted,curHP:curHP(m),noInti:!m.inti,
+function engineMon(m){return A.mkPoke({name:m.sp,ability:m.ab||'None',item:m.it,nature:m.na,status:m.st,sp:m.pts,boosts:m.bo,abOn:m.abOn,fainted:m.fainted,curHP:curHP(m),noInti:!m.inti,commander:m.cm===true&&m.sp==='Dondozo',
   moves:m.mv.map(function(x){return{name:isMove(x.n)?x.n:'(No Move)',bp:x.bp,type:x.ty,category:x.cat,crit:x.crit,hits:x.hits}})});}
 function compute(){if(!isMon(st.mon[0].sp)||!isMon(st.mon[1].sp))return null;A.mkField(fieldCfg());var p=[engineMon(st.mon[0]),engineMon(st.mon[1])],r=A.calc(p[0],p[1],true);return{p:p,r:r,out:[r.mine,r.theirs]};}
 function moveCat(m){return m.cat||(MV[m.n]?MV[m.n].category:'Status');}
@@ -153,6 +153,7 @@ function panel(i){var m=st.mon[i],d=isMon(m.sp)?DEX[m.sp]:null,title='<h2 id="ca
   field_(tr('Status'),select('st',i,U.STA.map(function(s){return[s,tr(s)]}),m.st,tr('Status')))+'</div>'+
   (m.st==='Badly Poisoned'?field_(tr('Turns badly poisoned'),select('tox',i,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map(function(n){return[n,String(n)]}),m.tox,tr('Turns badly poisoned'))):'')+
   U.sitBlock(m.ab,m.abOn,m.fainted,{on:'data-cf="abOn"',fa:'data-cf="fainted"'})+
+  (m.sp==='Dondozo'?'<div class="sit"><label class="ck"><input type="checkbox" data-cf="cm"'+(m.cm?' checked':'')+'> '+esc(tr('Tatsugiri is in its mouth (Commander): +2 in every stat, and spread moves hit it as a single target'))+'</label></div>':'')+
   (m.ab==='Intimidate'?'<div class="sit"><label class="ck"><input type="checkbox" data-cf="inti"'+(m.inti?' checked':'')+'> '+esc(tr('Intimidate lowers the other Pokémon’s Attack'))+'</label></div>':'')+
   hpBlock(m,i)+'<div class="cm-moves"><label>'+esc(tr('Moves'))+'</label>'+m.mv.map(function(x,j){return moveRow(m,x,i,j)}).join('')+'</div>'+io+
   '<div class="cm-send"><label>'+esc(tr('Save to team'))+'</label><div class="cm-save"><select data-cf="dest" aria-label="'+esc(tr('{0}, Pokémon {1}',[tr('Save to team'),i+1]))+'">'+window.TEAMUI.destinations(m.sp,m.link)+'</select><button type="button" class="mini" data-act="saveteam">'+esc(tr('Save'))+'</button></div><button type="button" class="add" data-act="toev">'+esc(tr('Use {0} in the EV Builder',[m.sp]))+'</button></div>';}
@@ -198,7 +199,7 @@ $i('viewCalc').addEventListener('change',function(e){var t=e.target,cf=t.dataset
   if(cf==='load'){loadChoice(i,v);return;}
   if(cf==='forme'){changeForme(m,v);save();redraw(i);return;}
   if(cf==='na'||cf==='ab'||cf==='it'||cf==='st'){m[cf]=v;if(cf==='ab'){m.abOn=false;m.fainted=0;}save();redraw(i);return;}
-  if(cf==='tox')m.tox=+v;else if(cf==='abOn'||cf==='inti')m[cf]=on;else if(cf==='fainted')m.fainted=+v;
+  if(cf==='tox')m.tox=+v;else if(cf==='abOn'||cf==='inti'||cf==='cm')m[cf]=on;else if(cf==='fainted')m.fainted=+v;
   else if(cf.slice(0,3)==='bo_')m.bo[cf.slice(3)]=+v;
   else if(cf.slice(0,2)==='mv'){var j=+cf.slice(2),name=canon(Object.keys(MV),v);if(name!==m.mv[j].n){m.mv[j]=blankMove();m.mv[j].n=name;
    /* the result on screen stays where it is; the new move is shown only if there was none */

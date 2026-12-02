@@ -20,9 +20,9 @@ function cls(x){return x>1?'p':(x<1?'m':'n');}
 var NATS=NAT.filter(function(n){var m=NATURES[n];return m[0]&&m[0]!==m[1]}).concat(['Hardy']);
 
 /* ---------- engine ---------- */
-function mkMe(M,sp,nat,mv,bo){return A.mkPoke({name:M.name,ability:M.ability,item:M.item,nature:nat,sp:sp,boosts:bo||{},status:M.status,abOn:M.abOn,fainted:M.fainted,moves:mv||[]});}
+function mkMe(M,sp,nat,mv,bo){return A.mkPoke({commander:M.cm===true,name:M.name,ability:M.ability,item:M.item,nature:nat,sp:sp,boosts:bo||{},status:M.status,abOn:M.abOn,fainted:M.fainted,moves:mv||[]});}
 function myBoost(g){var m=MV[g.mv]||{},k=g.mv==='Body Press'?'df':(m.category==='Special'?'sa':'at'),o={};o[k]=+g.mbo||0;return o;}
-function mkOpp(o,mv){return A.mkPoke({name:o.name,ability:o.ability,item:o.item,nature:o.nature,sp:o.sp,boosts:o.boosts||{},status:o.status,abOn:o.abOn,fainted:o.fainted,moves:mv?[{name:mv.move,crit:mv.crit,hits:mv.hits}]:[]});}
+function mkOpp(o,mv){return A.mkPoke({commander:o.cm===true,name:o.name,ability:o.ability,item:o.item,nature:o.nature,sp:o.sp,boosts:o.boosts||{},status:o.status,abOn:o.abOn,fainted:o.fainted,moves:mv?[{name:mv.move,crit:mv.crit,hits:mv.hits}]:[]});}
 function norm(d){return typeof d==='number'?[d]:d;}
 function sv(M,sp,nat,att){A.mkField(att.fo||FOG);var me=mkMe(M,sp,nat,undefined,att.mbo),o=mkOpp(att.opp,att),r=A.calc(me,o),x=r.theirs[0];return{rolls:norm(x.damage),lists:(x.parts&&x.parts.length?x.parts:[norm(x.damage)]),hp:me.maxHP,desc:x.description,me:me};}
 function conv(lists,hp,surv){var m=new Map([[0,1]]);lists.forEach(function(L){var n=new Map();m.forEach(function(c,v){L.forEach(function(x){n.set(v+x,(n.get(v+x)||0)+c)})});m=n});var t=0,ok=0;m.forEach(function(c,v){t+=c;if(surv?v<hp:v>=hp)ok+=c});return ok/t;}
@@ -320,15 +320,17 @@ var SIT={Blaze:N_('Its HP is at 1/3 or less (Fire moves ×1.5)'),Torrent:N_('Its
 function sitBlock(ab,on,fainted,at){if(!SIT[ab])return '';
  if(ab==='Supreme Overlord')return '<div class="sit"><label>'+esc(tr(SIT[ab]))+'</label><select '+at.fa+'>'+[0,1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(+fainted===n?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>';
  return '<div class="sit"><label class="ck"><input type="checkbox" '+at.on+(on?' checked':'')+'> '+esc(tr(SIT[ab]))+'</label></div>';}
-var mySit={on:false,fa:0};
+var mySit={on:false,fa:0,cm:false};
+var CMTXT=N_('Tatsugiri is in its mouth (Commander): +2 in every stat, and spread moves hit it as a single target');
+function cmBlock(sp,on,at){return sp==='Dondozo'?'<div class="sit"><label class="ck"><input type="checkbox" '+at+(on?' checked':'')+'> '+esc(tr(CMTXT))+'</label></div>':'';}
 function defAb(sp){var m=META_BY[sp],a=m?metaSet(m).ab:'';return a||DEX[sp].ab;}
 var lastMe='';
-function drawMySit(){$i('mSit').innerHTML=sitBlock($i('mAb').value,mySit.on,mySit.fa,{on:'id="mAbOn"',fa:'id="mFaint"'});}
-$i('mSp').onchange=function(){var d=DEX[this.value];if(!d)return;$i('mAb').innerHTML=abOpts(this.value,defAb(this.value));mySit.on=false;drawMySit();$i('mIt').disabled=itemLocked(this.value);
+function drawMySit(){$i('mSit').innerHTML=sitBlock($i('mAb').value,mySit.on,mySit.fa,{on:'id="mAbOn"',fa:'id="mFaint"'})+cmBlock($i('mSp').value.trim(),mySit.cm,'id="mCm"');}
+$i('mSp').onchange=function(){var d=DEX[this.value];if(!d)return;$i('mAb').innerHTML=abOpts(this.value,defAb(this.value));mySit.on=false;mySit.cm=false;drawMySit();$i('mIt').disabled=itemLocked(this.value);
  if(this.value!==lastMe){lastMe=this.value;$i('mIt').value='';$i('mNa').value='*';$i('mSt').value='Healthy';['hp','at','df','sa','sd','sp'].forEach(function(k){$i('lk_'+k).value='';});}};
 var BO=[['6','+6'],['5','+5'],['4','+4'],['3','+3'],['2','+2'],['1','+1'],['0','0'],['-1','−1'],['-2','−2'],['-3','−3'],['-4','−4'],['-5','−5'],['-6','−6']],goals=[];
 var THR=[];for(var q=16;q>=1;q--)THR.push([String(q/16),q===16?N_('100% (always)'):(q*6.25)+'%']);
-function newGoal(t){return{f:{weather:'auto',terrain:'auto'},note:'',t:t,sp:'',ab:'',it:'',na:'Hardy',st:'Healthy',mv:'',spA:32,hp:0,df:0,sd:0,spe:t==='spd'?32:0,bo:0,mbo:0,thr:'1',w:'10',join:false,mode:'over',pct:100,set:'',crit:false,hits:0,db:0,sb:0,abOn:false,fainted:0};}
+function newGoal(t){return{f:{weather:'auto',terrain:'auto'},note:'',t:t,sp:'',ab:'',it:'',na:'Hardy',st:'Healthy',mv:'',spA:32,hp:0,df:0,sd:0,spe:t==='spd'?32:0,bo:0,mbo:0,thr:'1',w:'10',join:false,mode:'over',pct:100,set:'',crit:false,hits:0,db:0,sb:0,abOn:false,fainted:0,cm:false};}
 function sel(i,k,arr,cur){return '<select data-i="'+i+'" data-k="'+k+'">'+arr.map(function(x){return '<option value="'+x[0]+'"'+(String(x[0])===String(cur)?' selected':'')+'>'+esc(tr(x[1]))+'</option>'}).join('')+'</select>';}
 function num(i,k,v,mx){return '<input type="number" min="0" max="'+(mx||32)+'" data-i="'+i+'" data-k="'+k+'" value="'+v+'">';}
 function moveExtras(g,i){var h='<label class="ck"><input type="checkbox" data-i="'+i+'" data-k="crit"'+(g.crit?' checked':'')+'> '+tr('Critical hit')+'</label>',m=MV[g.mv];
@@ -350,6 +352,7 @@ function card(g,i){var T={surv:'🛡️ '+tr('Survive'),ko:'⚔️ '+tr('Get a K
  h+=oppHead(g,i)+metaBtn(g,i);
  h+='<div class="g2"><div><label>'+tr('Ability')+'</label><select data-i="'+i+'" data-k="ab">'+abOpts(g.sp,g.ab,true)+'</select></div><div><label>'+tr('Item')+'</label><select data-i="'+i+'" data-k="it"'+(itemLocked(g.sp)?' disabled':'')+'>'+opts(ITL,g.it,tr('(no item)'))+'</select></div></div>';
  if(g.t==='surv')h+=sitBlock(g.ab,g.abOn,g.fainted,{on:'data-i="'+i+'" data-k="abOn"',fa:'data-i="'+i+'" data-k="fainted"'});
+ h+=cmBlock(g.sp,g.cm,'data-i="'+i+'" data-k="cm"');
  h+='<div class="g2"><div><label>'+tr('Nature')+'</label><select data-i="'+i+'" data-k="na">'+NAT.map(function(n){return '<option value="'+n+'"'+(n===g.na?' selected':'')+'>'+natLab(n)+'</option>'}).join('')+'</select></div><div><label>'+tr('Status')+'</label><select data-i="'+i+'" data-k="st">'+opts(STA,g.st,undefined,tr)+'</select></div></div>';
  if(g.t==='surv')h+='<label>'+tr('Opponent’s move')+'</label><input class="ac" data-ac="move" data-ms="opp" autocomplete="off" autocapitalize="off" spellcheck="false" data-i="'+i+'" data-k="mv" value="'+esc(g.mv)+'" placeholder="'+esc(tr('e.g. {0}',['Wood Hammer']))+'"><div class="g2"><div><label>'+(g.mv==='Body Press'?tr('Their Defense points'):tr('Attack points'))+'</label>'+num(i,'spA',g.spA)+'</div><div><label>'+(g.mv==='Body Press'?tr('Their def boost'):tr('Attack boost'))+'</label>'+sel(i,'bo',BO,g.bo)+'</div></div><div class="g2"><div><label>'+tr('Your Def boost')+'</label>'+sel(i,'db',BO,g.db)+'</div><div><label>'+tr('Your SpD boost')+'</label>'+sel(i,'sb',BO,g.sb)+'</div></div>'+moveExtras(g,i);
  if(g.t==='ko')h+='<label>'+tr('Your move')+'</label><input class="ac" data-ac="move" data-ms="me" autocomplete="off" autocapitalize="off" spellcheck="false" data-i="'+i+'" data-k="mv" value="'+esc(g.mv)+'" placeholder="'+esc(tr('e.g. {0}',['Flare Blitz']))+'"><p class="mu">'+tr('Your Atk/SpA points: set them in section 1 if you want them fixed (empty = the app finds the minimum).')+'</p><div class="g3"><div><label>HP</label>'+num(i,'hp',g.hp)+'</div><div><label>Def</label>'+num(i,'df',g.df)+'</div><div><label>SpD</label>'+num(i,'sd',g.sd)+'</div></div><div class="g3"><div><label>'+tr('HP left %')+'</label>'+num(i,'pct',g.pct,100)+'</div><div><label>'+tr('Their def boost')+'</label>'+sel(i,'bo',BO,g.bo)+'</div><div><label>'+tr('Your boost')+'</label>'+sel(i,'mbo',BO,g.mbo)+'</div></div>'+moveExtras(g,i);
@@ -430,7 +433,7 @@ function cleanGoal(g){if(!g||['surv','ko','spd'].indexOf(g.t)<0)return null;var 
  o.sp=DEX[g.sp]?g.sp:'';o.ab=g.ab&&ABL.indexOf(g.ab)>=0?g.ab:'';o.it=g.it&&ITL.indexOf(g.it)>=0?g.it:'';o.na=pickOf(Object.keys(NATURES),g.na,'Hardy');o.st=pickOf(STA,g.st,'Healthy');
  o.mv=MV[g.mv]?g.mv:'';o.spA=intOf(g.spA,0,32,32);o.hp=intOf(g.hp,0,32,0);o.df=intOf(g.df,0,32,0);o.sd=intOf(g.sd,0,32,0);o.spe=intOf(g.spe,0,32,o.spe);o.pct=intOf(g.pct,0,100,100);
  o.bo=intOf(g.bo,-6,6,0);o.mbo=intOf(g.mbo,-6,6,0);o.hits=intOf(g.hits,0,5,0);o.thr=pickOf(ok(THR),String(g.thr),'1');o.w=pickOf(['1000','10','1'],String(g.w),'10');
- o.mode=pickOf(['over','under'],g.mode,'over');o.join=g.join===true;o.abOn=g.abOn===true;o.fainted=intOf(g.fainted,0,5,0);o.crit=g.crit===true;o.db=intOf(g.db,-6,6,0);o.sb=intOf(g.sb,-6,6,0);
+ o.mode=pickOf(['over','under'],g.mode,'over');o.join=g.join===true;o.abOn=g.abOn===true;o.cm=g.cm===true&&g.sp==='Dondozo';o.fainted=intOf(g.fainted,0,5,0);o.crit=g.crit===true;o.db=intOf(g.db,-6,6,0);o.sb=intOf(g.sb,-6,6,0);
  o.f={weather:pickOf(ok(WE),f.weather,'auto'),terrain:pickOf(ok(TE),f.terrain,'auto')};
  CK.forEach(function(c){['L','R'].forEach(function(sd){if(f[c[0]+sd]===true)o.f[c[0]+sd]=true;});});
  if(g.hh===true)o.f.helpingHandL=true; /* older saves had a separate "Count Helping Hand" box on KO goals */
@@ -446,7 +449,7 @@ function legacyOrder(gs){var bl=blocksOf(gs).map(function(b,i){return{b:b,i:i,w:
 function cleanState(raw){if(!raw||typeof raw!=='object'||raw.v!==1)return null;var m=raw.m||{},t=raw.t||{},lk={};
  ['hp','at','df','sa','sd','sp'].forEach(function(k){var v=m.lk&&m.lk[k];lk[k]=v===''||v==null?'':intOf(v,0,32,'');});
  var sp=DEX[m.sp]?m.sp:'Incineroar';
- return{v:1,m:{sp:sp,ab:m.ab&&ABL.indexOf(m.ab)>=0?m.ab:DEX[sp].ab,it:m.it&&ITL.indexOf(m.it)>=0?m.it:'',na:m.na==='*'?'*':pickOf(Object.keys(NATURES),m.na,'*'),st:pickOf(STA,m.st,'Healthy'),fm:pickOf(['smart','bulk','resist','offense','speed','none'],m.fm,'smart'),pm:pickOf(['min','perfect'],m.pm,'min'),abOn:m.abOn===true&&!!SIT[m.ab&&ABL.indexOf(m.ab)>=0?m.ab:DEX[sp].ab],fainted:intOf(m.fainted,0,5,0),ho:(Array.isArray(m.ho)?m.ho:[]).filter(function(k,i,a){return HPOPT.some(function(r){return r[0]===k})&&a.indexOf(k)===i}).filter(function(k,i,a){return !(k==='minhp'&&a.indexOf('maxhp')>=0)}),lk:lk},
+ return{v:1,m:{sp:sp,ab:m.ab&&ABL.indexOf(m.ab)>=0?m.ab:DEX[sp].ab,it:m.it&&ITL.indexOf(m.it)>=0?m.it:'',na:m.na==='*'?'*':pickOf(Object.keys(NATURES),m.na,'*'),st:pickOf(STA,m.st,'Healthy'),fm:pickOf(['smart','bulk','resist','offense','speed','none'],m.fm,'smart'),pm:pickOf(['min','perfect'],m.pm,'min'),abOn:m.abOn===true&&!!SIT[m.ab&&ABL.indexOf(m.ab)>=0?m.ab:DEX[sp].ab],fainted:intOf(m.fainted,0,5,0),cm:m.cm===true&&sp==='Dondozo',ho:(Array.isArray(m.ho)?m.ho:[]).filter(function(k,i,a){return HPOPT.some(function(r){return r[0]===k})&&a.indexOf(k)===i}).filter(function(k,i,a){return !(k==='minhp'&&a.indexOf('maxhp')>=0)}),lk:lk},
   t:{on:t.on===true,spd:t.spd===true,ko:t.ko===true,kb:pickOf(['0','16','32'],String(t.kb),'16'),kt:pickOf(['1','0.5','0.25'],String(t.kt),'1'),kp:pickOf(['100','75','50','33'],String(t.kp),'50'),n:pickOf(['5','8','10','12','15','20','25','40','60'],String(t.n),'12'),m:pickOf(['1','2','3'],String(t.m),'2'),nat:pickOf(['off','neu'],t.nat,'off'),we:pickOf(WE.map(function(x){return x[0]}),t.we,'auto'),te:pickOf(TE.map(function(x){return x[0]}),t.te,'auto'),b:pickOf(['12','24','36','66'],String(t.b),'24')},
   g:(function(gs){return raw.o===2?gs:legacyOrder(gs);})((Array.isArray(raw.g)?raw.g.slice(0,30):[]).map(cleanGoal).filter(Boolean)),o:2};}
 function encodeShare(st){return b64enc(JSON.stringify(st));}
@@ -488,7 +491,7 @@ $i('goals').onchange=function(e){if(drawing)return;var t=e.target,i=t.dataset.i;
  if(k.indexOf('f.')===0){g.f=g.f||newField();g.f[k.slice(2)]=t.type==='checkbox'?t.checked:t.value;var dt=t.closest('details'),sm=dt&&dt.querySelector('summary');if(sm)sm.innerHTML=tr('Field, Weather &amp; Multiplicator')+esc(fieldSummary(g.f));return;}
  if(t.type==='checkbox'){g[k]=t.checked;draw();return;}
  var v=t.value;if(['spA','hp','df','sd','spe','pct'].indexOf(k)>=0)v=Math.max(0,Math.min(k==='pct'?100:32,+v||0));if(k==='bo'||k==='mbo'||k==='db'||k==='sb')v=+v;g[k]=v;
- if(k==='sp'){if(DEX[v]&&v!==prevSp){var nd=newGoal(g.t);g.ab='';g.it='';g.na='Hardy';g.st='Healthy';g.spA=nd.spA;g.hp=nd.hp;g.df=nd.df;g.sd=nd.sd;g.spe=nd.spe;g.bo=0;g.mbo=0;g.abOn=false;g.fainted=0;g.note='';fillFromMeta(g);}draw();}
+ if(k==='sp'){if(DEX[v]&&v!==prevSp){var nd=newGoal(g.t);g.ab='';g.it='';g.na='Hardy';g.st='Healthy';g.spA=nd.spA;g.hp=nd.hp;g.df=nd.df;g.sd=nd.sd;g.spe=nd.spe;g.bo=0;g.mbo=0;g.abOn=false;g.cm=false;g.fainted=0;g.note='';fillFromMeta(g);}draw();}
  if(k==='fainted')g.fainted=Math.max(0,Math.min(5,+v||0));
  if(k==='ab'){g.abOn=false;draw();}
  if(k==='mv'){draw();}
@@ -510,11 +513,11 @@ function oppCfg(g){var sp={hp:0,at:0,df:0,sa:0,sd:0,sp:0},bo={};
  if(g.t==='surv'){var m=MV[g.mv],k=g.mv==='Body Press'?'df':m&&m.category==='Special'?'sa':'at';sp[k]=g.spA;bo[k]=g.bo;} /* Body Press hits with the attacker's Defense */
  if(g.t==='ko'){sp.hp=g.hp;sp.df=g.df;sp.sd=g.sd;bo={df:g.bo,sd:g.bo};}
  if(g.t==='spd'){sp.sp=g.spe;bo={sp:g.bo};}
- return{name:g.sp,ability:g.ab||'None',item:g.it,nature:g.na,status:g.st||'Healthy',sp:sp,boosts:bo,abOn:!!g.abOn,fainted:+g.fainted||0};}
+ return{name:g.sp,ability:g.ab||'None',item:g.it,nature:g.na,status:g.st||'Healthy',sp:sp,boosts:bo,abOn:!!g.abOn,cm:g.cm===true&&g.sp==='Dondozo',fainted:+g.fainted||0};}
 function err(m){var r=$i('res');r.hidden=false;r.innerHTML='<p class="bad">'+m+'</p>';}
 function fail(m){err(m);return null;}
 function gather(){
- var M={name:$i('mSp').value.trim(),ability:$i('mAb').value,item:$i('mIt').value,nature:$i('mNa').value,status:$i('mSt').value,fm:$i('fm').value,pm:$i('pm').value,abOn:mySit.on,fainted:mySit.fa,hpOpt:hpOptSel(),lock:{}};
+ var M={name:$i('mSp').value.trim(),ability:$i('mAb').value,item:$i('mIt').value,nature:$i('mNa').value,status:$i('mSt').value,fm:$i('fm').value,pm:$i('pm').value,abOn:mySit.on,fainted:mySit.fa,cm:mySit.cm&&$i('mSp').value.trim()==='Dondozo',hpOpt:hpOptSel(),lock:{}};
  var lsum=0;['hp','at','df','sa','sd','sp'].forEach(function(k){var v=$i('lk_'+k).value;M.lock[k]=v===''?null:Math.max(0,Math.min(32,+v||0));lsum+=M.lock[k]||0;});
  if(lsum>66)return fail(tr('The fixed points add up to more than 66.'));
  if(!DEX[M.name])return fail(tr('Pick a valid Pokémon for your own Pokémon (choose from the list).'));
@@ -585,7 +588,7 @@ function metaInfo(){var m=window.TMETA,el=$i('metaTxt');if(!m){el.textContent=tr
  else text=tr('{0}, online tournaments (Limitless TCG, {6}+ players): {1} teams from {2} events played from {3} to {4}, collected on {5}.',[reg,num(m.teams),num(m.events),metaDate(m.from),metaDate(m.to),metaDate(m.date),m.minPlayers]);
  el.textContent=text+' '+tr('Only counts are stored; where there is no reliable data, the field is left empty.');}
 metaInfo();
-$i('mSp').value='Incineroar';$i('mSp').onchange();$i('mAb').onchange=function(){mySit.on=false;drawMySit();};$i('mSit').addEventListener('change',function(e){if(e.target.id==='mAbOn')mySit.on=e.target.checked;if(e.target.id==='mFaint')mySit.fa=+e.target.value;});drawMySit();draw();
+$i('mSp').value='Incineroar';$i('mSp').onchange();$i('mAb').onchange=function(){mySit.on=false;drawMySit();};$i('mSit').addEventListener('change',function(e){if(e.target.id==='mAbOn')mySit.on=e.target.checked;if(e.target.id==='mCm')mySit.cm=e.target.checked;if(e.target.id==='mFaint')mySit.fa=+e.target.value;});drawMySit();draw();
 function drawHpOpt(){var on=hpOptSel();$i('hpOptList').innerHTML=HPOPT.map(function(r){return '<label class="ck"><input type="checkbox" data-hpopt="'+r[0]+'"'+(on.indexOf(r[0])>=0?' checked':'')+'> '+tr(r[1])+' <span class="mu fm">'+tr(r[2])+'</span></label>'}).join('');}
 drawHpOpt();
 function hpOptSel(){return [].slice.call(document.querySelectorAll('[data-hpopt]')).filter(function(x){return x.checked}).map(function(x){return x.dataset.hpopt});}
@@ -606,16 +609,16 @@ $i('mSp').addEventListener('change',drawShowcase);drawShowcase();
 /* ---------- import a Showdown set ---------- */
 $i('impBtn').onclick=function(){var o=parseShowdownSet($i('impTxt').value),msg=$i('impMsg');
  if(!o.name){msg.innerHTML='<span class="bad">'+esc(o.warn[0]||tr('I could not read a Pokémon.'))+'</span>';return;}
- $i('mSp').value=o.name;lastMe=o.name;$i('mAb').innerHTML=abOpts(o.name,o.ability||defAb(o.name));mySit.on=false;drawMySit();$i('mIt').disabled=itemLocked(o.name);$i('mIt').value=o.item;
+ $i('mSp').value=o.name;lastMe=o.name;$i('mAb').innerHTML=abOpts(o.name,o.ability||defAb(o.name));mySit.on=false;mySit.cm=false;drawMySit();$i('mIt').disabled=itemLocked(o.name);$i('mIt').value=o.item;
  $i('mNa').value=o.nature||'*';$i('mSt').value='Healthy';['hp','at','df','sa','sd','sp'].forEach(function(k){$i('lk_'+k).value=o.ev?o.ev[k]:'';});drawShowcase();queueSave();
  msg.innerHTML='<span class="ok">'+(o.ev?tr('Filled {0}: the points are now fixed in “Fix some of your points”. Press “Check my spread” to test them, or “Find the best spread” to keep them and let the app decide the rest.',[esc(o.name)]):tr('Filled {0}.',[esc(o.name)]))+'</span>'+(o.warn.length?'<ul style="margin:6px 0 0 18px;padding:0">'+o.warn.map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>':'');};
 /* ---------- saved state, share link, export (DOM side) ---------- */
 var LS_KEY='evsmith.state.v1',toolT=null;
 function readState(){var lk={};['hp','at','df','sa','sd','sp'].forEach(function(k){lk[k]=$i('lk_'+k).value;});
- return{v:1,o:2,m:{sp:$i('mSp').value.trim(),ab:$i('mAb').value,it:$i('mIt').value,na:$i('mNa').value,st:$i('mSt').value,fm:$i('fm').value,pm:$i('pm').value,abOn:mySit.on,fainted:mySit.fa,ho:hpOptSel(),lk:lk},
+ return{v:1,o:2,m:{sp:$i('mSp').value.trim(),ab:$i('mAb').value,it:$i('mIt').value,na:$i('mNa').value,st:$i('mSt').value,fm:$i('fm').value,pm:$i('pm').value,abOn:mySit.on,fainted:mySit.fa,cm:mySit.cm&&$i('mSp').value.trim()==='Dondozo',ho:hpOptSel(),lk:lk},
   t:{on:$i('tmOn').checked,spd:$i('tmSpd').checked,ko:$i('tmKo').checked,kb:$i('tmKb').value,kt:$i('tmKt').value,kp:$i('tmKp').value,n:$i('tmN').value,m:$i('tmM').value,nat:$i('tmNat').value,we:$i('tmWe').value,te:$i('tmTe').value,b:$i('tmB').value},
   g:goals.map(function(g){var o={};Object.keys(g).forEach(function(k){if(k!=='fOpen'&&k!=='note')o[k]=g[k]});return o;})};}
-function applyState(st){var m=st.m,t=st.t;$i('mSp').value=m.sp;lastMe=m.sp;drawShowcase();$i('mAb').innerHTML=abOpts(m.sp,m.ab);$i('mIt').disabled=itemLocked(m.sp);$i('mIt').value=m.it;mySit.on=m.abOn;mySit.fa=m.fainted;drawMySit();document.querySelectorAll('[data-hpopt]').forEach(function(x){x.checked=m.ho.indexOf(x.dataset.hpopt)>=0});hpOptSum();
+function applyState(st){var m=st.m,t=st.t;$i('mSp').value=m.sp;lastMe=m.sp;drawShowcase();$i('mAb').innerHTML=abOpts(m.sp,m.ab);$i('mIt').disabled=itemLocked(m.sp);$i('mIt').value=m.it;mySit.on=m.abOn;mySit.fa=m.fainted;mySit.cm=m.cm===true&&m.sp==='Dondozo';drawMySit();document.querySelectorAll('[data-hpopt]').forEach(function(x){x.checked=m.ho.indexOf(x.dataset.hpopt)>=0});hpOptSum();
  $i('mNa').value=m.na;$i('mSt').value=m.st;$i('fm').value=m.fm;$i('pm').value=m.pm;['hp','at','df','sa','sd','sp'].forEach(function(k){$i('lk_'+k).value=m.lk[k];});
  $i('tmOn').checked=t.on;$i('tmSpd').checked=t.spd;$i('tmKo').checked=t.ko;$i('tmKb').value=t.kb;$i('tmKt').value=t.kt;$i('tmKp').value=t.kp;$i('tmN').value=t.n;$i('tmM').value=t.m;$i('tmNat').value=t.nat;$i('tmWe').value=t.we;$i('tmTe').value=t.te;$i('tmB').value=t.b;goals=st.g;draw();}
 function saveLocal(){try{window.localStorage.setItem(LS_KEY,JSON.stringify(readState()));}catch(e){}}

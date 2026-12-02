@@ -2,6 +2,12 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## Unreleased
+
+- **Regulation M-D.** Added the 24 new Pokémon (Dondozo, Tatsugiri and its forms, Heatran, Regigigas, Kecleon, Flamigo, Porygon-Z, Regidrago, Zangoose, Regieleki, Greninja-Bond and others), the 6 new Mega Evolutions, the 8 new items (Choice Band, Choice Specs, Assault Vest, Weakness Policy, Toxic Orb, Flame Orb, Adrenaline Orb, Mirror Herb), their moves and sprites. Data comes from Pokémon Showdown, which has enabled M-D.
+- Damage engine: Choice Band, Choice Specs, Assault Vest, Toxic Boost, Transistor, Dragon's Maw, and the Water immunity of Storm Drain.
+- **Commander.** When Dondozo is the target, a checkbox says that Tatsugiri is in its mouth: Dondozo gets +2 in every stat and spread moves hit it as a single target (no ×0.75). Available in the Calculator and in the EV Builder (your Pokémon and the goals); saved, shared in links and included in the backup.
+
 ## 1.9.0
 
 - Teambuilding: new **resistance finder**. Enter Pokémon and their moves, or copy your team, and get the Pokémon ranked by immunities, immunities to STAB moves, resistances and resistances to STAB moves. Compare the most used Pokémon, every one in the usage data or every one in the game. What you enter is saved in the browser and included in the backup.

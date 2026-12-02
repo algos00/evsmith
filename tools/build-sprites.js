@@ -18,7 +18,7 @@ const UA = 'EVSmith-sprite-map/1.0 (open-source hobby tool)';
   const dex = Object.keys(ctx.POKEDEX_CHAMPIONS);
   const slug = s => s.toLowerCase().replace(/[’'.:]/g, '').replace(/\s+/g, '-').replace(/-f$/, '-female').replace(/-m$/, '-male');
   const byPrefix = (p, suffix) => Object.keys(names).filter(k => k.startsWith(p + '-') && (!suffix || k.endsWith(suffix))).sort((a, b) => names[a] - names[b])[0];
-  const ALIAS = { 'Maushold-Four': 'maushold-family-of-four', 'Maushold': 'maushold-family-of-three' }; /* Showdown names that PokéAPI spells differently */
+  const ALIAS = { 'Maushold-Four': 'maushold-family-of-four', 'Maushold': 'maushold-family-of-three', 'Greninja-Bond': 'greninja-battle-bond' }; /* Showdown names that PokéAPI spells differently */
   const find = n => {
     if (ALIAS[n] && names[ALIAS[n]]) return ALIAS[n];
     const m = /^Mega (.+?)( [XYZ])?$/.exec(n);
