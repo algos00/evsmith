@@ -37,11 +37,12 @@ function effName(sp,it){if(!has(DEX,sp)||isMega(sp)||!it)return sp;
  for(var m in LOCK){if(LOCK[m]===it&&DEX[m]&&(megaBase(m)===sp||(m==='Mega Floette'&&sp==='Floette-Eternal')||(/^Meowstic/.test(sp)&&m===(sp==='Meowstic-F'?'Mega Meowstic-F':'Mega Meowstic-M'))))return m;}return sp;}
 function types(n){var d=DEX[n];return [d.t1,d.t2].filter(Boolean);}
 /* what an ability does to the damage of a type or of a move, immunities apart. Fluffy doubles Fire damage; Fluffy and Aura
-   Guard halve contact damage, so a Fire contact move on Fluffy stays as it was. A type on its own counts as a move without
+   Guard halve contact damage, Punk Rock halves sound damage, so a Fire contact move on Fluffy stays as it was. A type on its own counts as a move without
    contact */
-function abilityFactor(ab,type,contact){var x=has(HALF,ab)&&HALF[ab].indexOf(type)>=0?.5:1;
+function abilityFactor(ab,type,contact,sound){var x=has(HALF,ab)&&HALF[ab].indexOf(type)>=0?.5:1;
  if(type==='Fire'){if(ab==='Dry Skin')x*=1.25;if(ab==='Fluffy')x*=2;}
- if(contact&&(ab==='Fluffy'||ab==='Aura Guard'))x*=.5;return x;}
+ if(contact&&(ab==='Fluffy'||ab==='Aura Guard'))x*=.5;
+ if(sound&&ab==='Punk Rock')x*=.5;return x;}
 function mult(atk,ty,ab){if(has(IMMUNE,ab)&&IMMUNE[ab]===atk)return 0;return ty.reduce(function(x,t){return x*te(atk,t)},1)*abilityFactor(ab,atk);}
 function isDamage(m){return has(MV,m)&&MV[m].category!=='Status';}
 function canLearn(n,m){if(!has(LS,n))return false;var l=LS[n];for(var i=0;i<l.length;i++)if(MN[l[i]]===m)return true;return false;}
@@ -180,7 +181,7 @@ function against(a,ty,ab){var v=MV[a.mv];if(a.mold&&has(IGN,ab))ab='';
   if(!y&&(a.mv==='Future Sight'||a.mv==='Doom Desire'||(a.scrappy&&t==='Ghost'&&(a.type==='Normal'||a.type==='Fighting'))))y=1;
   return x*y*(a.mv==='Flying Press'?te('Flying',t):1);},1);
  if(!x||a.flat)return x?1:0;
- return x*abilityFactor(ab,a.type,a.contact);}
+ return x*abilityFactor(ab,a.type,a.contact,v.isSound);}
 function tally(atks,ty,ab){var n={imm:0,immStab:0,res:0,resStab:0,weak:0,weakStab:0},mults=atks.map(function(a){var x=against(a,ty,ab),k=x===0?'imm':x<1?'res':x>1?'weak':'';
   if(k){n[k]++;if(a.stab)n[k+'Stab']++;}return x;});return{ab:ab,n:n,mult:mults};}
 function order(first){return ORDER.indexOf(first)>0?[first].concat(ORDER.filter(function(k){return k!==first})):ORDER;}

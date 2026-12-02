@@ -122,6 +122,13 @@ ok('resistance finder agrees with the damage engine on Fluffy, Aura Guard and Lo
   assert(compared > 500, 'compared only ' + compared);
 });
 
+ok('Punk Rock halves sound moves in the finder', () => {
+  const D = ctx.POKEDEX_CHAMPIONS, ty = [D.Toxtricity.t1, D.Toxtricity.t2].filter(Boolean);
+  const hit = (move, ab) => T.against(T.attacks([{ sp: 'Incineroar', ab: 'Intimidate', mv: [move] }]).list[0], ty, ab);
+  assert.strictEqual(hit('Hyper Voice', 'Punk Rock') * 2, hit('Hyper Voice', 'Plus'));
+  assert.strictEqual(hit('Flamethrower', 'Punk Rock'), hit('Flamethrower', 'Plus'));
+});
+
 ok('Mega forms and rule checks', () => {
   assert.strictEqual(T.effName('Charizard', 'Charizardite Y'), 'Mega Charizard Y');
   assert.strictEqual(T.effName('Charizard', 'Sitrus Berry'), 'Charizard');
