@@ -111,4 +111,36 @@ ok('later turns lose Multiscale', () => {
   assert(Math.abs(o.later[0][15] - o.parts[0][15] * 2) <= 1);
 });
 
+/* ---------- Commander (Dondozo with Tatsugiri in its mouth) and the Mirror-D items ---------- */
+const top = x => x.parts[0][15];
+ok('Commander: +2 Defence / Sp. Def, and no spread cut', () => {
+  const f = { spread: true }, boosted = { boosts: { df: 2, sd: 2 } };
+  for (const mvn of ['Muddy Water', 'Earthquake']) {
+    const plain = top(dmg('Garchomp', 'Dondozo', mvn, f, {}, boosted)), cmd = top(dmg('Garchomp', 'Dondozo', mvn, f, {}, { commander: true }));
+    assert(Math.abs(cmd - plain / 0.75) <= 2, `${mvn}: ${cmd} vs ${plain}/0.75`);
+    assert(cmd > plain);
+  }
+  assert.strictEqual(top(dmg('Garchomp', 'Dondozo', 'Crunch', f, {}, { commander: true })), top(dmg('Garchomp', 'Dondozo', 'Crunch', f, {}, boosted)), 'single target moves only get the +2');
+});
+ok('Commander only counts for Dondozo', () => {
+  const f = { spread: true }, a = dmg('Garchomp', 'Gengar', 'Earthquake', f, {}, {}), b = dmg('Garchomp', 'Gengar', 'Earthquake', f, {}, { commander: true });
+  assert.deepStrictEqual(a, b);
+});
+ok('Choice Band / Specs / Assault Vest change the damage as expected', () => {
+    const n = top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, {}, {})), b = top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { item: 'Choice Band' }, {}));
+  assert(b > n * 1.45 && b < n * 1.55, `Choice Band ${b} vs ${n}`);
+  const v = top(dmg('Gengar', 'Dragonite', 'Shadow Ball', {}, {}, {})), w = top(dmg('Gengar', 'Dragonite', 'Shadow Ball', {}, {}, { item: 'Assault Vest' }));
+  assert(w < v * 0.7, `Assault Vest ${w} vs ${v}`);
+});
+
+ok('Toxic Orb / Flame Orb count only with Guts (and Toxic Orb with Toxic Boost)', () => {
+  const base = top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Guts' }, {}));
+  assert(Math.abs(top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Guts', item: 'Flame Orb' }, {})) / base - 1.5) < 0.03);
+  assert(Math.abs(top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Guts', item: 'Toxic Orb' }, {})) / base - 1.5) < 0.03);
+  assert(Math.abs(top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Toxic Boost', item: 'Toxic Orb' }, {})) / base - 2) < 0.04);
+  const t = top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Toxic Boost', item: 'Flame Orb' }, {}));
+  assert.strictEqual(t, base);
+  assert.strictEqual(top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Rough Skin', item: 'Toxic Orb' }, {})), top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Rough Skin' }, {})));
+});
+
 console.log(`calculator: ${n} groups of checks passed`);

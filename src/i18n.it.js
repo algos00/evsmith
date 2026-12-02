@@ -525,6 +525,7 @@ var I18N_IT={
 "Forme":"Forma",
 "Turns badly poisoned":"Turni di iperveleno",
 "Intimidate lowers the other Pokémon’s Attack":"Intimidate abbassa l’Attacco dell’altro Pokémon",
+"Tatsugiri is in its mouth (Commander): +2 in every stat, and spread moves hit it as a single target":"Tatsugiri è nella sua bocca (Comandante): +2 a ogni statistica, e le mosse ad area lo colpiscono come bersaglio singolo",
 "Use {0} in the EV Builder":"Usa {0} nell’EV Builder",
 "Field":"Campo",
 "Format":"Formato",
