@@ -34,6 +34,11 @@ function mkMove(n,o){var d=MV[n]||{type:'Normal',category:'Status',bp:0},m={};fo
  var hr=d.hitRange,h=1;if(typeof hr==='number')h=hr;else if(hr&&hr.length===2)h=3;m.hits=h;m.crit=false;
  /* the calculator may change a move's power, type or category */
  if(o){if(o.crit)m.crit=true;if(+o.hits)m.hits=+o.hits;if(+o.bp>0)m.bp=+o.bp;if(o.type)m.type=o.type;if(o.category)m.category=o.category;}return m;}
+/* Toxic Orb / Flame Orb: only counted for the abilities that use the holder's status (Guts, Toxic Boost) and for Facade with them */
+function atkStatus(a){if(a.status!=='Healthy')return a.status;
+ if(a.ab==='Guts'&&a.item==='Flame Orb')return 'Burned';
+ if((a.ab==='Guts'||a.ab==='Toxic Boost')&&a.item==='Toxic Orb')return 'Badly Poisoned';
+ return a.status;}
 function mkPoke(c){var d=DEX[c.name],p={name:c.name};p.t1=d.t1;p.t2=d.t2||'';p.types=[d.t1].concat(d.t2?[d.t2]:[]);
  var s=c.sp||{};p.sps={hp:s.hp||0,at:s.at||0,df:s.df||0,sa:s.sa||0,sd:s.sd||0,sp:s.sp||0};
  p.nature=c.nature||'Hardy';p.maxHP=hpOf(d.bs.hp,p.sps.hp);p.curHP=c.curHP?Math.max(1,Math.min(p.maxHP,Math.round(c.curHP))):p.maxHP;p.noInti=!!c.noInti;
@@ -119,7 +124,7 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
   if((abA==='Piercing Drill'||abA==='Unseen Fist')&&mv.makesContact)quarter=true;else return{r:null,why:'protect',notes:[]};}
  /* special base power */
  var n=mv.name,dst=d.status!=='Healthy';
- if(n==='Facade'&&a.status!=='Healthy'&&a.status!=='Asleep'&&a.status!=='Frozen')bp*=2;
+ if(n==='Facade'&&atkStatus(a)!=='Healthy'&&atkStatus(a)!=='Asleep'&&atkStatus(a)!=='Frozen')bp*=2;
  if((n==='Hex'||n==='Infernal Parade')&&dst)bp*=2;
  if((n==='Venoshock'||n==='Barb Barrage')&&(d.status==='Poisoned'||d.status==='Badly Poisoned'))bp*=2;
  var bm=[];
@@ -179,8 +184,8 @@ function oneHit(a,d,mv,ctx,aSide,hitNo,crit,child){
  if(physical&&atkAb==='Hustle'){am_.push(6144);notes.push(atkAb);}
  if((LOWHP[atkAb]===type&&(a.abOn||a.curHP*3<=a.maxHP))||(a.abOn&&atkAb==='Flash Fire'&&type==='Fire')){am_.push(6144);notes.push(atkAb);}
  if(a.abOn&&atkAb==='Stakeout'){am_.push(8192);notes.push(atkAb);}
- if(physical&&atkAb==='Guts'&&a.status!=='Healthy'){am_.push(6144);notes.push(atkAb);}
- if(physical&&atkAb==='Toxic Boost'&&(a.status==='Poisoned'||a.status==='Badly Poisoned')){am_.push(8192);notes.push(atkAb);}
+ if(physical&&atkAb==='Guts'&&atkStatus(a)!=='Healthy'){am_.push(6144);notes.push(atkAb);}
+ if(physical&&atkAb==='Toxic Boost'&&(atkStatus(a)==='Poisoned'||atkStatus(a)==='Badly Poisoned')){am_.push(8192);notes.push(atkAb);}
  if(type==='Electric'&&atkAb==='Transistor'){am_.push(5325);notes.push(atkAb);}
  if(type==='Dragon'&&atkAb==="Dragon's Maw"){am_.push(6144);notes.push(atkAb);}
  if(physical&&a.item==='Choice Band'||!physical&&a.item==='Choice Specs'){am_.push(6144);notes.push(a.item);}

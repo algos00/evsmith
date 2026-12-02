@@ -133,4 +133,14 @@ ok('Choice Band / Specs / Assault Vest change the damage as expected', () => {
   assert(w < v * 0.7, `Assault Vest ${w} vs ${v}`);
 });
 
+ok('Toxic Orb / Flame Orb count only with Guts (and Toxic Orb with Toxic Boost)', () => {
+  const base = top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Guts' }, {}));
+  assert(Math.abs(top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Guts', item: 'Flame Orb' }, {})) / base - 1.5) < 0.03);
+  assert(Math.abs(top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Guts', item: 'Toxic Orb' }, {})) / base - 1.5) < 0.03);
+  assert(Math.abs(top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Toxic Boost', item: 'Toxic Orb' }, {})) / base - 2) < 0.04);
+  const t = top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Toxic Boost', item: 'Flame Orb' }, {}));
+  assert.strictEqual(t, base);
+  assert.strictEqual(top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Rough Skin', item: 'Toxic Orb' }, {})), top(dmg('Garchomp', 'Dragonite', 'Dragon Claw', {}, { ability: 'Rough Skin' }, {})));
+});
+
 console.log(`calculator: ${n} groups of checks passed`);
