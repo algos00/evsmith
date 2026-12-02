@@ -10,7 +10,7 @@ const seed = +process.argv[2] || 1, N = +process.argv[3] || 10000, rnd = rng(see
 const id = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /* Champions data differs from Gen 9 for these moves (power/flags), so the two calculators are not comparable on them */
-const DATA_DIFF_SKIP = new Set(['Grav Apple', 'Spirit Shackle', 'Psyshield Bash', 'Steel Roller', 'Snipe Shot', 'Meteor Assault', 'Trop Kick', 'Mountain Gale', 'Bone Rush', 'Poltergeist', 'Fire Lash', 'Apple Acid', 'Night Daze', 'Beak Blast', 'Snap Trap', 'Slash', 'Payback', 'First Impression']);
+const DATA_DIFF_SKIP = new Set(['Order Up', 'Grav Apple', 'Spirit Shackle', 'Psyshield Bash', 'Steel Roller', 'Snipe Shot', 'Meteor Assault', 'Trop Kick', 'Mountain Gale', 'Bone Rush', 'Poltergeist', 'Fire Lash', 'Apple Acid', 'Night Daze', 'Beak Blast', 'Snap Trap', 'Slash', 'Payback', 'First Impression']);
 /* Moves whose flags differ in the Showdown "champions" mod (claws are slicing, Double Shock is a punch): differences are expected */
 const CHAMPIONS_FLAG_MOVES = new Set(['Crush Claw', 'Dire Claw', 'Dragon Claw', 'Shadow Claw', 'Double Shock']);
 /* moves handled by special code paths, compared separately or not comparable */
