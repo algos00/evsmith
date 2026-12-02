@@ -6,7 +6,7 @@ var REGS=[
  {id:'M-A',from:'2026-04-08',to:'2026-06-16',limitless:'M-A',collect:false},
  {id:'M-B',from:'2026-06-17',to:'2026-09-08',limitless:'M-B',collect:false},
  {id:'M-C',from:'2026-09-09',to:'2026-12-01',limitless:'M-C',collect:true},
- {id:'M-D',from:'2026-12-02',to:'2027-03-03',limitless:'M-D',collect:false}
+ {id:'M-D',from:'2026-12-02',to:'2027-03-03',limitless:'M-D',collect:true}
 ];
 /* each file in src/stats/ adds the statistics of one regulation */
 var STATS_DATA=[];

@@ -79,11 +79,12 @@ ok('regulations follow each other without gaps or overlaps', () => {
 ok('which regulations are collected', () => {
   const none = () => null, ids = list => plain(list.map(r => r.id));
   assert.deepStrictEqual(ids(U.targets(REGS, '2026-11-29', none)), ['M-C']);
-  assert.deepStrictEqual(ids(U.targets(REGS, '2026-12-14', none)), ['M-C'], 'without a file it is still collected');
+  assert.deepStrictEqual(ids(U.targets(REGS, '2026-12-14', f => f === 'M-C' ? { final: true } : null)), ['M-D']);
+  assert.deepStrictEqual(ids(U.targets(REGS, '2026-12-14', none)), ['M-C', 'M-D'], 'without a file it is still collected');
   assert.deepStrictEqual(ids(U.targets(REGS, '2026-12-14', () => ({ final: true }))), []);
   assert.deepStrictEqual(ids(U.targets(REGS, '2026-09-01', none)), []);
   assert.deepStrictEqual(ids(U.targets(REGS, '2027-05-01', () => ({ final: true }), 'M-C')), ['M-C']);
-  assert.throws(() => U.targets(REGS, '2026-12-14', none, 'M-D'), /collect/); assert.throws(() => U.targets(REGS, '2026-12-14', none, 'Z'), /unknown/);
+  assert.throws(() => U.targets(REGS, '2026-12-14', none, 'M-B'), /collect/); assert.throws(() => U.targets(REGS, '2026-12-14', none, 'Z'), /unknown/);
 });
 
 ok('the months and the format name read for the ladder', () => {
@@ -180,7 +181,8 @@ ok('a whole run: both parts, nothing about players, final once the last month is
   file = t.file();
   assert.deepStrictEqual([last.written, file.final, file.online.info.teams, file.ladder.info.months.length, file.ladder.info.battles], [[f], true, 61, 3, 60000]);
   const calls = state.calls.length, after = await t.later('2026-12-21');
-  assert.strictEqual(state.calls.length, calls, 'a final regulation is not read again'); assert(after.problems.some(p => /M-D/.test(p)));
+  /* only M-D is collected now: one look at the list of tournaments, no ladder and nothing else of M-C */
+  assert(state.calls.slice(calls).every(u => /api\/tournaments\?game=VGC/.test(u)), 'a final regulation is not read again: ' + state.calls.slice(calls).join(' '));
 });
 
 ok('a ladder month with too much outside the game data is not counted', async () => {
