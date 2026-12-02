@@ -2,7 +2,7 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
-## Unreleased
+## 1.10.0
 
 - **Regulation M-D.** Added the 24 new Pokémon (Dondozo, Tatsugiri and its forms, Heatran, Regigigas, Kecleon, Flamigo, Porygon-Z, Regidrago, Zangoose, Regieleki, Greninja-Bond and others), the 6 new Mega Evolutions, the 8 new items (Choice Band, Choice Specs, Assault Vest, Weakness Policy, Toxic Orb, Flame Orb, Adrenaline Orb, Mirror Herb), their moves and sprites. Data comes from Pokémon Showdown, which has enabled M-D.
 - Damage engine: Choice Band, Choice Specs, Assault Vest, Toxic Orb and Flame Orb (counted as the holder’s status for Guts and Toxic Boost, and for Facade with them), Toxic Boost, Transistor, Dragon's Maw, and the Water immunity of Storm Drain.
