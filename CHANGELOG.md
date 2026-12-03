@@ -2,6 +2,11 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## 1.10.1
+
+- Regulation M-C statistics updated: online tournaments up to December 2 (184 events, 15735 teams) and the Showdown ladder with November added.
+- Regulation M-D: statistics are now collected for it. None are available yet.
+
 ## 1.10.0
 
 - **Regulation M-D.** Added the 24 new Pokémon (Dondozo, Tatsugiri and its forms, Heatran, Regigigas, Kecleon, Flamigo, Porygon-Z, Regidrago, Zangoose, Regieleki, Greninja-Bond and others), the 6 new Mega Evolutions, the 8 new items (Choice Band, Choice Specs, Assault Vest, Weakness Policy, Toxic Orb, Flame Orb, Adrenaline Orb, Mirror Herb), their moves and sprites. Data comes from Pokémon Showdown, which has enabled M-D.
