@@ -4,6 +4,7 @@ All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
 ## Unreleased
 
+- The notes at the bottom of the page are folded: the “Unofficial fan project” paragraph stays visible and opens the rest.
 - Teambuilding has a new layout: the whole team as six buttons with one Pokémon edited at a time, team actions in a menu, a single “Send to” button, and weaknesses and suggested partners in a side panel you can close (a tab at the bottom on phones).
 
 ## 1.10.1

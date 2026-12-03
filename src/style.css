@@ -396,3 +396,8 @@ html:not([data-view="home"]) .statsbar:not([hidden]){display:block;margin:4px 0 
 #teamPanel[data-side="closed"] .tb-side{display:none}
 .tb-sidebtn[aria-expanded="true"]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}
 }
+
+/* the disclaimer: its first paragraph is always shown and opens the rest */
+.disc-more summary{color:var(--mu)}.disc-more summary b{color:var(--tx)}
+.disc-more[open] summary{margin-bottom:8px}
+footer.disc .ver{margin:8px 0 0}
