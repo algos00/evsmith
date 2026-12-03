@@ -632,5 +632,9 @@ var I18N_IT={
 "Every Pokémon in the game ({0})":"Tutti i Pokémon del gioco ({0})",
 "Not in the usage data":"Assente nei dati di utilizzo",
 "Usage: under 0.1%":"Utilizzo: meno dello 0.1%",
-"Usage: {0}%":"Utilizzo: {0}%"
+"Usage: {0}%":"Utilizzo: {0}%",
+"Analysis":"Analisi",
+"Team":"Squadra",
+"⇅ Import / export":"⇅ Importa / esporta",
+"Team actions":"Azioni sulla squadra"
 };

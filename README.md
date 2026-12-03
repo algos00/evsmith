@@ -31,6 +31,7 @@ A usage guide is built into the page ("How to use EVSmith").
 The home screen leads to three tools: **EV Builder** (everything above), **Teambuilding** and the **Calculator**.
 
 - Build a team of up to six sets, as in Pokémon Showdown (item, ability, nature, moves, Stat Points); import and export it as Showdown text. Keep several teams, each with its own name and small pictures of its Pokémon; they are saved in your browser.
+- One Pokémon is edited at a time, picked from the six places of the team. Weaknesses and suggestions are in an Analysis panel that can be closed (wide screens) or in a tab at the bottom (phones).
 - Once the team has a Pokémon, get suggested partners, each with a short reason.
 - The score combines teammates and usage (about 44%), shared weaknesses and coverage (37%) and missing moves (19%). For coverage, a partner only counts its attacks of its own types. The score measures fit, not the chance to win.
 - Teammate data comes from the usage data chosen at the top of the page. Where there is none, suggestions use overall usage, types and moves.

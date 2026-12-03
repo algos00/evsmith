@@ -144,31 +144,42 @@
 
 <div class="view" id="viewTeam">
 <div class="subnav" role="group" aria-label="Teambuilding"><button type="button" class="mini" data-panel="teamPanel" aria-pressed="true" data-i18n>My team</button><button type="button" class="mini" data-panel="finderPanel" aria-pressed="false" data-i18n>Resistance finder</button></div>
-<div id="teamPanel">
-<div class="layout">
-<div class="col-in">
-<div class="card">
-<h2 data-i18n>Your team</h2>
-<div class="lbl" id="teamListLbl" data-i18n>Saved teams</div>
-<ul class="team-list" id="teamList" aria-labelledby="teamListLbl"></ul>
-<label for="teamName" data-i18n>Team name</label><input type="text" id="teamName" maxlength="40" autocomplete="off" spellcheck="false">
-<div class="tools"><button class="mini" id="teamNew" type="button" data-i18n>＋ New team</button><button class="mini" id="teamDel" type="button" data-i18n>🗑 Delete team</button></div>
-<div id="teamSlots"></div>
-<button class="add" id="addMon" type="button" data-i18n>+ Add Pokémon</button>
-<div id="teamIssues" role="status" aria-live="polite"></div>
-<div class="tools team-tools"><button class="mini" id="teamCopy" type="button" data-i18n>📋 Copy team</button><button class="mini" id="teamClear" type="button" data-i18n>↺ Clear team</button><span class="mu toolmsg" role="status" aria-live="polite"></span></div>
-<details class="fld"><summary data-i18n>Import / export (Pokémon Showdown text)</summary>
+<div id="teamPanel" data-tab="team" data-side="open">
+<div class="card tb-head">
+<div class="tb-bar">
+<button type="button" class="mini" id="teamPick" aria-expanded="false" aria-controls="teamPicker"><span data-i18n>Saved teams</span> <span aria-hidden="true">▾</span></button>
+<input type="text" id="teamName" maxlength="40" autocomplete="off" spellcheck="false">
+<button type="button" class="mini tb-sidebtn" id="sideBtn" aria-controls="teamSide" data-i18n>Analysis</button>
+<details class="tb-menu" id="teamMenu"><summary class="mini" id="teamMenuBtn">⋯</summary><div class="tb-menu-list">
+<button class="mini" id="teamNew" type="button" data-i18n>＋ New team</button>
+<button class="mini" id="teamCopy" type="button" data-i18n>📋 Copy team</button>
+<button class="mini" id="teamImpOpen" type="button" data-i18n>⇅ Import / export</button>
+<button class="mini" id="teamClear" type="button" data-i18n>↺ Clear team</button>
+<button class="mini" id="teamDel" type="button" data-i18n>🗑 Delete team</button>
+</div></details>
+</div>
+<div id="teamPicker" hidden><ul class="team-list" id="teamList"></ul></div>
+<div class="tb-strip" id="teamStrip" role="group"></div>
+<span class="mu toolmsg tb-msg" role="status" aria-live="polite"></span>
+<details class="fld" id="teamImpBox" hidden><summary data-i18n>Import / export (Pokémon Showdown text)</summary>
 <p class="mu" data-i18n>Paste a team (Teambuilder → Export) and import it, or use “Copy team” to get yours as text. The EVs line holds the Stat Points.</p>
 <textarea id="teamImpTxt" rows="10" spellcheck="false" autocomplete="off" aria-label="Team text"></textarea>
 <button class="add" id="teamImpBtn" type="button" data-i18n>Import this team (replaces the current one)</button><div id="teamImpMsg" class="mu" role="status" aria-live="polite"></div></details>
 </div>
+<div class="tb-body">
+<div class="tb-main">
+<div id="teamSlots"></div>
+<div id="teamIssues" role="status" aria-live="polite"></div>
 </div>
-<div class="col-out">
+<aside class="tb-side" id="teamSide">
 <div class="card"><h2 data-i18n>Shared weaknesses</h2><div id="teamWeak"></div></div>
 <div class="card" id="sugCard" hidden><h2 data-i18n>Suggested partners</h2><p class="mu" id="sugNote"></p><div id="sugList"></div>
 <p class="mu" data-i18n>The score combines teammates and usage, types and missing moves. It measures how well a Pokémon fits, not the chance to win.</p></div>
+</aside>
 </div>
-</div>
+<div class="tb-tabs"><span class="mu toolmsg" role="status" aria-live="polite"></span><div class="tb-tabrow" role="group" aria-label="Teambuilding">
+<button type="button" data-tab="team" aria-pressed="true" data-i18n>Team</button>
+<button type="button" data-tab="analysis" aria-pressed="false" data-i18n>Analysis</button></div></div>
 </div>
 <div id="finderPanel" hidden>
 <div class="layout">

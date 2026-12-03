@@ -2,6 +2,10 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## Unreleased
+
+- Teambuilding has a new layout: the whole team as six buttons with one Pokémon edited at a time, team actions in a menu, a single “Send to” button, and weaknesses and suggested partners in a side panel you can close (a tab at the bottom on phones).
+
 ## 1.10.1
 
 - Regulation M-C statistics updated: online tournaments up to December 2 (184 events, 15735 teams) and the Showdown ladder with November added.
