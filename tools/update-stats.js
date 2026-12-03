@@ -475,7 +475,11 @@ async function run(options, io) {
   return { written, problems, report };
 }
 
-module.exports = { loadGame, loadRegs, makeResolver, readTeam, judgeEvent, aggregate, render, readFile, fileName, regOf, targets, ladderMonths, formatIn, reduceChaos, run };
+module.exports = { loadGame, loadRegs, makeResolver, readTeam, judgeEvent, aggregate, render, readFile, fileName, regOf, targets, ladderMonths, formatIn, reduceChaos, run, overdue };
+
+/* a regulation that started a few days ago has too few tournaments and no monthly ladder yet: that is not a failure, and it must not stop the other regulations from being saved */
+const NEW_REG_DAYS = 21;
+function overdue(list, today, hasFile) { return list.filter(x => !hasFile(x.id) && today > addDays(x.from, NEW_REG_DAYS)); }
 
 async function main() {
   const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
@@ -492,7 +496,8 @@ async function main() {
   if (r.report.species.size) console.log(`\nNames not in the app's game data: ${[...r.report.species].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => `${k} ×${v}`).join(', ')}`);
   r.problems.forEach(p => console.log(`::warning::${p}`));
   /* fail only when a regulation still has no data because something went wrong */
-  const missing = targets(loadRegs(), new Date().toISOString().slice(0, 10), () => null, opts.reg).filter(x => !fs.existsSync(path.join(opts.out || path.join(ROOT, 'src', 'stats'), fileName(x.id))));
+  const today = new Date().toISOString().slice(0, 10), dir = opts.out || path.join(ROOT, 'src', 'stats');
+  const missing = overdue(targets(loadRegs(), today, () => null, opts.reg), today, id => fs.existsSync(path.join(dir, fileName(id))));
   if (missing.length && r.problems.length) throw new Error('no statistics for ' + missing.map(x => x.id).join(', '));
 }
 

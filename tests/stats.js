@@ -87,6 +87,13 @@ ok('which regulations are collected', () => {
   assert.throws(() => U.targets(REGS, '2026-12-14', none, 'M-B'), /collect/); assert.throws(() => U.targets(REGS, '2026-12-14', none, 'Z'), /unknown/);
 });
 
+ok('a regulation that has just started does not make the run fail', () => {
+  const none = () => false, ids = list => plain(list.map(r => r.id));
+  assert.deepStrictEqual(ids(U.overdue(U.targets(REGS, '2026-12-03', () => null), '2026-12-03', id => id === 'M-C')), []);
+  assert.deepStrictEqual(ids(U.overdue(U.targets(REGS, '2026-12-23', () => null), '2026-12-23', id => id === 'M-C')), []);
+  assert.deepStrictEqual(ids(U.overdue(U.targets(REGS, '2026-12-24', () => null), '2026-12-24', id => id === 'M-C')), ['M-D'], 'three weeks later a missing file is a failure');
+});
+
 ok('the months and the format name read for the ladder', () => {
   const months = id => plain(U.ladderMonths(REGS.find(r => r.id === id)));
   assert.deepStrictEqual(months('M-C'), ['2026-09', '2026-10', '2026-11'], 'one day of December is not read');
