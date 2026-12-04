@@ -46,6 +46,7 @@ point for the best margins ("Perfect spread"). Everything runs in the browser; t
 | `src/calcui.js` | Calculator interface (`CALCUI`). State key `evsmith.calc.v1`. The tools talk through `EVUI` (`ui.js`), `TEAMUI` (`teamui.js`) and `CALCUI` |
 | `src/teamlogic.js` | Teambuilding suggestions (`TEAM`, no DOM): sub-scores meta / type / roles and their weights; the resistance finder's ranking (`resist`) |
 | `src/teamui.js` | Teambuilding interface; it uses the helpers `ui.js` exports in `window.EVUI`. State key `evsmith.team.v1` |
+| `src/teamhistory.js` | saved versions of a team and the differences between two (`TEAMLOG`, no DOM). Variants are ordinary entries of the saved teams that share `group`; they are appended, never inserted, so the indexes other tools hold do not move |
 | `src/finderui.js` | resistance finder interface (in Teambuilding). State key `evsmith.finder.v1` |
 | `src/regs.js` | the regulations (dates, Limitless format id, whether statistics are collected); used by the app and by `tools/update-stats.js` |
 | `src/stats/<reg>.js` | usage counts of one regulation, online tournaments and Showdown ladder apart, **generated** by `tools/update-stats.js` |

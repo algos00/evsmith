@@ -279,10 +279,7 @@ html:not([data-view="home"]) .nav{display:flex}
 .atk-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-size:13px}.atk-line>.mu{min-width:72px}
 .atk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--bd);border-radius:99px;padding:1px 8px}.atk i{width:9px;height:9px;border-radius:50%;background:var(--c)}.atk b{font-size:10px;color:var(--mu)}
 .atk-ab{margin:5px 0 0;font-size:13px}
-.team-tools{margin-top:10px}
-#teamName+.tools{margin-top:8px}
 /* saved teams: name and small pixel pictures of the Pokémon */
-#teamListLbl{font-size:13px;color:var(--mu);margin:9px 0 0}
 .team-list{list-style:none;margin:4px 0 6px;padding:2px;max-height:290px;overflow:auto;display:grid;gap:6px}
 .team-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;width:100%;min-height:60px;padding:4px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);text-align:left;font:inherit;cursor:pointer}
 .team-row:hover{background:var(--card2)}.team-row[aria-current="true"]{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac);background:var(--card2)}
@@ -338,8 +335,9 @@ html:not([data-view="home"]) .nav{display:flex}
 .calc-bar[hidden]{display:none}
 
 /* "Send to" buttons that link the three tools */
-.set-send{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--bd);margin-top:10px;padding-top:8px}
-.set-send .mu{margin-right:2px}
+.set-send{border-top:1px solid var(--bd);margin-top:10px;padding-top:8px}
+.set-send summary{display:inline-block;list-style:none;color:var(--tx)}.set-send summary::-webkit-details-marker{display:none}
+.set-send-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .gc-calc{margin-top:8px}
 .send{border-top:1px solid var(--bd);margin-top:14px;padding-top:12px}
 .bridge{margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--ac);background:var(--card2)}
@@ -352,3 +350,76 @@ html:not([data-view="home"]) .statsbar:not([hidden]){display:block;margin:4px 0 
 /* backup of the user's data */
 #backupBox h3{font:600 15px "Chakra Petch",system-ui,sans-serif;margin:14px 0 4px}#backupBox input[type=file]{width:100%;font:inherit;font-size:13px;color:var(--tx);margin:3px 0}
 #backupBox .tools{margin:6px 0}.bk-have{white-space:pre-line}#bkMsg:empty,#backupBox .toolmsg:empty{display:none}
+
+/* Teambuilding: team bar, the six places, one Pokémon at a time; the analysis is a side panel on wide screens
+   and a tab at the bottom on narrow ones */
+.tb-head{margin-bottom:0}
+/* above the editor, so the open menu is not covered by it (the blurred cards each start a stacking context) */
+.tb-head.card{position:relative;z-index:7;padding:12px}
+.tb-bar{display:flex;gap:8px;align-items:center}
+.tb-bar>.mini{flex:none;min-height:42px}
+.tb-bar input[type=text]{flex:1;min-width:0;margin:0;font-weight:600}
+.tb-menu{position:relative;flex:none;color:var(--tx)}
+.tb-menu summary{display:grid;place-items:center;width:44px;height:42px;list-style:none;font-size:20px}.tb-menu summary::-webkit-details-marker{display:none}
+.tb-menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:grid;gap:4px;min-width:200px;padding:8px;border-radius:14px;border:1px solid var(--bd);background:var(--card);box-shadow:0 12px 30px -8px rgba(0,0,0,.4)}
+.tb-menu-list .mini{text-align:left;padding:10px 12px;font-size:14px}
+#teamPicker .team-list{margin:8px 0 0}
+.tb-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
+.tb-slot{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-width:0;min-height:74px;padding:4px 2px 5px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.tb-slot.free{border-style:dashed;color:var(--mu)}
+.tb-slot[aria-pressed="true"]{border-color:var(--ac);border-style:solid;box-shadow:inset 0 0 0 2px var(--ac);background:var(--card2)}
+.tb-slot-name{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.3;min-height:15px}
+.tb-plus{display:grid;place-items:center;height:48px;font-size:22px}
+.tb-msg:empty,.tb-tabs .toolmsg:empty{display:none}
+.tb-main,.tb-side{min-width:0}
+.tb-main .set{margin-top:14px}
+.tb-tabs{position:sticky;bottom:0;z-index:6;margin:0 -14px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd);box-shadow:0 -8px 20px -14px rgba(0,0,0,.5)}
+.tb-tabs .toolmsg{display:block;margin:0 0 6px;text-align:center}.tb-tabs .toolmsg:empty{display:none}
+.tb-tabrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tb-tabrow button{min-height:46px;border-radius:12px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-weight:600}
+.tb-tabrow button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}
+@media (max-width:999px){
+.tb-sidebtn,.tb-msg{display:none}
+#teamPanel[data-tab="team"] .tb-side,#teamPanel[data-tab="history"] .tb-side,#teamPanel[data-tab="analysis"] .tb-main{display:none}
+}
+@media (max-width:560px){
+.tb-bar{flex-wrap:wrap}.tb-bar input[type=text]{order:-1;flex:1 1 calc(100% - 60px)}.tb-menu{order:-1}.tb-bar>#teamPick{flex:1}
+.tb-strip{gap:4px}.tb-slot-name{font-size:10px}
+.tb-main .set-mon{flex-direction:row;align-items:center}.tb-main .set-mon .av.big{width:88px;height:88px;font-size:30px}.tb-main .set-mon .set-id{flex:1;min-width:0}
+}
+@media (min-width:1000px){
+.tb-tabs{display:none}
+.tb-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,420px);gap:24px;align-items:start}
+.tb-side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-right:2px;scrollbar-width:thin}
+.tb-side .card:first-child{margin-top:14px}
+#teamPanel[data-side="closed"] .tb-body{grid-template-columns:minmax(0,820px);justify-content:center}
+#teamPanel[data-side="closed"] .tb-side{display:none}
+.tb-sidebtn[aria-expanded="true"]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}
+}
+
+/* the disclaimer: its first paragraph is always shown and opens the rest */
+.disc-more summary{color:var(--mu)}.disc-more summary b{color:var(--tx)}
+.disc-more[open] summary{margin-bottom:8px}
+footer.disc .ver{margin:8px 0 0}
+
+/* Teambuilding: variants and history */
+.tb-var{display:flex;gap:8px;margin-top:8px}.tb-var[hidden]{display:none}.tb-var>div{flex:1;min-width:0}.tb-var label{margin:0}.tb-var select,.tb-var input[type=text]{margin:2px 0 0}
+#varFrom{margin:4px 0 0}
+.team-row.variant{margin-left:18px;width:calc(100% - 18px)}
+.tb-toptabs{display:none}
+#teamPanel[data-tab="history"] #teamEdit,#teamPanel:not([data-tab="history"]) #teamHist{display:none}
+.vers{list-style:none;margin:0;padding:0}
+.vrow{border-top:1px solid var(--bd);padding:10px 0}
+.vrow-h{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.vrow-h b{font:700 17px "Chakra Petch",system-ui,sans-serif}
+.vrow-now{font-size:12px;color:var(--ac);font-weight:700}
+.vrow-note{margin:2px 0;font-size:14px;overflow-wrap:anywhere}
+.vrow .team-mons{justify-content:flex-start}
+.vrow .tools{margin:4px 0 0}.mini:disabled{opacity:.45;cursor:default}
+.df{margin-top:10px;font-size:14px;overflow-wrap:anywhere}.df ul{margin:4px 0 0;padding-left:18px}
+.df-in b{color:var(--ok)}.df-out b{color:var(--bad)}
+@media (min-width:1000px){.tb-toptabs{display:flex;gap:8px;margin-top:14px}.tb-toptabs .mini{border-radius:99px;padding:8px 18px}
+.tb-toptabs .mini[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}}
+@media (max-width:560px){#cmpCard .g2{grid-template-columns:minmax(0,1fr);gap:0}}
+.vnote-in{font:inherit}
+.vnote{margin-top:6px;font-size:14px;color:var(--tx)}.vnote summary{display:inline-block;list-style:none}.vnote summary::-webkit-details-marker{display:none}
+.vnote p{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--card2);white-space:pre-line;overflow-wrap:anywhere;max-height:200px;overflow:auto}

@@ -1,29 +1,40 @@
 /* ---------- Teambuilding: interface ---------- */
 (function(){
 'use strict';
-var U=window.EVUI,T=window.TEAM,A=window.ENG,DEX=POKEDEX_CHAMPIONS,tr=U.tr,esc=U.esc;
+var U=window.EVUI,T=window.TEAM,H=window.TEAMLOG,A=window.ENG,DEX=POKEDEX_CHAMPIONS,tr=U.tr,esc=U.esc;
 function N_(s){return s;}
 function $i(id){return document.getElementById(id);}
-var KEY='evsmith.team.v1',STATS=[['hp','HP'],['at','Atk'],['df','Def'],['sa','SpA'],['sd','SpD'],['sp','Spe']],MAX=6,MAXTEAMS=50,NAMELEN=40;
+var KEY='evsmith.team.v1',STATS=[['hp','HP'],['at','Atk'],['df','Def'],['sa','SpA'],['sd','SpD'],['sp','Spe']],MAX=6,MAXTEAMS=50,NAMELEN=40,NOTELEN=500;
 /* team is always the saved team being edited: store.teams[store.active] */
-var store={active:0,teams:[newTeam()]},team=store.teams[0],last=[],listHtml='';
+var store={active:0,teams:[newTeam()],side:true},team=store.teams[0],last=[],listHtml='';
+/* the one Pokémon shown in the editor, and what each of the six buttons above it shows */
+var sel=0,stripHtml=[],cmp={a:'',b:''};
 
 function has(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
 function isMon(n){return has(DEX,n);}
 function blank(){return{sp:'',it:'',ab:'',na:'',mv:['','','',''],pts:{hp:0,at:0,df:0,sa:0,sd:0,sp:0}};}
 function str(x,n){return typeof x==='string'?x.slice(0,n||40):'';}
-function newTeam(){return{name:'',slots:[blank()]};}
+/* variants of a team are teams of their own that share group (and name); each has its versions */
+function newTeam(){return{name:'',slots:[blank()],hist:[],next:1,group:'',variant:'',from:null};}
 /* storage can hold anything: keep only what the form can show (v1 held a single team without a name) */
 function clean(raw){if(!raw||typeof raw!=='object')return null;
  var list=raw.v===1?[raw]:raw.v===2&&Array.isArray(raw.teams)?raw.teams:[];
  var teams=list.slice(0,MAXTEAMS).map(cleanTeam).filter(Boolean),a=Math.floor(+raw.active)||0;
- return teams.length?{active:a>=0&&a<teams.length?a:0,teams:teams}:null;}
+ return teams.length?{active:a>=0&&a<teams.length?a:0,teams:teams,side:raw.side!==false}:null;}
+function cleanSet(s){var o=blank();if(!s||typeof s!=='object')return o;o.sp=str(s.sp);o.of=isMon(o.sp)?o.sp:str(s.of);o.it=str(s.it);o.ab=str(s.ab);o.na=has(NATURES,str(s.na))?str(s.na):'';
+ o.mv=[0,1,2,3].map(function(i){return str(s.mv&&s.mv[i])});STATS.forEach(function(k){o.pts[k[0]]=points(s.pts&&s.pts[k[0]]);});return o;}
+function count(x){x=Math.floor(+x);return x>0&&x<1e9?x:0;}
+/* teams saved before versions existed simply have none */
 function cleanTeam(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.slots))return null;
- var slots=raw.slots.slice(0,MAX).map(function(s){var o=blank();if(!s||typeof s!=='object')return o;o.sp=str(s.sp);o.of=isMon(o.sp)?o.sp:str(s.of);o.it=str(s.it);o.ab=str(s.ab);o.na=has(NATURES,str(s.na))?str(s.na):'';
-  o.mv=[0,1,2,3].map(function(i){return str(s.mv&&s.mv[i])});STATS.forEach(function(k){o.pts[k[0]]=points(s.pts&&s.pts[k[0]]);});return o;});
- return{name:str(raw.name,NAMELEN),slots:slots.length?slots:[blank()]};}
+ var slots=raw.slots.slice(0,MAX).map(cleanSet),t=newTeam(),top=0;
+ t.name=str(raw.name,NAMELEN);if(slots.length)t.slots=slots;t.group=str(raw.group);t.variant=str(raw.variant,NAMELEN);
+ if(raw.from&&typeof raw.from==='object')t.from={name:str(raw.from.name,NAMELEN),n:count(raw.from.n)};
+ (Array.isArray(raw.hist)?raw.hist:[]).forEach(function(v){if(!v||!Array.isArray(v.slots)||count(v.n)<=top)return;top=count(v.n);
+  var o={n:top,at:+v.at||0,slots:H.snapshot(v.slots.slice(0,MAX).map(cleanSet))};if(str(v.note,NOTELEN))o.note=str(v.note,NOTELEN);if(count(v.back))o.back=count(v.back);if(count(v.auto))o.auto=count(v.auto);t.hist.push(o);});
+ while(t.hist.length>H.MAX)t.hist.splice(1,1);
+ t.next=Math.max(count(raw.next),top+1);return t;}
 function points(v){v=Math.round(+v);return isFinite(v)?Math.max(0,Math.min(32,v)):0;}
-function save(){try{window.localStorage.setItem(KEY,JSON.stringify({v:2,active:store.active,teams:store.teams}));}catch(e){}}
+function save(){try{window.localStorage.setItem(KEY,JSON.stringify({v:2,active:store.active,teams:store.teams,side:store.side}));return true;}catch(e){return false;}}
 
 /* a new species starts empty: only what the game forces (Mega Stone, single ability) is filled in */
 function setSpecies(name){var n=blank();n.sp=n.of=name;if(isMon(name)){var d=DEX[name];if(LOCK_ITEM_LOOKUP[name])n.it=LOCK_ITEM_LOOKUP[name];if(d.abs.length===1)n.ab=d.abs[0];}return n;}
@@ -47,27 +58,45 @@ function card(s,i){var d=isMon(s.sp)?DEX[s.sp]:null,del=team.slots.length>1||s.s
 /* the slot as the other tools read it: a Mega Stone gives the Mega form */
 function slotSet(s){var n=T.effName(s.sp,s.it),mega=n!==s.sp;return{sp:n,it:LOCK_ITEM_LOOKUP[n]||s.it,ab:mega?DEX[n].abs[0]:s.ab,na:s.na,mv:s.mv.slice(),pts:Object.assign({},s.pts)};}
 function sendRow(i){var b=function(to,text,label){return '<button type="button" class="mini" data-send="'+to+'" aria-label="'+esc(tr('{0}, slot {1}',[label,i+1]))+'">'+esc(text)+'</button>';};
- return '<div class="set-send"><span class="mu">'+esc(tr('Send to'))+'</span>'+b('calc0','Calculator · 1',tr('Send to the Calculator as Pokémon 1'))+b('calc1','Calculator · 2',tr('Send to the Calculator as Pokémon 2'))+b('ev','EV Builder',tr('Send to the EV Builder'))+'</div>';}
-function drawSlots(){$i('teamSlots').innerHTML=team.slots.map(card).join('');$i('addMon').hidden=team.slots.length>=MAX;}
+ return '<details class="set-send"><summary class="mini">'+esc(tr('Send to'))+' <span aria-hidden="true">▾</span></summary><div class="set-send-list">'+b('calc0','Calculator · 1',tr('Send to the Calculator as Pokémon 1'))+b('calc1','Calculator · 2',tr('Send to the Calculator as Pokémon 2'))+b('ev','EV Builder',tr('Send to the EV Builder'))+'</div></details>';}
+/* the six places of the team. The buttons stay the same elements and only a changed one is redrawn: a click that
+   follows the change of a field must still find its button */
+function drawStrip(){var box=$i('teamStrip');
+ while(box.children.length<MAX){var el=document.createElement('button');el.type='button';el.className='tb-slot';el.dataset.pick=box.children.length;box.appendChild(el);}
+ box.setAttribute('aria-label',tr('Your team'));
+ for(var i=0;i<MAX;i++){var s=team.slots[i],name=s&&isMon(s.sp)?T.effName(s.sp,s.it):'',b=box.children[i],
+  h=name?'<span class="pk" data-ini="'+esc(name.charAt(0))+'">'+U.spriteImg(name,'pixel','')+'</span><span class="tb-slot-name">'+esc(name)+'</span>':'<span class="tb-plus" aria-hidden="true">+</span><span class="tb-slot-name">'+(s?esc(s.sp):'')+'</span>';
+  if(stripHtml[i]!==h)b.innerHTML=stripHtml[i]=h;
+  b.setAttribute('aria-label',name?tr('{0}, slot {1}',[name,i+1]):s?tr('{0}, slot {1}',[tr('empty'),i+1]):tr('+ Add Pokémon'));
+  b.setAttribute('aria-pressed',i===sel?'true':'false');b.classList.toggle('free',!name);}}
+function drawSlots(){sel=Math.max(0,Math.min(sel,team.slots.length-1));$i('teamSlots').innerHTML=card(team.slots[sel],sel);drawStrip();}
 /* reason arguments: plain text or a list of types */
 function arg(a){if(a&&a.types)return a.types.map(function(t){return tr(t)}).join(', ');return String(a);}
 function say(r){return esc(tr(r.k,r.a.map(arg)));}
 function full(){return team.slots.filter(function(s){return isMon(s.sp)}).length>=MAX;}
 
-function teamLabel(t,i){return t.name.trim()||tr('Team {0}',[i+1]);}
+/* the places in store.teams of a team and its variants */
+function family(i){var g=store.teams[i].group,out=[];if(!g)return[i];store.teams.forEach(function(t,k){if(t.group===g)out.push(k)});return out;}
+function baseName(i){return store.teams[i].name.trim()||tr('Team {0}',[family(i)[0]+1]);}
+function varLabel(t){return t.variant.trim()||tr('Main');}
+function teamLabel(t,i){return family(i).length>1?baseName(i)+' · '+varLabel(t):baseName(i);}
 function teamMons(t){return t.slots.filter(function(s){return isMon(s.sp)}).map(function(s){return T.effName(s.sp,s.it)});}
 function rowLabel(t,i,mons){return teamLabel(t,i)+(mons.length?': '+mons.join(', '):'');}
-function teamRow(t,i){var mons=teamMons(t);
- return '<li><button type="button" class="team-row" data-team="'+i+'"'+(i===store.active?' aria-current="true"':'')+' aria-label="'+esc(rowLabel(t,i,mons))+'"><span class="team-row-name">'+esc(teamLabel(t,i))+'</span><span class="team-mons">'+
+function teamRow(t,i){var mons=teamMons(t),sub=family(i)[0]!==i;
+ return '<li><button type="button" class="team-row'+(sub?' variant':'')+'" data-team="'+i+'"'+(i===store.active?' aria-current="true"':'')+' aria-label="'+esc(rowLabel(t,i,mons))+'"><span class="team-row-name">'+esc(sub?'⑂ '+varLabel(t):teamLabel(t,i))+'</span><span class="team-mons">'+
   (mons.length?mons.map(function(n){return '<span class="pk" title="'+esc(n)+'" data-ini="'+esc(n.charAt(0))+'">'+U.spriteImg(n,'pixel','')+'</span>'}).join(''):'<span class="mu">'+esc(tr('empty'))+'</span>')+'</span></button></li>';}
 /* the list is rebuilt only when it changes, so the pictures do not flash on every edit */
-function drawList(){var h=store.teams.map(teamRow).join('');if(h===listHtml)return;var box=$i('teamList'),had=box.contains(document.activeElement),top=box.scrollTop;box.innerHTML=listHtml=h;box.scrollTop=top;
+/* variants are listed under their team, wherever they are in the store */
+function listRows(){return store.teams.map(function(t,i){return family(i)[0]===i?family(i).map(function(k){return teamRow(store.teams[k],k)}).join(''):''}).join('');}
+function drawList(){var h=listRows();if(h===listHtml)return;var box=$i('teamList'),had=box.contains(document.activeElement),top=box.scrollTop;box.innerHTML=listHtml=h;box.scrollTop=top;
  if(had)box.querySelector('[aria-current]').focus();}
 function drawTeams(){drawList();
- $i('teamName').value=team.name;$i('teamName').placeholder=tr('Team {0}',[store.active+1]);
- $i('teamNew').disabled=store.teams.length>=MAXTEAMS;$i('teamDel').disabled=store.teams.length<2;}
+ $i('teamName').value=team.name;$i('teamName').placeholder=tr('Team {0}',[family(store.active)[0]+1]);drawVariants();$i('teamName').setAttribute('aria-label',tr('Team name'));
+ $i('teamList').setAttribute('aria-label',tr('Saved teams'));$i('teamMenuBtn').setAttribute('aria-label',tr('Team actions'));
+ $i('teamNew').disabled=$i('teamFork').disabled=store.teams.length>=MAXTEAMS;
+ $i('teamDel').textContent=family(store.active).length>1?tr('🗑 Delete variant'):tr('🗑 Delete team');$i('teamDel').disabled=store.teams.length<2;}
 
-function drawSide(){drawList();var ms=T.members(team.slots),an=T.analyse(ms),pr=T.problems(team.slots),data=T.data(),isFull=full();
+function drawSide(){drawList();drawStrip();drawHistory();var ms=T.members(team.slots),an=T.analyse(ms),pr=T.problems(team.slots),data=T.data(),isFull=full();
  $i('teamIssues').innerHTML=pr.length?'<ul class="issues">'+pr.map(function(p){return '<li>⚠️ '+esc(tr(p.k,p.a))+'</li>'}).join('')+'</ul>':'';
  var weak=Object.keys(an.need).filter(function(t){return an.need[t]>0}).sort(function(a,b){return an.need[b]-an.need[a]||an.weak[b]-an.weak[a]});
  $i('teamWeak').innerHTML=!ms.length?'<p class="mu">'+tr('Add a Pokémon to see your team’s weaknesses and suggested partners.')+'</p>':weak.length?'<ul class="weak">'+weak.map(function(t){return '<li><span class="ty" style="--c:'+U.TYC[t]+';--ct:'+U.tyInk(U.TYC[t])+'">'+esc(tr(t))+'</span> <span class="mu">'+esc(tr('weak: {0} · resist: {1}',[an.weak[t],an.res[t]]))+'</span></li>'}).join('')+'</ul>':'<p class="ok">'+tr('No type has more weak Pokémon than resisting ones.')+'</p>';
@@ -77,7 +106,73 @@ function drawSide(){drawList();var ms=T.members(team.slots),an=T.analyse(ms),pr=
  last=ms.length?T.suggest(team,8):[];
  $i('sugList').innerHTML=(isFull?'<p class="mu">'+tr('Your team is full: remove a Pokémon to add a suggestion.')+'</p>':'')+'<ol class="sugs">'+last.map(function(s,i){var d=DEX[s.name];
   return '<li class="sug" style="--c1:'+U.TYC[d.t1]+'"><span class="av lg" data-ini="'+esc(s.name[0])+'">'+U.spriteImg(s.name,'small','')+'</span><div class="sug-in"><div class="sug-h"><b>'+esc(s.name)+'</b><span class="score" title="'+esc(tr('Fit score from 0 to 100'))+'">'+s.score+'<small>/100</small></span></div><div class="tys">'+U.typeChips(s.name)+'</div><ul class="reasons">'+s.reasons.map(function(r){return '<li'+(r.warn?' class="warn"':'')+'>'+(r.warn?'⚠️ ':'')+say(r)+'</li>'}).join('')+'</ul>'+(isFull?'':'<button type="button" class="mini" data-add="'+i+'" aria-label="'+esc(tr('Add {0} to the team',[s.name]))+'">'+tr('+ Add to team')+'</button>')+'</div></li>'}).join('')+'</ol>';}
-function drawAll(){$i('teamImpTxt').setAttribute('aria-label',tr('Team text'));drawTeams();drawSlots();drawSide();}
+function varOptions(){return family(store.active).map(function(k){return option(String(k),varLabel(store.teams[k]),String(store.active))}).join('');}
+function drawVariants(){var many=family(store.active).length>1,f=team.from;
+ $i('teamVar').hidden=!many;$i('varSel').innerHTML=varOptions();$i('varName').value=team.variant;$i('varName').placeholder=tr('Main');
+ $i('varFrom').hidden=!(many&&f);if(f)$i('varFrom').textContent=f.n?tr('Born from {0}, v{1}',[f.name,f.n]):tr('Born from {0} (unsaved team)',[f.name]);}
+
+/* ---------- history ---------- */
+var FIELDS={it:N_('Item'),ab:N_('Ability'),na:N_('Nature')};
+function when(at){return at?new Date(at).toLocaleString(document.documentElement.lang==='it'?'it-IT':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';}
+/* what the app says about a version; the user's own note is kept apart, folded */
+function noteOf(v){var out=[];if(v.back)out.push(tr('restored from v{0}',[v.back]));if(v.auto)out.push(tr('saved before restoring v{0}',[v.auto]));return out.join(' · ');}
+function pics(slots){return slots.map(function(s){var n=isMon(s.sp)?T.effName(s.sp,s.it):s.sp;return '<span class="pk" title="'+esc(n)+'" data-ini="'+esc(n.charAt(0))+'">'+(isMon(n)?U.spriteImg(n,'pixel',''):'')+'</span>'}).join('');}
+function verRow(v){var now=H.same(v.slots,team.slots),b=function(act,text,label,off){return '<button type="button" class="mini" data-ver="'+v.n+'" data-act="'+act+'" aria-label="'+esc(label)+'"'+(off?' disabled':'')+'>'+esc(text)+'</button>';};
+ return '<li class="vrow"><div class="vrow-h"><b>v'+v.n+'</b><span class="mu">'+esc(when(v.at))+'</span>'+(now?'<span class="vrow-now">'+esc(tr('same as now'))+'</span>':'')+'</div>'+(noteOf(v)?'<p class="vrow-note">'+esc(noteOf(v))+'</p>':'')+'<div class="team-mons">'+pics(v.slots)+'</div>'+(v.note?'<details class="vnote"><summary class="mini" aria-label="'+esc(tr('Note of v{0}',[v.n]))+'">📝 '+esc(tr('Note'))+'</summary><p>'+esc(v.note)+'</p></details>':'')+'<div class="tools">'+
+  b('restore',tr('↩ Restore'),tr('Restore v{0}',[v.n]),now)+b('fork',tr('⑂ Create variant'),tr('Create a variant from v{0}',[v.n]),store.teams.length>=MAXTEAMS)+'</div></li>';}
+/* what can be compared: the current team and the versions, of this variant and then of the others. "k:n", n = 0 is the current team */
+function short(x){x=x.replace(/\s+/g,' ');return x.length>24?x.slice(0,23)+'…':x;}
+function cmpChoices(){var fam=family(store.active);return [store.active].concat(fam.filter(function(k){return k!==store.active})).map(function(k){var t=store.teams[k];
+ /* a closed list shows only the option: with variants each option names its own */
+ var pre=fam.length>1?varLabel(t)+' · ':'';return{label:fam.length>1?varLabel(t):'',list:[{id:k+':0',label:pre+tr('Current team')}].concat(t.hist.slice().reverse().map(function(v){return{id:k+':'+v.n,label:pre+'v'+v.n+(v.note?' · '+short(v.note):'')}}))};});}
+function slotsAt(id){var p=id.split(':'),t=store.teams[+p[0]];return +p[1]?H.find(t,+p[1]).slots:t.slots;}
+function monName(s){return isMon(s.sp)?T.effName(s.sp,s.it):s.sp;}
+function diffHtml(d){var h='',list=function(title,mons,cls){return mons.length?'<div class="df '+cls+'"><b>'+esc(title)+'</b> '+esc(mons.map(monName).join(', '))+'</div>':'';},dash=function(x){return x||'—';};
+ h+=list(tr('Added'),d.added,'df-in')+list(tr('Removed'),d.removed,'df-out');
+ d.changed.forEach(function(c){var li=c.fields.map(function(f){return tr(FIELDS[f.k])+': '+dash(f.a)+' → '+dash(f.b)});
+  if(c.movesOut.length||c.movesIn.length)li.push(tr('Moves')+': '+dash(c.movesOut.join(', '))+' → '+dash(c.movesIn.join(', ')));
+  if(c.pts.length)li.push(tr('Stat Points')+': '+c.pts.map(function(p){return STATS.filter(function(k){return k[0]===p.k})[0][1]+' '+p.a+' → '+p.b}).join(', '));
+  h+='<div class="df"><b>'+esc(c.sp)+'</b><ul>'+li.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';});
+ return h||'<p class="mu">'+esc(d.order?tr('Only the order of the Pokémon differs.'):tr('No differences.'))+'</p>';}
+function drawCompare(){var groups=cmpChoices(),ids=[];groups.forEach(function(g){g.list.forEach(function(x){ids.push(x.id)})});
+ $i('cmpCard').hidden=ids.length<2;if(ids.length<2)return;
+ /* by default: from the last saved version (or another variant) to the current team */
+ var now=store.active+':0',last=H.last(team);
+ if(ids.indexOf(cmp.a)<0)cmp.a=last?store.active+':'+last.n:ids.filter(function(x){return x!==now})[0];
+ if(ids.indexOf(cmp.b)<0)cmp.b=now;
+ ['a','b'].forEach(function(side){var el=$i(side==='a'?'cmpA':'cmpB');el.innerHTML=groups.map(function(g){var o=g.list.map(function(x){return option(x.id,x.label,cmp[side])}).join('');return g.label?'<optgroup label="'+esc(g.label)+'">'+o+'</optgroup>':o;}).join('');});
+ $i('cmpOut').innerHTML=diffHtml(H.diff(slotsAt(cmp.a),slotsAt(cmp.b)));}
+/* drawn only while it is shown, so its pictures are not rebuilt at every edit of the team */
+function drawHistory(){if($i('teamPanel').dataset.tab!=='history')return;$i('verList').innerHTML=team.hist.length?'<ol class="vers">'+team.hist.slice().reverse().map(verRow).join('')+'</ol>':'<p class="mu">'+esc(tr('No saved version yet. The first one you save is the starting point of this team.'))+'</p>';
+ $i('verCount').textContent=tr('{0} of {1} versions. Past the limit the oldest one is removed, except the first.',[team.hist.length,H.MAX]);drawCompare();}
+function stored(){var ok=save();if(!ok)U.notify(tr('The browser did not save it: its storage may be full.'));return ok;}
+$i('verSave').onclick=function(){var v=H.save(team,Date.now(),str($i('verNote').value.trim(),NOTELEN));
+ if(!v){U.notify(teamMons(team).length||H.last(team)?tr('Nothing changed since the last version.'):tr('The team is empty.'));return;}
+ $i('verNote').value='';cmp={a:'',b:''};drawHistory();if(stored())U.notify(tr('Version v{0} saved.',[v.n]));};
+$i('cmpA').onchange=function(){cmp.a=this.value;drawCompare();};
+$i('cmpB').onchange=function(){cmp.b=this.value;drawCompare();};
+/* a variant is a new team in the same group, whose history starts from what it was born from */
+function fork(n){if(store.teams.length>=MAXTEAMS){U.notify(tr('You cannot save more teams.'));return;}
+ var v=n?H.find(team,n):null,source=v?v.slots:team.slots;if(!H.snapshot(source).length){U.notify(tr('The team is empty.'));return;}
+ if(!v)v=team.hist.slice().reverse().filter(function(x){return H.same(x.slots,team.slots)})[0]||null;
+ var fam=family(store.active),names=fam.map(function(k){return varLabel(store.teams[k])}),k=2;while(names.indexOf(tr('Variant {0}',[k]))>=0)k++;
+ if(!team.group)team.group='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+ var t=newTeam();t.name=team.name||baseName(store.active);t.group=team.group;t.variant=tr('Variant {0}',[k]);t.from={name:varLabel(team),n:v?v.n:0};
+ team.name=t.name;t.slots=H.snapshot(source);H.add(t,Date.now());
+ store.teams.push(t);openTeam(store.teams.length-1);showTab('team');if(stored())U.notify(tr('Variant created: you are now editing it.'));$i('varName').focus();}
+$i('verList').addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var n=+b.dataset.ver;
+ if(b.dataset.act==='fork'){fork(n);return;}
+ var r=H.restore(team,n,Date.now());if(!r)return;
+ if(!team.slots.length)team.slots=[blank()];
+ /* snapshots drop the editor's memory of the last species: put it back */
+ team.slots=team.slots.map(cleanSet);sel=0;cmp={a:'',b:''};drawSlots();drawSide();
+ if(stored())U.notify(r.kept?tr('v{0} restored as v{1}. Your unsaved team is kept as v{2}.',[n,r.added.n,r.kept.n]):tr('v{0} restored as v{1}.',[n,r.added.n]));$i('verSave').focus();});
+$i('teamFork').onclick=function(){fork(0);};
+$i('varSel').onchange=function(){openTeam(+this.value);$i('varSel').focus();};
+$i('varName').addEventListener('input',function(){team.variant=str(this.value,NAMELEN);$i('varSel').innerHTML=varOptions();drawList();drawCompare();save();});
+
+function drawDrawer(){$i('teamPanel').dataset.side=store.side?'open':'closed';$i('sideBtn').setAttribute('aria-expanded',store.side?'true':'false');}
+function drawAll(){$i('teamImpTxt').setAttribute('aria-label',tr('Team text'));drawDrawer();drawTeams();drawSlots();drawSide();}
 
 /* redraw the set cards without losing the focused field (the change event fires before the focus moves on) */
 function redrawKeepingFocus(){setTimeout(function(){var a=document.activeElement,box=a&&a.closest&&a.closest('#teamSlots .set'),key=box?[box.dataset.slot,a.dataset.f]:null;drawSlots();
@@ -97,14 +192,30 @@ $i('teamSlots').addEventListener('change',function(e){var t=e.target,box=t.close
 /* Stat Points update the final stats while typing */
 $i('teamSlots').addEventListener('input',function(e){var t=e.target,f=t.dataset.f,box=t.closest('.set');if(!f||f.slice(0,2)!=='p_'||!box)return;var s=team.slots[+box.dataset.slot];s.pts[f.slice(2)]=points(t.value);
  var st=statsOf(s),tot=box.querySelector('.st-tot');box.querySelector('[data-v="'+f.slice(2)+'"]').textContent=st[f.slice(2)].v;tot.textContent=total(s)+'/66';tot.classList.toggle('bad',total(s)>66);});
-$i('teamSlots').addEventListener('click',function(e){var b=e.target.closest('[data-tdel]');if(!b)return;team.slots.splice(+b.dataset.tdel,1);if(!team.slots.length)team.slots.push(blank());drawSlots();save();drawSide();$i('addMon').focus();});
+$i('teamSlots').addEventListener('click',function(e){var b=e.target.closest('[data-tdel]');if(!b)return;team.slots.splice(+b.dataset.tdel,1);if(!team.slots.length)team.slots.push(blank());drawSlots();save();drawSide();$i('teamStrip').children[sel].focus();});
 $i('teamSlots').addEventListener('click',function(e){var b=e.target.closest('[data-send]');if(!b)return;var i=+b.closest('.set').dataset.slot,s=team.slots[i],to=b.dataset.send;if(!s||!isMon(s.sp))return;
  if(to==='ev'){U.ev.receive(slotSet(s),'team');return;}
  if(window.CALCUI.load(+to.slice(4),slotSet(s),{t:store.active,s:i}))U.go('calc');});
-$i('addMon').onclick=function(){if(team.slots.length>=MAX)return;team.slots.push(blank());drawSlots();save();var el=document.querySelector('#teamSlots .set:last-child [data-f="sp"]');if(el)el.focus();};
+function showTab(name){$i('teamPanel').dataset.tab=name;document.querySelectorAll('#teamPanel button[data-tab]').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.tab===name?'true':'false');});drawHistory();}
+/* a free place selects the empty slot there is, or adds one */
+$i('teamStrip').addEventListener('click',function(e){var b=e.target.closest('[data-pick]');if(!b)return;var i=+b.dataset.pick,added=false;
+ if(i>=team.slots.length){var free=team.slots.findIndex(function(x){return !x.sp});if(free<0){team.slots.push(blank());free=team.slots.length-1;added=true;}i=free;}
+ sel=i;showTab('team');drawSlots();if(added){save();drawSide();}
+ if(!team.slots[i].sp){var el=document.querySelector('#teamSlots [data-f="sp"]');if(el)el.focus();}});
+document.querySelector('.tb-tabrow').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b){showTab(b.dataset.tab);window.scrollTo(0,0);}});
+document.querySelector('.tb-toptabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab);});
+$i('sideBtn').onclick=function(){store.side=!store.side;drawDrawer();save();};
+function showPicker(on){$i('teamPicker').hidden=!on;$i('teamPick').setAttribute('aria-expanded',on?'true':'false');}
+$i('teamPick').onclick=function(){showPicker($i('teamPicker').hidden);};
+function closeMenu(){$i('teamMenu').open=false;}
+/* the menu closes after an action, on a click elsewhere and with Escape */
+document.addEventListener('click',function(e){var m=$i('teamMenu');if(m.open&&(!m.contains(e.target)||e.target.closest('.tb-menu-list button')))m.open=false;});
+$i('teamMenu').addEventListener('keydown',function(e){if(e.key==='Escape'&&this.open){this.open=false;$i('teamMenuBtn').focus();}});
+$i('teamImpOpen').onclick=function(){var box=$i('teamImpBox');box.hidden=false;box.open=true;showTab('team');$i('teamImpTxt').focus();};
+$i('teamImpBox').addEventListener('toggle',function(){if(!this.open)this.hidden=true;});
 $i('sugList').addEventListener('click',function(e){var b=e.target.closest('[data-add]');if(!b||full())return;var s=last[+b.dataset.add];if(!s)return;
  /* a suggested Mega form is added as such; its stone is forced by the game */
- var i=team.slots.findIndex(function(x){return !x.sp});if(i<0){team.slots.push(blank());i=team.slots.length-1;}team.slots[i]=setSpecies(s.name);drawSlots();save();drawSide();U.notify(tr('{0} added to the team.',[s.name]));});
+ var i=team.slots.findIndex(function(x){return !x.sp});if(i<0){team.slots.push(blank());i=team.slots.length-1;}team.slots[i]=setSpecies(s.name);sel=i;drawSlots();save();drawSide();U.notify(tr('{0} added to the team.',[s.name]));});
 
 function exportText(){return team.slots.filter(function(s){return isMon(s.sp)}).map(function(s){return U.showdownSet({name:s.sp,item:s.it,ability:s.ab,nature:s.na,S:s.pts,moves:s.mv.filter(Boolean)})}).join('\n\n');}
 /* Showdown team text: one block per Pokémon, separated by empty lines. A backup adds "=== [format] Name ===" before
@@ -118,16 +229,18 @@ function importText(text){var all=String(text||'').replace(/\r/g,''),head=/^[ \t
   if(p.item&&!LOCK_ITEM_LOOKUP[p.name])s.it=p.item;if(p.ability)s.ab=p.ability;s.na=p.nature;p.moves.forEach(function(m,k){s.mv[k]=m});if(p.ev)STATS.forEach(function(k){s.pts[k[0]]=points(p.ev[k[0]])});slots.push(s);});
  return{name:name,slots:slots,warn:warn};}
 $i('teamImpBtn').onclick=function(){var r=importText($i('teamImpTxt').value);if(!r.slots.length){$i('teamImpMsg').textContent=r.warn[0]||tr('No Pokémon found in the text.');return;}
- team.slots=r.slots;if(r.name)team.name=r.name;drawTeams();drawSlots();save();drawSide();$i('teamImpMsg').textContent=[tr('{0} Pokémon imported.',[r.slots.length])].concat(r.warn).join(' ');};
-$i('teamCopy').onclick=function(){var t=exportText();if(!t){U.notify(tr('The team is empty.'));return;}$i('teamImpTxt').value=t;U.copy(t,tr('Team copied.'));};
-$i('teamClear').onclick=function(){if(!confirm(tr('Remove every Pokémon from the team?')))return;team.slots=[blank()];clearText();drawSlots();save();drawSide();};
+ team.slots=r.slots;sel=0;if(r.name)team.name=r.name;drawTeams();drawSlots();save();drawSide();$i('teamImpMsg').textContent=[tr('{0} Pokémon imported.',[r.slots.length])].concat(r.warn).join(' ');};
+$i('teamCopy').onclick=function(){var t=exportText();if(!t){U.notify(tr('The team is empty.'));return;}$i('teamImpTxt').value=t;closeMenu();U.copy(t,tr('Team copied.'));};
+$i('teamClear').onclick=function(){if(!confirm(tr('Remove every Pokémon from the team?')))return;team.slots=[blank()];sel=0;clearText();drawSlots();save();drawSide();};
 function clearText(){$i('teamImpTxt').value='';$i('teamImpMsg').textContent='';}
-function openTeam(i){store.active=i;team=store.teams[i];clearText();drawTeams();drawSlots();save();drawSide();}
-$i('teamList').addEventListener('click',function(e){var b=e.target.closest('[data-team]');if(!b)return;var i=+b.dataset.team;if(i!==store.active&&store.teams[i])openTeam(i);});
+function openTeam(i){store.active=i;team=store.teams[i];sel=0;cmp={a:'',b:''};$i('verNote').value='';clearText();$i('teamImpBox').hidden=true;$i('teamImpBox').open=false;showPicker(false);drawTeams();drawSlots();save();drawSide();}
+$i('teamList').addEventListener('click',function(e){var b=e.target.closest('[data-team]');if(!b)return;var i=+b.dataset.team;if(!store.teams[i])return;if(i!==store.active)openTeam(i);else showPicker(false);$i('teamPick').focus();});
 /* typing a name only changes the text of its row, not the pictures */
-$i('teamName').addEventListener('input',function(){team.name=str(this.value,NAMELEN);var b=$i('teamList').querySelector('[aria-current]');b.querySelector('.team-row-name').textContent=teamLabel(team,store.active);b.setAttribute('aria-label',rowLabel(team,store.active,teamMons(team)));listHtml=store.teams.map(teamRow).join('');save();});
-$i('teamNew').onclick=function(){if(store.teams.length>=MAXTEAMS)return;store.teams.push(newTeam());openTeam(store.teams.length-1);$i('teamName').focus();};
-$i('teamDel').onclick=function(){if(store.teams.length<2||!confirm(tr('Delete the team “{0}”?',[teamLabel(team,store.active)])))return;store.teams.splice(store.active,1);openTeam(Math.min(store.active,store.teams.length-1));$i('teamList').querySelector('[aria-current]').focus();};
+$i('teamName').addEventListener('input',function(){var v=str(this.value,NAMELEN);family(store.active).forEach(function(k){store.teams[k].name=v});drawList();save();});
+$i('teamNew').onclick=function(){if(store.teams.length>=MAXTEAMS)return;store.teams.push(newTeam());openTeam(store.teams.length-1);showTab('team');$i('teamName').focus();};
+$i('teamDel').onclick=function(){if(store.teams.length<2)return;var label=teamLabel(team,store.active),n=team.hist.length;
+ if(!confirm(family(store.active).length>1?tr('Delete the variant “{0}” and its {1} saved versions?',[label,n]):tr('Delete the team “{0}” and its {1} saved versions?',[label,n])))return;
+ store.teams.splice(store.active,1);openTeam(Math.min(store.active,store.teams.length-1));$i('teamPick').focus();};
 
 try{var raw=window.localStorage.getItem(KEY),st=raw&&clean(JSON.parse(raw));if(st){store=st;team=store.teams[store.active];}}catch(e){}
 /* where a set coming from another tool can go: a value 'team:slot' (slot -1 = a new Pokémon) or 'new' */
@@ -156,16 +269,16 @@ window.TEAMUI={
   else{n=setSpecies(set.sp);n.it=locked||set.it||'';n.ab=set.ab||n.ab;}
   if(!spread){var mv=(set.mv||[]).filter(Boolean).length?set.mv:same?old.mv:[];n.mv=[0,1,2,3].map(function(k){return mv[k]||''});}
   n.na=set.na==='Hardy'&&same&&!old.na?'':set.na||'';STATS.forEach(function(k){n.pts[k[0]]=points(set.pts&&set.pts[k[0]])});
-  t.slots[i]=n;save();drawAll();
+  t.slots[i]=n;if(t===team)sel=i;save();drawAll();
   return{link:{t:ti,s:i},message:tr('{0} saved to the team “{1}”.',[set.sp,teamLabel(t,ti)])};}
 };
 U.onLang.push(drawAll);U.onStats.push(function(){T.reload();drawSide();});
 /* everything saved here, for the backup of all data */
 U.backup.push({id:'team',
- get:function(){return JSON.parse(JSON.stringify({v:2,active:store.active,teams:store.teams}));},
+ get:function(){return JSON.parse(JSON.stringify({v:2,active:store.active,teams:store.teams,side:store.side}));},
  clean:clean,
- describe:function(x){var used=x.teams.filter(function(t){return t.name.trim()||t.slots.some(function(s){return s.sp})});
-  return used.length?tr('Teambuilding, saved teams: {0} ({1})',[used.length,used.slice(0,6).map(function(t){return teamLabel(t,x.teams.indexOf(t))}).join(', ')+(used.length>6?'…':'')]):tr('Teambuilding: no team');},
- set:function(x){store=x;team=store.teams[store.active];listHtml='';clearText();save();drawAll();}});
+ describe:function(x){var used=x.teams.filter(function(t){return t.name.trim()||t.hist.length||t.slots.some(function(s){return s.sp})});
+  return used.length?tr('Teambuilding, saved teams: {0} ({1})',[used.length,used.slice(0,6).map(function(t){var name=t.name.trim()||tr('Team {0}',[x.teams.indexOf(t)+1]);return t.variant?name+' · '+t.variant:name}).join(', ')+(used.length>6?'…':'')]):tr('Teambuilding: no team');},
+ set:function(x){store=x;team=store.teams[store.active];sel=0;cmp={a:'',b:''};listHtml='';clearText();save();drawAll();}});
 drawAll();
 })();

@@ -2,6 +2,13 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## 1.11.0
+
+- Teambuilding: **team history**. Save versions of a team (with an optional note), compare any two to see what changed, and restore an old one: it is added after the others, so nothing is overwritten. Up to 30 versions per team, included in the backup.
+- Teambuilding: **variants**. Keep several versions of the same team side by side, each with its own history, and compare them.
+- The notes at the bottom of the page are folded: the “Unofficial fan project” paragraph stays visible and opens the rest.
+- Teambuilding has a new layout: the whole team as six buttons with one Pokémon edited at a time, team actions in a menu, a single “Send to” button, and weaknesses and suggested partners in a side panel you can close (a tab at the bottom on phones).
+
 ## 1.10.1
 
 - Regulation M-C statistics updated: online tournaments up to December 2 (184 events, 15735 teams) and the Showdown ladder with November added.
