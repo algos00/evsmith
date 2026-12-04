@@ -4,7 +4,7 @@ All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
 ## Unreleased
 
-- New section **Analyzer** (first version): add Showdown replays (saved files or the battle log), see results by team, lead, Pokémon brought and opposing Pokémon, read what stands out and keep notes. Replays are read on the device.
+- New section **Analyzer** (first version): add Showdown replays (saved files or the battle log), see results by team and team version, lead, Pokémon brought and opposing Pokémon, read what stands out and keep notes. Replays are read on the device.
 
 ## 1.11.0
 

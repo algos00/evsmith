@@ -730,5 +730,11 @@ var I18N_IT={
 "over the limit: {0}":"oltre il limite: {0}",
 "The notes are full.":"Le note sono piene.",
 "Added to the notes.":"Aggiunto alle note.",
-"Remove this game?":"Rimuovere questa partita?"
+"Remove this game?":"Rimuovere questa partita?",
+"Version not set":"Versione non indicata",
+"This team has no saved version: save one in Teambuilding to compare results later.":"Questa squadra non ha versioni salvate: salvane una in Teambuilding per confrontare i risultati in seguito.",
+"The team has changed since v{0}. If you played with the new one, save a version in Teambuilding first.":"La squadra è cambiata dalla v{0}. Se hai giocato con quella nuova, salva prima una versione in Teambuilding.",
+"By version":"Per versione",
+"Version":"Versione",
+"Version you played with":"Versione con cui hai giocato"
 };

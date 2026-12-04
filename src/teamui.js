@@ -251,7 +251,10 @@ function freeSlot(t){return t.slots.length<MAX||t.slots.some(function(s){return 
 window.TEAMUI={
  /* every team and variant, with the Pokémon it has or had */
  teams:function(){return store.teams.map(function(t,i){var names=[];[t.slots].concat(t.hist.map(function(v){return v.slots})).forEach(function(slots){slots.forEach(function(s){var n=isMon(s.sp)?T.effName(s.sp,s.it):'';if(n&&names.indexOf(n)<0)names.push(n)})});
-  return{id:t.id,label:teamLabel(t,i),names:names};});},
+  var l=H.last(t);
+  return{id:t.id,label:teamLabel(t,i),names:names,versions:t.hist.map(function(v){return{n:v.n,at:v.at}}),
+   /* the team is no longer what its last version holds */
+   changed:!!l&&!H.same(l.slots,t.slots)};});},
  list:function(){return store.teams.map(function(t,ti){return{label:teamLabel(t,ti),slots:t.slots.map(function(s,i){return isMon(s.sp)?{i:i,name:T.effName(s.sp,s.it)}:null}).filter(Boolean)};});},
  get:function(t,s){var x=store.teams[t]&&store.teams[t].slots[s];return x&&isMon(x.sp)?slotSet(x):null;},
  /* the Pokémon of the team being edited */
