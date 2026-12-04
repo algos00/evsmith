@@ -2,7 +2,7 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
-## Unreleased
+## 1.11.0
 
 - Teambuilding: **team history**. Save versions of a team (with an optional note), compare any two to see what changed, and restore an old one: it is added after the others, so nothing is overwritten. Up to 30 versions per team, included in the backup.
 - Teambuilding: **variants**. Keep several versions of the same team side by side, each with its own history, and compare them.
