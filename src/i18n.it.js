@@ -673,5 +673,7 @@ var I18N_IT={
 "v{0} restored as v{1}. Your unsaved team is kept as v{2}.":"v{0} ripristinata come v{1}. La squadra non salvata è conservata come v{2}.",
 "v{0} restored as v{1}.":"v{0} ripristinata come v{1}.",
 "Delete the variant “{0}” and its {1} saved versions?":"Eliminare la variante “{0}” e le sue {1} versioni salvate?",
-"Delete the team “{0}” and its {1} saved versions?":"Eliminare la squadra “{0}” e le sue {1} versioni salvate?"
+"Delete the team “{0}” and its {1} saved versions?":"Eliminare la squadra “{0}” e le sue {1} versioni salvate?",
+"Note":"Nota",
+"Note of v{0}":"Nota della v{0}"
 };

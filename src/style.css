@@ -420,3 +420,6 @@ footer.disc .ver{margin:8px 0 0}
 @media (min-width:1000px){.tb-toptabs{display:flex;gap:8px;margin-top:14px}.tb-toptabs .mini{border-radius:99px;padding:8px 18px}
 .tb-toptabs .mini[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}}
 @media (max-width:560px){#cmpCard .g2{grid-template-columns:minmax(0,1fr);gap:0}}
+.vnote-in{font:inherit}
+.vnote{margin-top:6px;font-size:14px;color:var(--tx)}.vnote summary{display:inline-block;list-style:none}.vnote summary::-webkit-details-marker{display:none}
+.vnote p{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--card2);white-space:pre-line;overflow-wrap:anywhere;max-height:200px;overflow:auto}

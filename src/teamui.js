@@ -4,7 +4,7 @@
 var U=window.EVUI,T=window.TEAM,H=window.TEAMLOG,A=window.ENG,DEX=POKEDEX_CHAMPIONS,tr=U.tr,esc=U.esc;
 function N_(s){return s;}
 function $i(id){return document.getElementById(id);}
-var KEY='evsmith.team.v1',STATS=[['hp','HP'],['at','Atk'],['df','Def'],['sa','SpA'],['sd','SpD'],['sp','Spe']],MAX=6,MAXTEAMS=50,NAMELEN=40;
+var KEY='evsmith.team.v1',STATS=[['hp','HP'],['at','Atk'],['df','Def'],['sa','SpA'],['sd','SpD'],['sp','Spe']],MAX=6,MAXTEAMS=50,NAMELEN=40,NOTELEN=500;
 /* team is always the saved team being edited: store.teams[store.active] */
 var store={active:0,teams:[newTeam()],side:true},team=store.teams[0],last=[],listHtml='';
 /* the one Pokémon shown in the editor, and what each of the six buttons above it shows */
@@ -30,7 +30,7 @@ function cleanTeam(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.slots
  t.name=str(raw.name,NAMELEN);if(slots.length)t.slots=slots;t.group=str(raw.group);t.variant=str(raw.variant,NAMELEN);
  if(raw.from&&typeof raw.from==='object')t.from={name:str(raw.from.name,NAMELEN),n:count(raw.from.n)};
  (Array.isArray(raw.hist)?raw.hist:[]).forEach(function(v){if(!v||!Array.isArray(v.slots)||count(v.n)<=top)return;top=count(v.n);
-  var o={n:top,at:+v.at||0,slots:H.snapshot(v.slots.slice(0,MAX).map(cleanSet))};if(str(v.note,80))o.note=str(v.note,80);if(count(v.back))o.back=count(v.back);if(count(v.auto))o.auto=count(v.auto);t.hist.push(o);});
+  var o={n:top,at:+v.at||0,slots:H.snapshot(v.slots.slice(0,MAX).map(cleanSet))};if(str(v.note,NOTELEN))o.note=str(v.note,NOTELEN);if(count(v.back))o.back=count(v.back);if(count(v.auto))o.auto=count(v.auto);t.hist.push(o);});
  while(t.hist.length>H.MAX)t.hist.splice(1,1);
  t.next=Math.max(count(raw.next),top+1);return t;}
 function points(v){v=Math.round(+v);return isFinite(v)?Math.max(0,Math.min(32,v)):0;}
@@ -114,15 +114,17 @@ function drawVariants(){var many=family(store.active).length>1,f=team.from;
 /* ---------- history ---------- */
 var FIELDS={it:N_('Item'),ab:N_('Ability'),na:N_('Nature')};
 function when(at){return at?new Date(at).toLocaleString(document.documentElement.lang==='it'?'it-IT':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';}
-function noteOf(v){var out=[];if(v.note)out.push(v.note);if(v.back)out.push(tr('restored from v{0}',[v.back]));if(v.auto)out.push(tr('saved before restoring v{0}',[v.auto]));return out.join(' · ');}
+/* what the app says about a version; the user's own note is kept apart, folded */
+function noteOf(v){var out=[];if(v.back)out.push(tr('restored from v{0}',[v.back]));if(v.auto)out.push(tr('saved before restoring v{0}',[v.auto]));return out.join(' · ');}
 function pics(slots){return slots.map(function(s){var n=isMon(s.sp)?T.effName(s.sp,s.it):s.sp;return '<span class="pk" title="'+esc(n)+'" data-ini="'+esc(n.charAt(0))+'">'+(isMon(n)?U.spriteImg(n,'pixel',''):'')+'</span>'}).join('');}
 function verRow(v){var now=H.same(v.slots,team.slots),b=function(act,text,label,off){return '<button type="button" class="mini" data-ver="'+v.n+'" data-act="'+act+'" aria-label="'+esc(label)+'"'+(off?' disabled':'')+'>'+esc(text)+'</button>';};
- return '<li class="vrow"><div class="vrow-h"><b>v'+v.n+'</b><span class="mu">'+esc(when(v.at))+'</span>'+(now?'<span class="vrow-now">'+esc(tr('same as now'))+'</span>':'')+'</div>'+(noteOf(v)?'<p class="vrow-note">'+esc(noteOf(v))+'</p>':'')+'<div class="team-mons">'+pics(v.slots)+'</div><div class="tools">'+
+ return '<li class="vrow"><div class="vrow-h"><b>v'+v.n+'</b><span class="mu">'+esc(when(v.at))+'</span>'+(now?'<span class="vrow-now">'+esc(tr('same as now'))+'</span>':'')+'</div>'+(noteOf(v)?'<p class="vrow-note">'+esc(noteOf(v))+'</p>':'')+'<div class="team-mons">'+pics(v.slots)+'</div>'+(v.note?'<details class="vnote"><summary class="mini" aria-label="'+esc(tr('Note of v{0}',[v.n]))+'">📝 '+esc(tr('Note'))+'</summary><p>'+esc(v.note)+'</p></details>':'')+'<div class="tools">'+
   b('restore',tr('↩ Restore'),tr('Restore v{0}',[v.n]),now)+b('fork',tr('⑂ Create variant'),tr('Create a variant from v{0}',[v.n]),store.teams.length>=MAXTEAMS)+'</div></li>';}
 /* what can be compared: the current team and the versions, of this variant and then of the others. "k:n", n = 0 is the current team */
+function short(x){x=x.replace(/\s+/g,' ');return x.length>24?x.slice(0,23)+'…':x;}
 function cmpChoices(){var fam=family(store.active);return [store.active].concat(fam.filter(function(k){return k!==store.active})).map(function(k){var t=store.teams[k];
  /* a closed list shows only the option: with variants each option names its own */
- var pre=fam.length>1?varLabel(t)+' · ':'';return{label:fam.length>1?varLabel(t):'',list:[{id:k+':0',label:pre+tr('Current team')}].concat(t.hist.slice().reverse().map(function(v){return{id:k+':'+v.n,label:pre+'v'+v.n+(v.note?' · '+v.note:'')}}))};});}
+ var pre=fam.length>1?varLabel(t)+' · ':'';return{label:fam.length>1?varLabel(t):'',list:[{id:k+':0',label:pre+tr('Current team')}].concat(t.hist.slice().reverse().map(function(v){return{id:k+':'+v.n,label:pre+'v'+v.n+(v.note?' · '+short(v.note):'')}}))};});}
 function slotsAt(id){var p=id.split(':'),t=store.teams[+p[0]];return +p[1]?H.find(t,+p[1]).slots:t.slots;}
 function monName(s){return isMon(s.sp)?T.effName(s.sp,s.it):s.sp;}
 function diffHtml(d){var h='',list=function(title,mons,cls){return mons.length?'<div class="df '+cls+'"><b>'+esc(title)+'</b> '+esc(mons.map(monName).join(', '))+'</div>':'';},dash=function(x){return x||'—';};
@@ -144,7 +146,7 @@ function drawCompare(){var groups=cmpChoices(),ids=[];groups.forEach(function(g)
 function drawHistory(){if($i('teamPanel').dataset.tab!=='history')return;$i('verList').innerHTML=team.hist.length?'<ol class="vers">'+team.hist.slice().reverse().map(verRow).join('')+'</ol>':'<p class="mu">'+esc(tr('No saved version yet. The first one you save is the starting point of this team.'))+'</p>';
  $i('verCount').textContent=tr('{0} of {1} versions. Past the limit the oldest one is removed, except the first.',[team.hist.length,H.MAX]);drawCompare();}
 function stored(){var ok=save();if(!ok)U.notify(tr('The browser did not save it: its storage may be full.'));return ok;}
-$i('verSave').onclick=function(){var v=H.save(team,Date.now(),str($i('verNote').value.trim(),80));
+$i('verSave').onclick=function(){var v=H.save(team,Date.now(),str($i('verNote').value.trim(),NOTELEN));
  if(!v){U.notify(teamMons(team).length||H.last(team)?tr('Nothing changed since the last version.'):tr('The team is empty.'));return;}
  $i('verNote').value='';cmp={a:'',b:''};drawHistory();if(stored())U.notify(tr('Version v{0} saved.',[v.n]));};
 $i('cmpA').onchange=function(){cmp.a=this.value;drawCompare();};
