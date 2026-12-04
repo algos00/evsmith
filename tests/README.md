@@ -28,7 +28,7 @@ Regression tests for the built page, `../dist/EVSmith.html`. Nothing here ships 
 * `stats.js` checks the usage statistics: reading team lists, forms and natures, which events are left out or flagged, the months and format read
   for the ladder, a whole collection run with made-up answers instead of the network (tournaments and ladder apart, no player names kept, a failing
   source or a missing month not replacing stored data, the final file), the tables the app derives from a file, and that the files in `src/stats/` only use names of the game data.
-  `team.js` checks the Teambuilding suggestions with made-up team lists.
+  `teamhistory.js` checks saved team versions, their differences and restoring; `team.js` checks the Teambuilding suggestions with made-up team lists.
 * `calculator.js` checks the chance to knock out (rolls over several turns, hazards, berries, end-of-turn effects) on cases worked out by hand, and
   the engine options only the Calculator uses (Protect, singles screens, Gravity, current HP, move overrides, Intimidate off, the later turns
   without Multiscale). The Calculator was also compared by hand with Nerd of Now's calculator on random cases (2026-11-28); that comparison needs a

@@ -355,7 +355,7 @@ html:not([data-view="home"]) .statsbar:not([hidden]){display:block;margin:4px 0 
    and a tab at the bottom on narrow ones */
 .tb-head{margin-bottom:0}
 /* above the editor, so the open menu is not covered by it (the blurred cards each start a stacking context) */
-.tb-head.card{position:relative;z-index:4;padding:12px}
+.tb-head.card{position:relative;z-index:7;padding:12px}
 .tb-bar{display:flex;gap:8px;align-items:center}
 .tb-bar>.mini{flex:none;min-height:42px}
 .tb-bar input[type=text]{flex:1;min-width:0;margin:0;font-weight:600}
@@ -375,12 +375,12 @@ html:not([data-view="home"]) .statsbar:not([hidden]){display:block;margin:4px 0 
 .tb-main .set{margin-top:14px}
 .tb-tabs{position:sticky;bottom:0;z-index:6;margin:0 -14px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd);box-shadow:0 -8px 20px -14px rgba(0,0,0,.5)}
 .tb-tabs .toolmsg{display:block;margin:0 0 6px;text-align:center}.tb-tabs .toolmsg:empty{display:none}
-.tb-tabrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tb-tabrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tb-tabrow button{min-height:46px;border-radius:12px;border:1px solid var(--bd);background:var(--card2);color:var(--tx);font-weight:600}
 .tb-tabrow button[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}
 @media (max-width:999px){
 .tb-sidebtn,.tb-msg{display:none}
-#teamPanel[data-tab="team"] .tb-side,#teamPanel[data-tab="analysis"] .tb-main{display:none}
+#teamPanel[data-tab="team"] .tb-side,#teamPanel[data-tab="history"] .tb-side,#teamPanel[data-tab="analysis"] .tb-main{display:none}
 }
 @media (max-width:560px){
 .tb-bar{flex-wrap:wrap}.tb-bar input[type=text]{order:-1;flex:1 1 calc(100% - 60px)}.tb-menu{order:-1}.tb-bar>#teamPick{flex:1}
@@ -401,3 +401,22 @@ html:not([data-view="home"]) .statsbar:not([hidden]){display:block;margin:4px 0 
 .disc-more summary{color:var(--mu)}.disc-more summary b{color:var(--tx)}
 .disc-more[open] summary{margin-bottom:8px}
 footer.disc .ver{margin:8px 0 0}
+
+/* Teambuilding: variants and history */
+.tb-var{display:flex;gap:8px;margin-top:8px}.tb-var[hidden]{display:none}.tb-var>div{flex:1;min-width:0}.tb-var label{margin:0}.tb-var select,.tb-var input[type=text]{margin:2px 0 0}
+#varFrom{margin:4px 0 0}
+.team-row.variant{margin-left:18px;width:calc(100% - 18px)}
+.tb-toptabs{display:none}
+#teamPanel[data-tab="history"] #teamEdit,#teamPanel:not([data-tab="history"]) #teamHist{display:none}
+.vers{list-style:none;margin:0;padding:0}
+.vrow{border-top:1px solid var(--bd);padding:10px 0}
+.vrow-h{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.vrow-h b{font:700 17px "Chakra Petch",system-ui,sans-serif}
+.vrow-now{font-size:12px;color:var(--ac);font-weight:700}
+.vrow-note{margin:2px 0;font-size:14px;overflow-wrap:anywhere}
+.vrow .team-mons{justify-content:flex-start}
+.vrow .tools{margin:4px 0 0}.mini:disabled{opacity:.45;cursor:default}
+.df{margin-top:10px;font-size:14px;overflow-wrap:anywhere}.df ul{margin:4px 0 0;padding-left:18px}
+.df-in b{color:var(--ok)}.df-out b{color:var(--bad)}
+@media (min-width:1000px){.tb-toptabs{display:flex;gap:8px;margin-top:14px}.tb-toptabs .mini{border-radius:99px;padding:8px 18px}
+.tb-toptabs .mini[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--act);font-weight:700}}
+@media (max-width:560px){#cmpCard .g2{grid-template-columns:minmax(0,1fr);gap:0}}
