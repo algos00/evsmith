@@ -7,8 +7,10 @@ function str(x,n){return typeof x==='string'?x.slice(0,n||80):'';}
 var store={games:[],notes:{}},filter='';
 function names(a){return Array.isArray(a)?a.slice(0,6).map(function(x){return str(x,40)}).filter(Boolean):[];}
 function cleanSide(s){s=s||{};return{name:str(s.name,40),preview:names(s.preview),brought:names(s.brought),leads:names(s.leads),mega:names(s.mega)};}
+var KINDS=['ko','mega','tailwind','trickroom','sash','flinch','blocked','crit','miss'];
+function cleanEvent(e){return e&&KINDS.indexOf(e.k)>=0?{t:Math.max(0,Math.floor(+e.t)||0),k:e.k,s:e.s==='p1'||e.s==='p2'?e.s:'',m:str(e.m,40),o:str(e.o,40),x:str(e.x,80)}:null;}
 function cleanGame(g){if(!g||typeof g!=='object'||!str(g.id))return null;
- return{id:str(g.id,100),time:+g.time||0,format:str(g.format),p1:cleanSide(g.p1),p2:cleanSide(g.p2),winner:g.winner==='p1'||g.winner==='p2'?g.winner:'',turns:Math.max(0,Math.floor(+g.turns)||0),done:g.done===true,set:str(g.set,100),bo:g.bo>0&&g.bo<100?Math.floor(g.bo):0,no:g.no>0&&g.no<100?Math.floor(g.no):0,
+ return{id:str(g.id,100),time:+g.time||0,format:str(g.format),p1:cleanSide(g.p1),p2:cleanSide(g.p2),winner:g.winner==='p1'||g.winner==='p2'?g.winner:'',turns:Math.max(0,Math.floor(+g.turns)||0),done:g.done===true,set:str(g.set,100),bo:g.bo>0&&g.bo<100?Math.floor(g.bo):0,no:g.no>0&&g.no<100?Math.floor(g.no):0,events:Array.isArray(g.events)?g.events.slice(0,150).map(cleanEvent).filter(Boolean):null,
   me:g.me==='p1'||g.me==='p2'?g.me:'',team:str(g.team),ver:g.ver>0&&g.ver<1e9?Math.floor(g.ver):0,note:str(g.note,NOTELEN)};}
 function clean(raw){if(!raw||raw.v!==1||!Array.isArray(raw.games))return null;var notes={};
  Object.keys(raw.notes||{}).slice(0,200).forEach(function(k){if(k!=='__proto__'&&str(raw.notes[k],NOTELEN))notes[str(k)]=str(raw.notes[k],NOTELEN);});
@@ -66,14 +68,44 @@ function setBlock(e){if(!e.set)return gameRow(e.games[0]);var g=e.games[0],who=g
  return '<li class="an-set"><h3>'+esc(tr('Best of {0} vs {1}',[e.bo,who]))+(e.wins+e.losses?' <span class="mu">'+e.wins+'–'+e.losses+'</span>':'')+'</h3><ol class="an-games">'+e.games.map(gameRow).join('')+'</ol></li>';}
 /* the last added first */
 function drawGames(){var games=shown().slice().reverse();$i('anGames').innerHTML=games.length?'<ol class="an-games">'+R.sets(games).map(setBlock).join('')+'</ol>':'<p class="mu">'+esc(tr('No games yet.'))+'</p>';}
-function drawNotes(){$i('anNotes').value=store.notes[filter||'all']||'';}
+/* ---------- the automatic analysis: the log's facts in words, no judgement ---------- */
+var YOURS=N_('your {0}'),THEIRS=N_('their {0}'),MYSIDE=N_('your side'),FOESIDE=N_('their side');
+var TELL={ko:N_('{0} is knocked out by {1} ({2}).'),koSelf:N_('{0} is knocked out ({1}).'),koPlain:N_('{0} is knocked out.'),mega:N_('{0} Mega Evolves.'),
+ tailwind:N_('Tailwind on {0}.'),trickroom:N_('{0} sets Trick Room.'),sash:N_('{0} survives thanks to Focus Sash.'),flinch:N_('{0} flinches.'),
+ blocked:N_('{0} blocks {1} with {2}.'),crit:N_('Critical hit: {0} on {1} ({2}).'),miss:N_('{0} misses {1} ({2}).')};
+function story(g){var mine=g.me;
+ function who(side,name){return tr(side===mine?YOURS:THEIRS,[name]);}
+ var turns={};(g.events||[]).forEach(function(e){var s='',a=who(e.s,e.m);
+  if(e.k==='ko')s=e.o?tr(TELL.ko,[a,e.o,e.x]):e.x?tr(TELL.koSelf,[a,e.x]):tr(TELL.koPlain,[a]);
+  else if(e.k==='tailwind')s=tr(TELL.tailwind,[tr(e.s===mine?MYSIDE:FOESIDE)]);
+  else if(e.k==='blocked'){var x=e.x.split('|');s=tr(TELL.blocked,[a,x[1]||'',x[0]]);}
+  else if(e.k==='crit')s=tr(TELL.crit,[a,e.o,e.x]);
+  else if(e.k==='miss')s=tr(TELL.miss,[a,e.o,e.x]);
+  else s=tr(TELL[e.k],[a]);
+  (turns[e.t]||(turns[e.t]=[])).push(s.charAt(0).toUpperCase()+s.slice(1));});
+ return Object.keys(turns).sort(function(a,b){return a-b}).map(function(t){return '<li><b>T'+t+'</b> '+esc(turns[t].join(' '))+'</li>'}).join('');}
+function lost(g,side){return (g.events||[]).filter(function(e){return e.k==='ko'&&e.s===side}).length;}
+function gameStory(g){var me=g.me,foe=me==='p1'?'p2':'p1',head=[g.no?tr('Game {0}',[g.no]):'',result(g)].filter(Boolean).join(' · ');
+ return '<div class="an-story"><p><b>'+esc(head)+'</b><br>'+esc(tr('Leads: {0} against {1}',[g[me].leads.join(' + ')||'—',g[foe].leads.join(' + ')||'—']))+'<br>'+esc(tr('Knocked out: {0} of yours, {1} of theirs',[lost(g,me),lost(g,foe)]))+'</p>'+
+  (g.events?'<ul>'+story(g)+'</ul>':'<p class="mu">'+esc(tr('Add this replay again to get the turn by turn account.'))+'</p>')+'</div>';}
+/* what the games of a set have in common */
+function setStory(list){if(list.length<2)return '';var me=function(g){return g[g.me]},pair=function(g){return me(g).leads.slice().sort().join(' + ')},out=[];
+ if(pair(list[0])&&list.every(function(g){return pair(g)===pair(list[0])}))out.push(tr('Same lead in every game: {0}',[pair(list[0])]));
+ var never=me(list[0]).preview.filter(function(n){return !list.some(function(g){return me(g).brought.some(function(b){return R.isSame(n,b)})})});
+ if(never.length)out.push(tr('Never entered battle: {0}',[never.join(', ')]));
+ return out.map(function(x){return '<p>'+esc(x)+'</p>'}).join('');}
+/* one block for each set or single game, the last added first and open */
+function drawStory(){var games=shown().filter(function(g){return g.me}).reverse();
+ $i('anAuto').innerHTML=games.length?R.sets(games).map(function(e,i){var g=e.games[0],foe=g[g.me==='p1'?'p2':'p1'].name,title=e.set?tr('Best of {0} vs {1}',[e.bo,foe]):tr('Game vs {0}',[foe]);
+  return '<details class="an-auto"'+(i?'':' open')+'><summary>'+esc(title)+(e.set?' <span class="mu">'+e.wins+'–'+e.losses+'</span>':' <span class="mu">'+esc(result(g))+'</span>')+'</summary>'+setStory(e.games)+e.games.map(gameStory).join('')+'</details>';}).join(''):'<p class="mu">'+esc(tr('Add a replay and choose your side: the analysis appears here.'))+'</p>';}
+function drawNotes(){drawStory();$i('anNotes').value=store.notes[filter||'all']||'';}
 function drawAll(){$i('anText').setAttribute('aria-label',tr('Replay text'));$i('anNotes').setAttribute('aria-label',tr('Notes'));drawFilter();drawFigures();drawNotes();drawGames();}
 /* texts, one game each. Returns what happened to them */
 function add(texts){var added=0,dup=0,bad=0,full=0,team=$i('anTeam').value,t=teams().filter(function(x){return x.id===team})[0];
  texts.forEach(function(text){var g=R.parse(text);if(!g){bad++;return;}
   var old=store.games.filter(function(x){return x.id===g.id})[0];
-  /* a game kept before sets were read learns its set when added again */
-  if(old){if(!old.set&&g.set){old.set=g.set;old.bo=g.bo;old.no=g.no;}dup++;return;}
+  /* a game kept before sets and events were read learns them when added again */
+  if(old){if(!old.set&&g.set){old.set=g.set;old.bo=g.bo;old.no=g.no;}if(!old.events)old.events=g.events.map(cleanEvent).filter(Boolean);dup++;return;}
   if(store.games.length>=MAXGAMES){full++;return;}
   g.team=team;g.ver=team?+$i('anVer').value:0;g.me=t?R.sideOf(g,t.names):'';store.games.push(cleanGame(g));added++;});
  save();drawAll();

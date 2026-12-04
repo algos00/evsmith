@@ -63,4 +63,11 @@ ok('games of a best-of are read and grouped', () => {
   assert.deepStrictEqual(s[0].games.map(g => g.no), [1, 2]);
   assert.strictEqual(R.sets([Object.assign(bo(1), { me: 'p1' })])[0].result, '');
 });
+ok('events: knock out with its cause, block, Sash, field', () => {
+  const g = R.parse(['|player|p1|A|', '|player|p2|B|', '|start', '|switch|p1a: Z|Mamoswine, L50|100/100', '|switch|p2a: R|Rillaboom, L50|100/100', '|turn|1',
+    '|move|p2a: R|Fake Out||[still]', '|cant|p1a: Z|ability: Armor Tail|Fake Out|[of] p2a: R', '|move|p2a: R|Grassy Glide|p1a: Z', '|-enditem|p1a: Z|Focus Sash', '|-damage|p1a: Z|1/100',
+    '|-sidestart|p2: B|move: Tailwind', '|move|p1a: Z|Icicle Crash|p2a: R', '|-crit|p2a: R', '|-damage|p2a: R|0 fnt', '|faint|p2a: R', '|upkeep', '|-damage|p1a: Z|0 fnt|[from] psn', '|faint|p1a: Z', '|win|A'].join('\n'));
+  assert.deepStrictEqual(plain(g.events).map(e => [e.k, e.s, e.m, e.o, e.x]), [['blocked', 'p1', 'Mamoswine', 'Rillaboom', 'Armor Tail|Fake Out'], ['sash', 'p1', 'Mamoswine', '', ''],
+    ['tailwind', 'p2', '', '', ''], ['crit', 'p1', 'Mamoswine', 'Rillaboom', 'Icicle Crash'], ['ko', 'p2', 'Rillaboom', 'Mamoswine', 'Icicle Crash'], ['ko', 'p1', 'Mamoswine', '', 'psn']].map(x => x));
+});
 console.log(`analyzer: ${n} checks passed`);

@@ -9,11 +9,33 @@ function extract(text){var s=String(text||'').replace(/^﻿/,''),id='',time=0,fo
  else{var m=/<script[^>]*class="battle-log-data"[^>]*>([\s\S]*?)<\/script>/i.exec(s);if(m){s=m[1].replace(/\\\//g,'/');var r=/name="replayid"\s+value="([^"]*)"/i.exec(text);if(r)id=r[1];}}
  return{log:s,id:id,time:time,format:format};}
 function hash(s){var h=5381;for(var i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36);}
+/* what happened, turn by turn: {t:turn, k:kind, s:side, m:its Pokémon, o:the other Pokémon, x:move, ability or cause} */
+var EVMAX=150;
 /* one game, or null when the text is not a battle log with two players and a start */
 function parse(text){var x=extract(text),lines=x.log.split(/\r?\n/);
  function side(){return{name:'',preview:[],brought:[],leads:[],mega:[],mons:{}};}
- var g={id:x.id,time:x.time,format:x.format,p1:side(),p2:side(),winner:'',turns:0,set:'',bo:0,no:0},started=false,ended=false;
- lines.forEach(function(line){if(line.charAt(0)!=='|')return;var p=line.split('|'),cmd=p[1],who=/^(p[12])([a-d])?(?::\s*(.*))?$/.exec(p[2]||''),sd=who&&g[who[1]];
+ var g={id:x.id,time:x.time,format:x.format,p1:side(),p2:side(),winner:'',turns:0,set:'',bo:0,no:0,events:[]},started=false,ended=false,last=null,hit={};
+ /* "p1a: Nick" -> side and species */
+ function mon(id){var w=/^(p[12])([a-d])?: (.*)$/.exec(id||'');return w?{s:w[1],m:g[w[1]].mons[w[3]]||w[3],slot:w[1]+w[2]}:null;}
+ function event(k,a,o,x){if(g.events.length<EVMAX)g.events.push({t:g.turns,k:k,s:a?a.s:'',m:a?a.m:'',o:o?o.m:'',x:x||''});}
+ function tag(p,name){for(var i=3;i<p.length;i++)if(p[i].indexOf(name)===0)return p[i].slice(name.length).trim();return '';}
+ function plainName(s){return String(s||'').replace(/^(move|ability|item):\s*/,'');}
+ /* the events of one line */
+ function happen(cmd,p){var a=mon(p[2]),h;
+  if(cmd==='move'){last={by:a,move:p[3],target:mon(p[4])};}
+  else if(cmd==='upkeep'){last=null;}
+  else if((cmd==='switch'||cmd==='drag')&&a){delete hit[a.slot];}
+  else if(cmd==='-damage'&&a){var from=tag(p,'[from]');hit[a.slot]=from?{x:plainName(from)}:last?{by:last.by,x:last.move}:null;}
+  else if(cmd==='faint'&&a){h=hit[a.slot];event('ko',a,h&&h.by,h&&h.x);delete hit[a.slot];}
+  else if(cmd==='-mega'&&a){event('mega',a);}
+  else if(cmd==='-sidestart'&&/Tailwind/.test(p[3]||'')){var side=/^p[12]/.exec(p[2]||'');if(side)event('tailwind',{s:side[0],m:''});}
+  else if(cmd==='-fieldstart'&&/Trick Room/.test(p[2]||'')){event('trickroom',mon(tag(p,'[of]')));}
+  else if(cmd==='-enditem'&&a&&p[3]==='Focus Sash'){event('sash',a);}
+  else if(cmd==='cant'&&a){if(p[3]==='flinch')event('flinch',a);else if(/^ability: /.test(p[3]||'')&&p[4])event('blocked',a,mon(tag(p,'[of]')),plainName(p[3])+'|'+p[4]);}
+  else if(cmd==='-crit'&&a&&last){event('crit',last.by,a,last.move);}
+  else if(cmd==='-miss'&&a&&last){event('miss',a,mon(p[3]),last.move);}}
+
+ lines.forEach(function(line){if(line.charAt(0)!=='|')return;var p=line.split('|'),cmd=p[1];if(started)happen(cmd,p);var who=/^(p[12])([a-d])?(?::\s*(.*))?$/.exec(p[2]||''),sd=who&&g[who[1]];
   if(cmd==='player'&&sd){if(p[3])sd.name=p[3];}
   else if(cmd==='uhtml'&&p[2]==='bestof'){/* "Game 2 of <a href="/game-bestof3-format-number…">": the number names the set */
    var bo=/Game (\d+)<\/strong> of <a href="\/game-(bestof(\d+)-[a-z0-9]+-\d+)/.exec(line);if(bo){g.no=+bo[1];g.set=bo[2];g.bo=+bo[3];}}
