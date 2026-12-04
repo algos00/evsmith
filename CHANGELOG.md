@@ -2,6 +2,10 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## Unreleased
+
+- New section **Analyzer** (first version): add Showdown replays (saved files or the battle log), see results by team, lead, Pokémon brought and opposing Pokémon, read what stands out and keep notes. Replays are read on the device.
+
 ## 1.11.0
 
 - Teambuilding: **team history**. Save versions of a team (with an optional note), compare any two to see what changed, and restore an old one: it is added after the others, so nothing is overwritten. Up to 30 versions per team, included in the backup.

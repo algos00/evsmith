@@ -15,7 +15,9 @@ function isMon(n){return has(DEX,n);}
 function blank(){return{sp:'',it:'',ab:'',na:'',mv:['','','',''],pts:{hp:0,at:0,df:0,sa:0,sd:0,sp:0}};}
 function str(x,n){return typeof x==='string'?x.slice(0,n||40):'';}
 /* variants of a team are teams of their own that share group (and name); each has its versions */
-function newTeam(){return{name:'',slots:[blank()],hist:[],next:1,group:'',variant:'',from:null};}
+function uid(){return 't'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+/* id: what the Analyzer links games to; it never changes */
+function newTeam(){return{id:uid(),name:'',slots:[blank()],hist:[],next:1,group:'',variant:'',from:null};}
 /* storage can hold anything: keep only what the form can show (v1 held a single team without a name) */
 function clean(raw){if(!raw||typeof raw!=='object')return null;
  var list=raw.v===1?[raw]:raw.v===2&&Array.isArray(raw.teams)?raw.teams:[];
@@ -27,7 +29,7 @@ function count(x){x=Math.floor(+x);return x>0&&x<1e9?x:0;}
 /* teams saved before versions existed simply have none */
 function cleanTeam(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.slots))return null;
  var slots=raw.slots.slice(0,MAX).map(cleanSet),t=newTeam(),top=0;
- t.name=str(raw.name,NAMELEN);if(slots.length)t.slots=slots;t.group=str(raw.group);t.variant=str(raw.variant,NAMELEN);
+ t.id=str(raw.id)||t.id;t.name=str(raw.name,NAMELEN);if(slots.length)t.slots=slots;t.group=str(raw.group);t.variant=str(raw.variant,NAMELEN);
  if(raw.from&&typeof raw.from==='object')t.from={name:str(raw.from.name,NAMELEN),n:count(raw.from.n)};
  (Array.isArray(raw.hist)?raw.hist:[]).forEach(function(v){if(!v||!Array.isArray(v.slots)||count(v.n)<=top)return;top=count(v.n);
   var o={n:top,at:+v.at||0,slots:H.snapshot(v.slots.slice(0,MAX).map(cleanSet))};if(str(v.note,NOTELEN))o.note=str(v.note,NOTELEN);if(count(v.back))o.back=count(v.back);if(count(v.auto))o.auto=count(v.auto);t.hist.push(o);});
@@ -242,10 +244,14 @@ $i('teamDel').onclick=function(){if(store.teams.length<2)return;var label=teamLa
  if(!confirm(family(store.active).length>1?tr('Delete the variant “{0}” and its {1} saved versions?',[label,n]):tr('Delete the team “{0}” and its {1} saved versions?',[label,n])))return;
  store.teams.splice(store.active,1);openTeam(Math.min(store.active,store.teams.length-1));$i('teamPick').focus();};
 
-try{var raw=window.localStorage.getItem(KEY),st=raw&&clean(JSON.parse(raw));if(st){store=st;team=store.teams[store.active];}}catch(e){}
+try{var raw=window.localStorage.getItem(KEY),st=raw&&clean(JSON.parse(raw));/* saved right away, so teams from before ids existed keep the ones they are given now */
+ if(st){store=st;team=store.teams[store.active];save();}}catch(e){}
 /* where a set coming from another tool can go: a value 'team:slot' (slot -1 = a new Pokémon) or 'new' */
 function freeSlot(t){return t.slots.length<MAX||t.slots.some(function(s){return !s.sp});}
 window.TEAMUI={
+ /* every team and variant, with the Pokémon it has or had */
+ teams:function(){return store.teams.map(function(t,i){var names=[];[t.slots].concat(t.hist.map(function(v){return v.slots})).forEach(function(slots){slots.forEach(function(s){var n=isMon(s.sp)?T.effName(s.sp,s.it):'';if(n&&names.indexOf(n)<0)names.push(n)})});
+  return{id:t.id,label:teamLabel(t,i),names:names};});},
  list:function(){return store.teams.map(function(t,ti){return{label:teamLabel(t,ti),slots:t.slots.map(function(s,i){return isMon(s.sp)?{i:i,name:T.effName(s.sp,s.it)}:null}).filter(Boolean)};});},
  get:function(t,s){var x=store.teams[t]&&store.teams[t].slots[s];return x&&isMon(x.sp)?slotSet(x):null;},
  /* the Pokémon of the team being edited */

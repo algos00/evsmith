@@ -13,19 +13,19 @@
 </head>
 <body>
 <header class="stage" id="stage"><div class="stage-in"><div class="hero"><svg viewBox="0 0 100 100" role="img" aria-label="EVSmith"><title>EVSmith</title><polygon points="50,50 50,6 88.1,28" style="fill:var(--s0);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,28 88.1,72" style="fill:var(--s1);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,72 50,94" style="fill:var(--s2);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 50,94 11.9,72" style="fill:var(--s3);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,72 11.9,28" style="fill:var(--s4);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,28 50,6" style="fill:var(--s5);stroke:var(--bg);stroke-width:2.5"/></svg><h1>EVSmith</h1></div>
-<p class="tag" data-i18n>Three tools for Pokémon Champions: calculate damage, build a team around the meta, and find the Stat Point spread each Pokémon needs.</p>
-<div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button></div>
+<p class="tag" data-i18n>Four tools for Pokémon Champions: calculate damage, build a team around the meta, find the Stat Point spread each Pokémon needs, and review your games.</p>
+<div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button><button type="button" class="suite" data-go="analyzer"><b>Analyzer</b><span data-i18n>See how your games went, from Showdown replays.</span></button></div>
 <div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button> <button type="button" class="mini bk-open" data-i18n>💾 Backup</button></div><p class="mu home-msg" role="status"></p></div>
 <div class="stage-3d" id="stage3d"></div><p class="stage-hint" id="stageHint" data-i18n>Drag to rotate</p>
 <span class="sr" id="stageAlt" data-i18n>Interactive 3D model of Garchomp. Drag it to turn it, or use the left and right arrow keys.</span></header>
 <script>(function(){var d=document.documentElement,p=location.protocol;if(p!=="http:"&&p!=="https:")return;d.classList.add("has-stage");function off(){d.classList.remove("has-stage")}import("./hero/hero.js").then(function(m){return m.mount(document.getElementById("stage3d"),{url:"hero/garchomp.glb",labelId:"stageAlt",onLost:off})}).catch(off)})();</script>
 <main id="app">
 <header class="top"><div class="top-in"><div class="hero"><svg viewBox="0 0 100 100" role="img" aria-label="EVSmith"><title>EVSmith</title><polygon points="50,50 50,6 88.1,28" style="fill:var(--s0);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,28 88.1,72" style="fill:var(--s1);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,72 50,94" style="fill:var(--s2);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 50,94 11.9,72" style="fill:var(--s3);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,72 11.9,28" style="fill:var(--s4);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,28 50,6" style="fill:var(--s5);stroke:var(--bg);stroke-width:2.5"/></svg><h1>EVSmith</h1></div>
-<p class="tag" data-i18n>Three tools for Pokémon Champions: calculate damage, build a team around the meta, and find the Stat Point spread each Pokémon needs.</p></div><div class="hero-art" id="heroArt" aria-hidden="true"></div></header>
-<div class="home-alt"><div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button></div>
+<p class="tag" data-i18n>Four tools for Pokémon Champions: calculate damage, build a team around the meta, find the Stat Point spread each Pokémon needs, and review your games.</p></div><div class="hero-art" id="heroArt" aria-hidden="true"></div></header>
+<div class="home-alt"><div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button><button type="button" class="suite" data-go="analyzer"><b>Analyzer</b><span data-i18n>See how your games went, from Showdown replays.</span></button></div>
 <div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button> <button type="button" class="mini bk-open" data-i18n>💾 Backup</button></div><p class="mu home-msg" role="status"></p></div>
 
-<nav class="nav" aria-label="EVSmith"><span class="brand">EVSmith</span><button type="button" data-go="home">⌂ Home</button><button type="button" data-go="ev">EV Builder</button><button type="button" data-go="team">Teambuilding</button><button type="button" data-go="calc">Calculator</button><button type="button" class="mini lang-btn" id="langBtn">🌐 Italiano</button></nav>
+<nav class="nav" aria-label="EVSmith"><span class="brand">EVSmith</span><button type="button" data-go="home">⌂ Home</button><button type="button" data-go="ev">EV Builder</button><button type="button" data-go="team">Teambuilding</button><button type="button" data-go="calc">Calculator</button><button type="button" data-go="analyzer">Analyzer</button><button type="button" class="mini lang-btn" id="langBtn">🌐 Italiano</button></nav>
 
 <div class="statsbar" id="statsBar" hidden><div class="stats-pick"><label for="stReg" data-i18n>Usage data</label><select id="stReg"></select>
 <fieldset class="seg" id="stSrc"><legend class="sr" data-i18n>Which source</legend><label class="tg"><input type="radio" name="stSrc" value="online"><span data-i18n>Online tournaments</span></label><label class="tg"><input type="radio" name="stSrc" value="ladder"><span data-i18n>Showdown ladder</span></label></fieldset></div>
@@ -219,6 +219,20 @@
 </div>
 </div>
 
+<div class="view" id="viewAnalyzer">
+<div class="an-wrap">
+<div class="card"><h2 data-i18n>Add replays</h2>
+<p class="mu" data-i18n>On Showdown, download the replay of a game, then choose the files here. You can also paste the battle log. Replays are read on your device and nothing is sent.</p>
+<label for="anTeam" data-i18n>Team you played with</label><select id="anTeam"></select>
+<label for="anFile" data-i18n>Replay files</label><input type="file" id="anFile" multiple accept=".html,.json,.log,.txt">
+<details class="fld"><summary data-i18n>Paste a battle log</summary><textarea id="anText" rows="6" spellcheck="false" autocomplete="off"></textarea><button class="add" id="anAdd" type="button" data-i18n>Add this game</button></details>
+<p class="mu" id="anMsg" role="status" aria-live="polite"></p></div>
+<div class="card"><h2 data-i18n>Results</h2><label for="anFilter" data-i18n>Show</label><select id="anFilter"></select><div id="anFigures"></div></div>
+<div class="card"><h2 data-i18n>What stands out</h2><div id="anObs"></div><button class="add" id="anCopy" type="button" data-i18n>Add to the notes</button><span class="mu toolmsg" role="status" aria-live="polite"></span></div>
+<div class="card"><h2 data-i18n>Notes</h2><textarea id="anNotes" rows="6" maxlength="4000"></textarea></div>
+<div class="card"><h2 data-i18n>Games</h2><div id="anGames"></div></div>
+</div>
+</div>
 <div class="view" id="viewCalc">
 <div class="card" id="calcResults"></div>
 <div class="calc-grid">
@@ -295,6 +309,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <script>@@src/teamui.js@@</script>
 <script>@@src/finderui.js@@</script>
 <script>@@src/calcui.js@@</script>
+<script>@@src/replay.js@@</script>
+<script>@@src/analyzerui.js@@</script>
 <script>@@src/statsui.js@@</script>
 <script>@@src/backup.js@@</script>
 </body>
