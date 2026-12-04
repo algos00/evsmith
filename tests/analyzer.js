@@ -54,4 +54,13 @@ ok('observations need enough games and a real difference', () => {
   const o = plain(R.observations(R.stats([game('p1'), game('p1'), game('p1'), game('p1', lost), game('p1', lost), game('p1', lost)])));
   assert.deepStrictEqual(o.map(x => [x.kind, x.rate]), [['goodLead', 100], ['badLead', 0]]);
 });
+ok('games of a best-of are read and grouped', () => {
+  const bo = no => R.parse(LOG + `\n|uhtml|bestof|<h2><strong>Game ${no}</strong> of <a href="/game-bestof3-testformat-123-abcpw">a best-of-3</a></h2>`);
+  const a = bo(1), b = bo(2);
+  assert.deepStrictEqual([a.set, a.bo, a.no, b.no], ['bestof3-testformat-123', 3, 1, 2]);
+  const s = plain(R.sets([Object.assign(b, { me: 'p1', id: 'b' }), game('p1'), Object.assign(a, { me: 'p1', id: 'a' })]));
+  assert.deepStrictEqual(s.map(e => [e.games.length, e.wins, e.result]), [[2, 2, 'won'], [1, 1, '']]);
+  assert.deepStrictEqual(s[0].games.map(g => g.no), [1, 2]);
+  assert.strictEqual(R.sets([Object.assign(bo(1), { me: 'p1' })])[0].result, '');
+});
 console.log(`analyzer: ${n} checks passed`);

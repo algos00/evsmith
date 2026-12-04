@@ -8,7 +8,7 @@ var store={games:[],notes:{}},filter='';
 function names(a){return Array.isArray(a)?a.slice(0,6).map(function(x){return str(x,40)}).filter(Boolean):[];}
 function cleanSide(s){s=s||{};return{name:str(s.name,40),preview:names(s.preview),brought:names(s.brought),leads:names(s.leads),mega:names(s.mega)};}
 function cleanGame(g){if(!g||typeof g!=='object'||!str(g.id))return null;
- return{id:str(g.id,100),time:+g.time||0,format:str(g.format),p1:cleanSide(g.p1),p2:cleanSide(g.p2),winner:g.winner==='p1'||g.winner==='p2'?g.winner:'',turns:Math.max(0,Math.floor(+g.turns)||0),done:g.done===true,
+ return{id:str(g.id,100),time:+g.time||0,format:str(g.format),p1:cleanSide(g.p1),p2:cleanSide(g.p2),winner:g.winner==='p1'||g.winner==='p2'?g.winner:'',turns:Math.max(0,Math.floor(+g.turns)||0),done:g.done===true,set:str(g.set,100),bo:g.bo>0&&g.bo<100?Math.floor(g.bo):0,no:g.no>0&&g.no<100?Math.floor(g.no):0,
   me:g.me==='p1'||g.me==='p2'?g.me:'',team:str(g.team),ver:g.ver>0&&g.ver<1e9?Math.floor(g.ver):0,note:str(g.note,NOTELEN)};}
 function clean(raw){if(!raw||raw.v!==1||!Array.isArray(raw.games))return null;var notes={};
  Object.keys(raw.notes||{}).slice(0,200).forEach(function(k){if(k!=='__proto__'&&str(raw.notes[k],NOTELEN))notes[str(k)]=str(raw.notes[k],NOTELEN);});
@@ -41,10 +41,13 @@ function drawFilter(){var ids=[];store.games.forEach(function(g){if(g.team&&ids.
 function drawFigures(){var games=shown(),s=R.stats(games),open=games.filter(function(g){return !g.me||!g.done}).length,h='';
  if(!s.games)h='<p class="mu">'+esc(tr('No games to count yet.'))+'</p>';
  else{h='<p class="an-score">'+esc(tr('{0} games: {1} won, {2} lost, {3} tied',[s.games,s.wins,s.losses,s.ties]))+'</p>';
+  var done=R.sets(games).filter(function(e){return e.result}),setsWon=done.filter(function(e){return e.result==='won'}).length;
+  if(done.length)h+='<p>'+esc(tr('Best-of sets: {0} won, {1} lost',[setsWon,done.length-setsWon]))+'</p>';
   /* teams and variants side by side */
   if(!filter){var by={};games.forEach(function(g){if(!g.me||!g.done)return;var k=teamName(g.team),e=by[k]||(by[k]={key:k,games:0,wins:0});e.games++;if(g.winner===g.me)e.wins++;});h+=table(tr('By team'),Object.keys(by).map(function(k){return by[k]}));}
   if(games.some(function(g){return g.ver}))h+=table(tr('By version'),byVersion(games));
-  h+=table(tr('Leads'),s.lead)+table(tr('Pokémon you brought'),s.mon)+table(tr('Mega Evolutions'),s.mega)+table(tr('Against'),s.foe);}
+  h+=table(tr('Leads'),s.lead)+table(tr('Pokémon you brought'),s.mon)+table(tr('Mega Evolutions'),s.mega)+table(tr('Against'),s.foe);
+  h+='<p class="mu">'+esc(tr('“Brought” counts only the Pokémon that entered battle: a replay does not show one you picked and never sent out.'))+'</p>';}
  if(open)h+='<p class="mu">'+esc(tr('Games left out because they are unfinished or your side is not chosen: {0}',[open]))+'</p>';
  $i('anFigures').innerHTML=h;
  var say=sentences(s);
@@ -53,18 +56,24 @@ function drawFigures(){var games=shown(),s=R.stats(games),open=games.filter(func
 function result(g){return !g.done?tr('Unfinished'):!g.winner?tr('Tie'):!g.me?tr('{0} won',[g[g.winner].name]):g.winner===g.me?tr('Won'):tr('Lost');}
 function gameRow(g){var me=g.me||'p1',other=me==='p1'?'p2':'p1',id=esc(g.id),when=g.time?new Date(g.time*1000).toLocaleDateString(document.documentElement.lang==='it'?'it-IT':'en-GB'):'';
  var sel=function(field,label,body){return '<label>'+esc(label)+'<select data-game="'+id+'" data-f="'+field+'">'+body+'</select></label>';};
- return '<li class="an-game"><div><b>'+esc(result(g))+'</b> <span class="mu">'+esc([g.p1.name+' vs '+g.p2.name,when,tr('{0} turns',[g.turns])].filter(Boolean).join(' · '))+'</span></div>'+
+ return '<li class="an-game"><div>'+(g.no?'<span class="mu">'+esc(tr('Game {0}',[g.no]))+' · </span>':'')+'<b>'+esc(result(g))+'</b> <span class="mu">'+esc([g.p1.name+' vs '+g.p2.name,when,tr('{0} turns',[g.turns])].filter(Boolean).join(' · '))+'</span></div>'+
   (g.me?'<div>'+esc(tr('Your lead: {0}',[g[me].leads.join(' + ')||'—']))+'</div><div class="mu">'+esc(tr('Brought: {0}',[g[me].brought.join(', ')||'—']))+'</div><div class="mu">'+esc(tr('Opponent: {0}',[g[other].preview.join(', ')||'—']))+'</div>':'')+
   '<div class="g2">'+sel('me',tr('You are'),opt('',tr('Choose…'),g.me)+opt('p1',g.p1.name,g.me)+opt('p2',g.p2.name,g.me))+sel('team',tr('Team'),opt('',tr('No team'),g.team)+teams().map(function(t){return opt(t.id,t.label,g.team)}).join('')+(g.team&&!teams().some(function(t){return t.id===g.team})?opt(g.team,tr('Deleted team'),g.team):''))+(g.team?sel('ver',tr('Version'),verOptions(g.team,g.ver)):'')+'</div>'+
   '<details class="an-note"><summary class="mini">📝 '+esc(tr('Note'))+(g.note?' •':'')+'</summary><textarea rows="3" maxlength="'+NOTELEN+'" data-game="'+id+'" data-f="note" aria-label="'+esc(tr('Note'))+'">'+esc(g.note)+'</textarea></details>'+
   '<button type="button" class="mini" data-del="'+id+'">'+esc(tr('🗑 Remove game'))+'</button></li>';}
-function drawGames(){var games=shown().slice().reverse();$i('anGames').innerHTML=games.length?'<ol class="an-games">'+games.map(gameRow).join('')+'</ol>':'<p class="mu">'+esc(tr('No games yet.'))+'</p>';}
+/* the games of a best-of under one heading, with the score as far as the games here tell */
+function setBlock(e){if(!e.set)return gameRow(e.games[0]);var g=e.games[0],who=g.me?g[g.me==='p1'?'p2':'p1'].name:g.p1.name+' vs '+g.p2.name;
+ return '<li class="an-set"><h3>'+esc(tr('Best of {0} vs {1}',[e.bo,who]))+(e.wins+e.losses?' <span class="mu">'+e.wins+'–'+e.losses+'</span>':'')+'</h3><ol class="an-games">'+e.games.map(gameRow).join('')+'</ol></li>';}
+/* the last added first */
+function drawGames(){var games=shown().slice().reverse();$i('anGames').innerHTML=games.length?'<ol class="an-games">'+R.sets(games).map(setBlock).join('')+'</ol>':'<p class="mu">'+esc(tr('No games yet.'))+'</p>';}
 function drawNotes(){$i('anNotes').value=store.notes[filter||'all']||'';}
 function drawAll(){$i('anText').setAttribute('aria-label',tr('Replay text'));$i('anNotes').setAttribute('aria-label',tr('Notes'));drawFilter();drawFigures();drawNotes();drawGames();}
 /* texts, one game each. Returns what happened to them */
 function add(texts){var added=0,dup=0,bad=0,full=0,team=$i('anTeam').value,t=teams().filter(function(x){return x.id===team})[0];
  texts.forEach(function(text){var g=R.parse(text);if(!g){bad++;return;}
-  if(store.games.some(function(x){return x.id===g.id})){dup++;return;}
+  var old=store.games.filter(function(x){return x.id===g.id})[0];
+  /* a game kept before sets were read learns its set when added again */
+  if(old){if(!old.set&&g.set){old.set=g.set;old.bo=g.bo;old.no=g.no;}dup++;return;}
   if(store.games.length>=MAXGAMES){full++;return;}
   g.team=team;g.ver=team?+$i('anVer').value:0;g.me=t?R.sideOf(g,t.names):'';store.games.push(cleanGame(g));added++;});
  save();drawAll();

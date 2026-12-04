@@ -12,9 +12,11 @@ function hash(s){var h=5381;for(var i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>
 /* one game, or null when the text is not a battle log with two players and a start */
 function parse(text){var x=extract(text),lines=x.log.split(/\r?\n/);
  function side(){return{name:'',preview:[],brought:[],leads:[],mega:[],mons:{}};}
- var g={id:x.id,time:x.time,format:x.format,p1:side(),p2:side(),winner:'',turns:0},started=false,ended=false;
+ var g={id:x.id,time:x.time,format:x.format,p1:side(),p2:side(),winner:'',turns:0,set:'',bo:0,no:0},started=false,ended=false;
  lines.forEach(function(line){if(line.charAt(0)!=='|')return;var p=line.split('|'),cmd=p[1],who=/^(p[12])([a-d])?(?::\s*(.*))?$/.exec(p[2]||''),sd=who&&g[who[1]];
   if(cmd==='player'&&sd){if(p[3])sd.name=p[3];}
+  else if(cmd==='uhtml'&&p[2]==='bestof'){/* "Game 2 of <a href="/game-bestof3-format-number…">": the number names the set */
+   var bo=/Game (\d+)<\/strong> of <a href="\/game-(bestof(\d+)-[a-z0-9]+-\d+)/.exec(line);if(bo){g.no=+bo[1];g.set=bo[2];g.bo=+bo[3];}}
   else if(cmd==='tier'){if(!g.format)g.format=p[2];}
   else if(cmd==='t:'){if(!g.time)g.time=+p[2]||0;}
   else if(cmd==='poke'&&sd){sd.preview.push(species(p[3]));}
@@ -49,6 +51,13 @@ function stats(games){var mon={},lead={},mega={},foe={},res={games:0,wins:0,loss
   me.mega.forEach(function(n){tally(mega,n,won)});
   other.preview.forEach(function(n){tally(foe,n,won)});});
  res.mon=rank(mon);res.lead=rank(lead);res.mega=rank(mega);res.foe=rank(foe);return res;}
+/* the games of one best-of set together, in game order; a game outside a set stands alone. The groups keep the order in
+   which their first game comes. A set is won or lost only when enough of its games are here to decide it */
+function sets(games){var by={},out=[];
+ games.forEach(function(g){var k=g.set?'s:'+g.set:'g:'+g.id,e=by[k];if(!e){e=by[k]={set:g.set||'',bo:g.set?g.bo:0,games:[],wins:0,losses:0,result:''};out.push(e);}e.games.push(g);
+  if(g.done&&g.me&&g.winner){if(g.winner===g.me)e.wins++;else e.losses++;}});
+ out.forEach(function(e){if(!e.set)return;e.games.sort(function(a,b){return a.no-b.no});var need=Math.floor(e.bo/2)+1;e.result=e.wins>=need?'won':e.losses>=need?'lost':'';});
+ return out;}
 var SAMPLE=3;
 function rate(e){return Math.round(100*e.wins/e.games);}
 /* what stands out, as facts for the page to word: only from groups seen at least SAMPLE times, and only when they
@@ -58,5 +67,5 @@ function observations(s){var out=[],all=s.games?100*s.wins/s.games:0;
   if(best)out.push({kind:kind,key:best.e.key,games:best.e.games,wins:best.e.wins,rate:rate(best.e)});}
  pick(s.lead,'goodLead',1);pick(s.lead,'badLead',-1);pick(s.mon,'goodMon',1);pick(s.mon,'badMon',-1);pick(s.foe,'goodFoe',1);pick(s.foe,'badFoe',-1);
  return out;}
-G.REPLAY={SAMPLE:SAMPLE,parse:parse,extract:extract,isSame:isSame,sideOf:sideOf,stats:stats,observations:observations,rate:rate};
+G.REPLAY={SAMPLE:SAMPLE,parse:parse,extract:extract,isSame:isSame,sideOf:sideOf,stats:stats,sets:sets,observations:observations,rate:rate};
 })(typeof window!=='undefined'?window:this);
