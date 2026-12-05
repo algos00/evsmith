@@ -59,6 +59,9 @@ function parse(text){var x=extract(text),lines=x.log.split(/\r?\n/);
 /* the same Pokémon whatever the form written: "Charizard" and "Mega Charizard Y", "Urshifu" and "Urshifu-Rapid-Strike" */
 function base(n){n=String(n||'').replace(/^Mega\s+(.*?)(\s+[XY])?$/i,'$1').replace(/-Mega(-[XY])?$/i,'');return norm(n);}
 function isSame(a,b){a=base(a);b=base(b);return !!a&&!!b&&(a===b||a.indexOf(b)===0||b.indexOf(a)===0);}
+/* the side played under one of these names (comma separated), compared as Showdown does: letters and digits only */
+function sideByName(game,names){var mine=String(names||'').split(',').map(norm).filter(Boolean);
+ var hit=['p1','p2'].filter(function(k){return mine.indexOf(norm(game[k].name))>=0});return hit.length===1?hit[0]:'';}
 /* the side that shares more Pokémon with the team; '' when it cannot be told */
 function sideOf(game,names){var score=['p1','p2'].map(function(k){return names.filter(function(n){return game[k].preview.some(function(p){return isSame(n,p)})}).length});
  return score[0]===score[1]?'':score[0]>score[1]?'p1':'p2';}
@@ -89,5 +92,5 @@ function observations(s){var out=[],all=s.games?100*s.wins/s.games:0;
   if(best)out.push({kind:kind,key:best.e.key,games:best.e.games,wins:best.e.wins,rate:rate(best.e)});}
  pick(s.lead,'goodLead',1);pick(s.lead,'badLead',-1);pick(s.mon,'goodMon',1);pick(s.mon,'badMon',-1);pick(s.foe,'goodFoe',1);pick(s.foe,'badFoe',-1);
  return out;}
-G.REPLAY={SAMPLE:SAMPLE,parse:parse,extract:extract,isSame:isSame,sideOf:sideOf,stats:stats,sets:sets,observations:observations,rate:rate};
+G.REPLAY={SAMPLE:SAMPLE,parse:parse,extract:extract,isSame:isSame,sideOf:sideOf,sideByName:sideByName,stats:stats,sets:sets,observations:observations,rate:rate};
 })(typeof window!=='undefined'?window:this);

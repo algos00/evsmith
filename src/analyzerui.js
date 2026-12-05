@@ -4,7 +4,7 @@
 var U=window.EVUI,R=window.REPLAY,tr=U.tr,N_=function(k){return k;},esc=U.esc,KEY='evsmith.games.v1',MAXGAMES=500,NOTELEN=4000,MAXFILE=2e6;
 function $i(id){return document.getElementById(id);}
 function str(x,n){return typeof x==='string'?x.slice(0,n||80):'';}
-var store={games:[],notes:{}},filter='';
+var store={games:[],notes:{},user:''},filter='';
 function names(a){return Array.isArray(a)?a.slice(0,6).map(function(x){return str(x,40)}).filter(Boolean):[];}
 function cleanSide(s){s=s||{};return{name:str(s.name,40),preview:names(s.preview),brought:names(s.brought),leads:names(s.leads),mega:names(s.mega)};}
 var KINDS=['ko','mega','tailwind','trickroom','sash','flinch','blocked','crit','miss'];
@@ -14,8 +14,8 @@ function cleanGame(g){if(!g||typeof g!=='object'||!str(g.id))return null;
   me:g.me==='p1'||g.me==='p2'?g.me:'',team:str(g.team),ver:g.ver>0&&g.ver<1e9?Math.floor(g.ver):0,note:str(g.note,NOTELEN)};}
 function clean(raw){if(!raw||raw.v!==1||!Array.isArray(raw.games))return null;var notes={};
  Object.keys(raw.notes||{}).slice(0,200).forEach(function(k){if(k!=='__proto__'&&str(raw.notes[k],NOTELEN))notes[str(k)]=str(raw.notes[k],NOTELEN);});
- return{v:1,games:raw.games.slice(0,MAXGAMES).map(cleanGame).filter(Boolean),notes:notes};}
-function save(){try{window.localStorage.setItem(KEY,JSON.stringify({v:1,games:store.games,notes:store.notes}));return true;}catch(e){U.notify(tr('The browser did not save it: its storage may be full.'));return false;}}
+ return{v:1,games:raw.games.slice(0,MAXGAMES).map(cleanGame).filter(Boolean),notes:notes,user:str(raw.user)};}
+function save(){try{window.localStorage.setItem(KEY,JSON.stringify({v:1,games:store.games,notes:store.notes,user:store.user}));return true;}catch(e){U.notify(tr('The browser did not save it: its storage may be full.'));return false;}}
 function teams(){return window.TEAMUI.teams();}
 function teamName(id){var t=teams().filter(function(x){return x.id===id})[0];return t?t.label:id?tr('Deleted team'):tr('No team');}
 function opt(v,label,cur){return '<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(label)+'</option>';}
@@ -99,21 +99,26 @@ function drawStory(){var games=shown().filter(function(g){return g.me}).reverse(
  $i('anAuto').innerHTML=games.length?R.sets(games).map(function(e,i){var g=e.games[0],foe=g[g.me==='p1'?'p2':'p1'].name,title=e.set?tr('Best of {0} vs {1}',[e.bo,foe]):tr('Game vs {0}',[foe]);
   return '<details class="an-auto"'+(i?'':' open')+'><summary>'+esc(title)+(e.set?' <span class="mu">'+e.wins+'–'+e.losses+'</span>':' <span class="mu">'+esc(result(g))+'</span>')+'</summary>'+setStory(e.games)+e.games.map(gameStory).join('')+'</details>';}).join(''):'<p class="mu">'+esc(tr('Add a replay and choose your side: the analysis appears here.'))+'</p>';}
 function drawNotes(){drawStory();$i('anNotes').value=store.notes[filter||'all']||'';}
-function drawAll(){$i('anText').setAttribute('aria-label',tr('Replay text'));$i('anNotes').setAttribute('aria-label',tr('Notes'));drawFilter();drawFigures();drawNotes();drawGames();}
+function drawAll(){$i('anUser').value=store.user;$i('anText').setAttribute('aria-label',tr('Replay text'));$i('anNotes').setAttribute('aria-label',tr('Notes'));drawFilter();drawFigures();drawNotes();drawGames();}
 /* texts, one game each. Returns what happened to them */
 function add(texts){var added=0,dup=0,bad=0,full=0,team=$i('anTeam').value,t=teams().filter(function(x){return x.id===team})[0];
  texts.forEach(function(text){var g=R.parse(text);if(!g){bad++;return;}
   var old=store.games.filter(function(x){return x.id===g.id})[0];
   /* a game kept before sets and events were read learns them when added again */
-  if(old){if(!old.set&&g.set){old.set=g.set;old.bo=g.bo;old.no=g.no;}if(!old.events)old.events=g.events.map(cleanEvent).filter(Boolean);dup++;return;}
+  if(old){if(!old.set&&g.set){old.set=g.set;old.bo=g.bo;old.no=g.no;}if(!old.events)old.events=g.events.map(cleanEvent).filter(Boolean);if(!old.me)old.me=R.sideByName(old,store.user);dup++;return;}
   if(store.games.length>=MAXGAMES){full++;return;}
-  g.team=team;g.ver=team?+$i('anVer').value:0;g.me=t?R.sideOf(g,t.names):'';store.games.push(cleanGame(g));added++;});
+  g.team=team;g.ver=team?+$i('anVer').value:0;/* the Showdown name says who you are; without it the team can */
+  g.me=R.sideByName(g,store.user)||(t?R.sideOf(g,t.names):'');store.games.push(cleanGame(g));added++;});
  save();drawAll();
  $i('anMsg').textContent=[tr('Games added: {0}',[added]),dup?tr('already there: {0}',[dup]):'',bad?tr('not recognised as a replay: {0}',[bad]):'',full?tr('over the limit: {0}',[full]):''].filter(Boolean).join(' · ');
  return added;}
 $i('anAdd').onclick=function(){var t=$i('anText').value;if(!t.trim())return;if(add([t]))$i('anText').value='';};
 $i('anFile').onchange=function(){var files=Array.prototype.slice.call(this.files||[]).slice(0,100),input=this;
  Promise.all(files.map(function(f){return f.size>MAXFILE?Promise.resolve(''):f.text().catch(function(){return''})})).then(function(texts){add(texts);input.value='';});};
+/* writing the name also chooses the side of the games that had none */
+$i('anUser').onchange=function(){store.user=this.value.trim().slice(0,80);var n=0;
+ store.games.forEach(function(g){var side=!g.me&&R.sideByName(g,store.user);if(side){g.me=side;n++;}});
+ save();drawFilter();drawFigures();drawNotes();drawGames();$i('anMsg').textContent=n?tr('Games where your side is now chosen: {0}',[n]):'';};
 $i('anTeam').onchange=function(){drawVersion(false);this.dataset.t=this.value;$i('anVer').dataset.team=this.value;};
 $i('anFilter').onchange=function(){filter=this.value;drawFigures();drawNotes();drawGames();};
 $i('anNotes').addEventListener('input',function(){var k=filter||'all';if(this.value)store.notes[k]=this.value.slice(0,NOTELEN);else delete store.notes[k];save();});
@@ -135,9 +140,10 @@ try{var c=clean(JSON.parse(window.localStorage.getItem(KEY)));if(c)store=c;}catc
 U.onView.push(function(v){if(v==='analyzer')drawAll();});
 U.onLang.push(drawAll);
 U.backup.push({id:'games',
- get:function(){return JSON.parse(JSON.stringify({v:1,games:store.games,notes:store.notes}));},
+ get:function(){return JSON.parse(JSON.stringify({v:1,games:store.games,notes:store.notes,user:store.user}));},
  clean:clean,
  describe:function(x){return tr('Analyzer: {0} games',[x.games.length]);},
- set:function(x){store=x;filter='';save();drawAll();}});
+ /* a backup without a name leaves the one already written */
+ set:function(x){x.user=x.user||store.user;store=x;filter='';save();drawAll();}});
 drawAll();
 })();

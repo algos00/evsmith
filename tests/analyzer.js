@@ -70,4 +70,8 @@ ok('events: knock out with its cause, block, Sash, field', () => {
   assert.deepStrictEqual(plain(g.events).map(e => [e.k, e.s, e.m, e.o, e.x]), [['blocked', 'p1', 'Mamoswine', 'Rillaboom', 'Armor Tail|Fake Out'], ['sash', 'p1', 'Mamoswine', '', ''],
     ['tailwind', 'p2', '', '', ''], ['crit', 'p1', 'Mamoswine', 'Rillaboom', 'Icicle Crash'], ['ko', 'p2', 'Rillaboom', 'Mamoswine', 'Icicle Crash'], ['ko', 'p1', 'Mamoswine', '', 'psn']].map(x => x));
 });
+ok('my side from the Showdown name', () => {
+  const g = R.parse(LOG);
+  assert.deepStrictEqual(['alice', 'B ob', 'x, ALICE', 'carl', '', 'Alice, Bob'].map(x => R.sideByName(g, x)), ['p1', 'p2', 'p1', '', '', '']);
+});
 console.log(`analyzer: ${n} checks passed`);
