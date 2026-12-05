@@ -635,7 +635,7 @@ $i('resetBtn').onclick=function(){if(!confirm(tr('Reset your Pokémon, goals and
 document.addEventListener('change',queueSave);document.addEventListener('click',queueSave);
 a11yLabels();
 /* ---------- sections: the page always opens on the home screen, the buttons choose the tool ---------- */
-var VIEWS=['home','ev','team','calc'],HOMEMSG='';
+var VIEWS=['home','ev','team','calc','analyzer'],HOMEMSG='';
 function drawHomeMsg(){document.querySelectorAll('.home-msg').forEach(function(el){el.textContent=HOMEMSG?tr(HOMEMSG):'';});}
 function homeNote(m){HOMEMSG=m;drawHomeMsg();}
 function setView(v){v=VIEWS.indexOf(v)>=0?v:'home';var root=document.documentElement;if(root.getAttribute('data-view')===v)return;root.setAttribute('data-view',v);acHide();

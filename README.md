@@ -28,7 +28,7 @@ A usage guide is built into the page ("How to use EVSmith").
 
 ## Teambuilding
 
-The home screen leads to three tools: **EV Builder** (everything above), **Teambuilding** and the **Calculator**.
+The home screen leads to four tools: **EV Builder** (everything above), **Teambuilding**, the **Calculator** and the **Analyzer**.
 
 - Build a team of up to six sets, as in Pokémon Showdown (item, ability, nature, moves, Stat Points); import and export it as Showdown text. Keep several teams, each with its own name and small pictures of its Pokémon; they are saved in your browser.
 - One Pokémon is edited at a time, picked from the six places of the team. Weaknesses and suggestions are in an Analysis panel that can be closed (wide screens) or in a tab at the bottom (phones).
@@ -43,6 +43,13 @@ The home screen leads to three tools: **EV Builder** (everything above), **Teamb
 - A damage calculator on its own screen, modelled on [Nerd of Now's NCP VGC Damage Calculator](https://github.com/nerd-of-now/NCP-VGC-Damage-Calculator): two Pokémon with four moves each, the damage of every move in both directions, the damage rolls and the chance to knock out, with field options for doubles and singles.
 - Start from a blank set, the most used set, a saved team member or a Showdown set.
 - Known limits: abilities that change between the hits of one move (Stamina, Weak Armor), Klutz, Plus / Minus and terrain seeds are not applied, and Psychic Terrain does not stop priority moves. Protect blocks a move unless something gets through it.
+
+## Analyzer
+
+- Add [Pokémon Showdown](https://pokemonshowdown.com) replays as saved files (HTML or JSON) or by pasting the battle log. They are read on your device: nothing is sent anywhere, and a replay link alone cannot be opened.
+- Write your Showdown name once and your side is recognised. Each game can be linked to a team and to a saved version of it.
+- Figures by team, version, lead, Pokémon brought, Mega Evolution and opposing Pokémon; best-of-3 games grouped as a set. "Brought" counts only the Pokémon that entered battle.
+- An automatic turn-by-turn account of each game (knock outs, Mega Evolution, Tailwind, Trick Room and a few more events), kept apart from your own notes. It reports what happened, not why.
 
 ## Moving between the tools
 
@@ -65,7 +72,7 @@ All three tools show the same usage data, chosen at the top of the page:
 
 ## Back up your data
 
-Teams, the EV Builder setup, the Calculator, the resistance finder and your preferences are stored only in your browser. "Back up or restore your data" at the bottom of every page saves them all to a file (or as text to copy) and restores them from it; a restore replaces what is there, after asking, and can be undone until you leave the page.
+Teams, the EV Builder setup, the Calculator, the resistance finder, the Analyzer's games and notes and your preferences are stored only in your browser. "Back up or restore your data" at the bottom of every page saves them all to a file (or as text to copy) and restores them from it; a restore replaces what is there, after asking, and can be undone until you leave the page.
 
 ## How it is checked
 

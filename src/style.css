@@ -225,9 +225,9 @@ textarea{width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media (prefers-reduced-motion:reduce){.stage-3d canvas,.stage-hint{transition:none}}
 
-/* sections: <html data-view="home|ev|team|calc">. The page opens on the home screen; the buttons choose the tool */
+/* sections: <html data-view="home|ev|team|calc|analyzer">. The page opens on the home screen; the buttons choose the tool */
 .view,.nav,.home-alt{display:none}
-html[data-view="ev"] #viewEv,html[data-view="team"] #viewTeam,html[data-view="calc"] #viewCalc{display:block}
+html[data-view="ev"] #viewEv,html[data-view="team"] #viewTeam,html[data-view="calc"] #viewCalc,html[data-view="analyzer"] #viewAnalyzer{display:block}
 html[data-view="home"]:not(.has-stage) .home-alt{display:block}
 html:not([data-view="home"]) .top,html.has-stage:not([data-view="home"]) .stage{display:none}
 html:not([data-view="home"]) .nav{display:flex}
@@ -423,3 +423,19 @@ footer.disc .ver{margin:8px 0 0}
 .vnote-in{font:inherit}
 .vnote{margin-top:6px;font-size:14px;color:var(--tx)}.vnote summary{display:inline-block;list-style:none}.vnote summary::-webkit-details-marker{display:none}
 .vnote p{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--card2);white-space:pre-line;overflow-wrap:anywhere;max-height:200px;overflow:auto}
+
+/* Analyzer */
+.an-wrap{max-width:820px;margin:0 auto}
+.an-wrap h3{font-size:15px;margin:14px 0 4px}
+.an-score{font-weight:700}
+.an-list,.an-games{list-style:none;margin:0;padding:0}
+.an-list li{display:grid;grid-template-columns:minmax(0,1fr) auto 48px;gap:10px;padding:5px 0;border-top:1px solid var(--bd);font-size:14px;overflow-wrap:anywhere}
+.an-list b{text-align:right}
+.an-game{border-top:1px solid var(--bd);padding:10px 0;font-size:14px;overflow-wrap:anywhere;color:var(--tx)}
+.an-set{border-top:1px solid var(--bd);padding-top:10px}.an-set>h3{margin:0;font-size:15px}.an-set>.an-games{padding-left:10px;border-left:2px solid var(--bd);margin-top:6px}.an-set>.an-games>.an-game:first-child{border-top:0}
+.an-auto{border-top:1px solid var(--bd);padding:8px 0;font-size:14px;overflow-wrap:anywhere}.an-auto summary{cursor:pointer;font-weight:700}.an-story ul{padding-left:18px;margin:6px 0 12px}.an-story li{margin:3px 0}
+.an-game select{max-width:100%}.an-note{margin:6px 0}.an-note summary{display:inline-block;list-style:none}.an-note summary::-webkit-details-marker{display:none}
+#anNotes,.an-note textarea,#anText{width:100%;box-sizing:border-box;font:inherit}
+#anFile{max-width:100%}
+/* the usage data picker means nothing here */
+html[data-view="analyzer"] .statsbar:not([hidden]){display:none}

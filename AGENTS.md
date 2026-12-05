@@ -47,6 +47,8 @@ point for the best margins ("Perfect spread"). Everything runs in the browser; t
 | `src/teamlogic.js` | Teambuilding suggestions (`TEAM`, no DOM): sub-scores meta / type / roles and their weights; the resistance finder's ranking (`resist`) |
 | `src/teamui.js` | Teambuilding interface; it uses the helpers `ui.js` exports in `window.EVUI`. State key `evsmith.team.v1` |
 | `src/teamhistory.js` | saved versions of a team and the differences between two (`TEAMLOG`, no DOM). Variants are ordinary entries of the saved teams that share `group`; they are appended, never inserted, so the indexes other tools hold do not move |
+| `src/replay.js` | Analyzer logic: reads a Showdown battle log (replay JSON, saved page or text), tallies games, picks observations (`REPLAY`, no DOM) |
+| `src/analyzerui.js` | Analyzer interface; games and notes are saved as `evsmith.games.v1` and are part of the backup. Games point to a team by its `id` |
 | `src/finderui.js` | resistance finder interface (in Teambuilding). State key `evsmith.finder.v1` |
 | `src/regs.js` | the regulations (dates, Limitless format id, whether statistics are collected); used by the app and by `tools/update-stats.js` |
 | `src/stats/<reg>.js` | usage counts of one regulation, online tournaments and Showdown ladder apart, **generated** by `tools/update-stats.js` |
