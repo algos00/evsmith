@@ -124,7 +124,9 @@ function select(cf,i,list,cur,label,extra){return '<select data-cf="'+cf+'" aria
 function field_(label,html){return '<div><label>'+esc(label)+'</label>'+html+'</div>';}
 function setOptions(m){var h=option('',tr('— choose —'),'')+option('blank',tr('Blank set'),'');
  if(U.metaFor(m.sp))h+=option('meta',tr('Most used set'),'');
- window.TEAMUI.list().forEach(function(t,ti){if(t.slots.length)h+='<optgroup label="'+esc(t.label)+'">'+t.slots.map(function(s){return option('t:'+ti+':'+s.i,s.name,'')}).join('')+'</optgroup>';});return h;}
+ /* once a Pokémon is chosen, only the saved sets of that Pokémon (any of its forms) are offered; before that, all */
+ var key=isMon(m.sp)?T.baseKey(m.sp):'';
+ window.TEAMUI.list().forEach(function(t,ti){var mine=t.slots.filter(function(s){return !key||T.baseKey(s.name)===key});if(mine.length)h+='<optgroup label="'+esc(t.label)+'">'+mine.map(function(s){return option('t:'+ti+':'+s.i,s.name,'')}).join('')+'</optgroup>';});return h;}
 function acInput(cf,i,kind,value,label,extra){return '<input class="ac" data-ac="'+kind+'" data-cf="'+cf+'" value="'+esc(value)+'" aria-label="'+esc(tr('{0}, Pokémon {1}',[label,i+1]))+'" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+esc(label)+'"'+(extra||'')+'>';}
 function moveRow(m,x,i,j){var d=isMove(x.n)?MV[x.n]:null,name=acInput('mv'+j,i,'tmove',x.n,tr('Move {0}',[j+1]),' data-sp="'+esc(m.sp)+'"');
  if(!d)return '<div class="cm-move">'+name+'</div>';
