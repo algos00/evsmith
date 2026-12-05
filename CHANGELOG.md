@@ -2,7 +2,7 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
-## Unreleased
+## 1.12.1
 
 - Calculator: “Load a set” lists only the saved sets of the Pokémon chosen, under the team they are in. With no Pokémon chosen it still lists them all.
 
