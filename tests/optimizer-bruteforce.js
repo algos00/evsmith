@@ -62,10 +62,11 @@ function refVector(M, goals, Sp, n, perfect) {
   bg.kos.forEach(K => items.push({ ix: K.ix, f: () => { const x = S.ko(M, Sp, n, K); return [x.p >= K.thr - 1e-9, x.p, Math.min(100, Math.floor(x.rolls[0] / x.hp * 100 + 1e-9)), true]; } }));
   bg.spds.forEach(Sg => items.push({ ix: Sg.ix, f: () => { A.mkField(Sg.fo || FIELD0); const r = A.calc(S.mkMe(M, Sp, n), A.mkPoke({ name: Sg.opp.name, ability: Sg.opp.ability, item: Sg.opp.item, nature: Sg.opp.nature, sp: Sg.opp.sp, boosts: Sg.opp.boosts, status: 'Healthy', moves: [] })); return [Sg.mode === 'under' ? r.mySpeed < r.oppSpeed : r.mySpeed > r.oppSpeed, 0, 0]; } }));
   items.sort((a, b) => a.ix - b.ix);
-  const out = items.map(it => it.f()), v = out.map(o => o[0] ? 1 : 0);
+  /* the ticked HP conditions rank before every goal, in both modes */
+  const stat = A.hpOf(D[M.name].bs.hp, Sp.hp), sel = M.hpOpt || [], out = items.map(it => it.f()), v = [];
+  S.HPOPT.forEach(r => { if (r[3] && sel.includes(r[0])) v.push(r[3](stat) ? 1 : 0); });
+  out.forEach(o => v.push(o[0] ? 1 : 0));
   if (perfect) {
-    const stat = A.hpOf(D[M.name].bs.hp, Sp.hp), sel = M.hpOpt || [];
-    S.HPOPT.forEach(r => { if (r[3] && sel.includes(r[0])) v.push(r[3](stat) ? 1 : 0); });
     const el = []; out.forEach(o => { if (o[3]) el.push(o[0] ? o[1] * 100 : 100, o[0] ? o[2] : 100); }); el.sort((a, b) => a - b); v.push(...el);
     const nat = ctx.NATURES[n] || ['', ''], bk = nat[0] && nat[0] !== nat[1] && nat[0] !== 'hp' ? nat[0] : null, bs = D[M.name].bs;
     v.push(bk && (!Sp[bk] || A.statOf(bs[bk], Sp[bk], n, bk) - A.statOf(bs[bk], Sp[bk] - 1, n, bk) === 2) ? 1 : 0);

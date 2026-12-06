@@ -95,7 +95,7 @@ function spendFree(M,S,free,mode,nat,ctx){
 /* ---------- why every point is there ---------- */
 function goalTests(M,nat,groups,kos,spds){var T=[];
  groups.forEach(function(G){T.push({meta:!!G.meta,label:tr('Survive {0}',[G.atts.map(function(a){return a.opp.name+' '+a.move}).join(' + ')]),f:function(S){return gp(M,S,nat,G)>=G.thr-1e-9;}});});
- kos.forEach(function(K){T.push({meta:!!K.meta,label:tr('KO with {0} on {1}',[K.move,K.opp.name]),f:function(S){return ko(M,S,nat,K).p>=K.thr-1e-9;}});});
+ kos.forEach(function(K){T.push({meta:!!K.meta,label:K.pct<100?tr('{2}% of their HP with {0} on {1}',[K.move,K.opp.name,K.pct]):tr('KO with {0} on {1}',[K.move,K.opp.name]),f:function(S){return ko(M,S,nat,K).p>=K.thr-1e-9;}});});
  spds.forEach(function(Sg){T.push({meta:!!Sg.meta,label:tr(Sg.mode==='under'?N_('Slower than {0}'):N_('Faster than {0}'),[Sg.opp.name]),f:function(S){A.mkField(Sg.fo||FOG);var r=A.calc(mkMe(M,S,nat),mkOpp(Sg.opp));return Sg.mode==='under'?r.mySpeed<r.oppSpeed:r.mySpeed>r.oppSpeed;}});});
  return T;}
 /* a goal "pins" a stat when it is met with S but fails as soon as that stat loses one point (the others unchanged) */
@@ -166,10 +166,11 @@ async function solve(M,goals,fo,say,opts){
  var fpG=groups.filter(function(G){return G.fp});
  kos.forEach(function(K){K.key=koDep(M,K);});
  var items=[];groups.forEach(function(G){items.push({t:'g',o:G,ix:G.ix})});kos.forEach(function(K){items.push({t:'k',o:K,ix:K.ix})});spds.forEach(function(S){items.push({t:'s',o:S,ix:S.ix})});
- items.sort(function(a,b){return a.ix-b.ix});items.forEach(function(it,j){it.j=j});
- var N=items.length,hc=hpCoords(M),NC=hc.n-1,NF=N+NC,bOff=NF,pOff=bOff+1,V=pOff+1,bs=DEX[M.name].bs;
- /* f layout: goals met [0,N), HP conditions [N,N+NC), stat-bump bonus, Max/Min HP preference. g: two margin elements per Survive / KO goal that is met (100 when it is not) */
- var setItem=function(c,j,sat,p,m){c.f[j]=sat?1:0;if(perfect&&items[j].t!=='s'){c.g.push(sat?p*100:100,sat?m:100);}};
+ var hc=hpCoords(M),NC=hc.n-1;
+ items.sort(function(a,b){return a.ix-b.ix});items.forEach(function(it,j){it.j=NC+j});
+ var N=items.length,NF=N+NC,bOff=NF,pOff=bOff+1,V=pOff+1,bs=DEX[M.name].bs;
+ /* f layout: HP conditions [0,NC) (they come first: the ticked HP Optimizations are met before any goal, in both modes), goals met [NC,NC+N), stat-bump bonus, Max/Min HP preference. g: two margin elements per Survive / KO goal that is met (100 when it is not) */
+ var setItem=function(c,j,sat,p,m){c.f[j]=sat?1:0;if(perfect&&items[j-NC].t!=='s'){c.g.push(sat?p*100:100,sat?m:100);}};
  var natList=M.nature==='*'?NATS:[M.nature],results=[],dAll={},oAll={};
  var rg=function(v){return v==null?Array.from({length:33},function(_,i){return i}):[v]},HR=rg(M.lock.hp),DR=rg(M.lock.df),SR=rg(M.lock.sd),AR0=rg(M.lock.at),CR=rg(M.lock.sa),PR=rg(M.lock.sp);
  for(var ni=0;ni<natList.length;ni++){
@@ -187,7 +188,7 @@ async function solve(M,goals,fo,say,opts){
   var bumpAt=function(x){return isBump(bs[bk],bk,n,x)?1:0;};
   if(perfect&&bk){var tb=bk==='at'?cA:bk==='sa'?cC:bk==='sp'?cP:null;if(tb)for(var xb=0;xb<=32;xb++)tb[xb].f[bOff]+=bumpAt(xb);}
   [cA,cC,cP,cD].forEach(function(T){T.forEach(freezeP);});freezeP(base0);
-  var hv=[];for(var h0=0;h0<=32;h0++)hv.push(perfect?hc.of(A.hpOf(bs.hp,h0)):null);
+  var hv=[];for(var h0=0;h0<=32;h0++)hv.push(perfect?hc.of(A.hpOf(bs.hp,h0)):hc.of(A.hpOf(bs.hp,h0)).map(function(x,i,o){return i<NC?x:0}));
   var bestN=null;
   var runFor=function(aFix){
    var AR=aFix==null?AR0:[aFix];
@@ -206,7 +207,8 @@ async function solve(M,goals,fo,say,opts){
    for(var hi=0;hi<HR.length;hi++)for(var di=0;di<DR.length;di++){var d=DR[di],h=HR[hi];if(h+d>LIMIT)continue;
     for(var si=0;si<SR.length;si++){var s=SR[si],cost=h+d+s;if(cost>LIMIT)continue;
      var hs=A.hpOf(bs.hp,h),cdd=cD[d],mnv=cdd.g.length?cdd.g[0]:1e9;fb.set(cdd.f);var k=0,z;
-     if(perfect){for(;k<cdd.g.length;k++)gb[k]=cdd.g[k];if(bk==='df')fb[bOff]+=bumpAt(d);else if(bk==='sd')fb[bOff]+=bumpAt(s);var hh=hv[h];for(z=0;z<hh.length;z++)fb[z<NC?N+z:pOff]+=hh[z];}
+     if(perfect){for(;k<cdd.g.length;k++)gb[k]=cdd.g[k];if(bk==='df')fb[bOff]+=bumpAt(d);else if(bk==='sd')fb[bOff]+=bumpAt(s);}
+     var hh=hv[h];for(z=0;z<hh.length;z++)fb[z<NC?z:pOff]+=hh[z];
      for(var g=0;g<gItems.length;g++){var it=gItems[g],G=it.o,D=distFor(groups.indexOf(G),d,s),p=pBelow(D,hs),sat=p>=th(G);fb[it.j]=sat?1:0;if(perfect){var e1=sat?p*100:100,e2=sat?100-pct(D.max/hs):100;gb[k++]=e1;gb[k++]=e2;if(e1<mnv)mnv=e1;if(e2<mnv)mnv=e2;}}
      var b=bestD[cost],c0=b?cmpF(fb,b.v.f,NF):1;if(c0<0)continue;
      if(perfect){if(c0===0&&mnv<b.v.g[0]-EPS)continue;gb.sort();}
@@ -235,7 +237,7 @@ async function solve(M,goals,fo,say,opts){
  fpG.forEach(function(G){G.myAt=null;});
  results.sort(function(x,y){return cmpP(y.v,x.v,NF)||x.tot-y.tot});
  var B=results[0];if(!B)return null;
- var sigOf=function(r){return r.v.f.slice(0,N).join('')};B.sig=sigOf(B);B.C=B.v.f.slice(0,N).reduce(function(t,x){return t+x},0);
+ var sigOf=function(r){return r.v.f.slice(NC,NC+N).join('')};B.sig=sigOf(B);B.C=B.v.f.slice(NC,NC+N).reduce(function(t,x){return t+x},0);
  var S={hp:B.h,at:B.a,df:B.d,sa:B.c,sd:B.sd,sp:B.sp},free=66-(S.hp+S.at+S.df+S.sa+S.sd+S.sp),effort=[];
  var Sbase=Object.assign({},S),pins=pinsOf(M,B.n,Sbase,goalTests(M,B.n,groups,kos,spds));
  /* "Minimum points" with a goal out of reach: put the free points toward the closest ones, in the order of the list */
@@ -355,9 +357,10 @@ function card(g,i){var T={surv:'🛡️ '+tr('Survive'),ko:'⚔️ '+tr('Get a K
  h+=cmBlock(g.sp,g.cm,'data-i="'+i+'" data-k="cm"');
  h+='<div class="g2"><div><label>'+tr('Nature')+'</label><select data-i="'+i+'" data-k="na">'+NAT.map(function(n){return '<option value="'+n+'"'+(n===g.na?' selected':'')+'>'+natLab(n)+'</option>'}).join('')+'</select></div><div><label>'+tr('Status')+'</label><select data-i="'+i+'" data-k="st">'+opts(STA,g.st,undefined,tr)+'</select></div></div>';
  if(g.t==='surv')h+='<label>'+tr('Opponent’s move')+'</label><input class="ac" data-ac="move" data-ms="opp" autocomplete="off" autocapitalize="off" spellcheck="false" data-i="'+i+'" data-k="mv" value="'+esc(g.mv)+'" placeholder="'+esc(tr('e.g. {0}',['Wood Hammer']))+'"><div class="g2"><div><label>'+(g.mv==='Body Press'?tr('Their Defense points'):tr('Attack points'))+'</label>'+num(i,'spA',g.spA)+'</div><div><label>'+(g.mv==='Body Press'?tr('Their def boost'):tr('Attack boost'))+'</label>'+sel(i,'bo',BO,g.bo)+'</div></div><div class="g2"><div><label>'+tr('Your Def boost')+'</label>'+sel(i,'db',BO,g.db)+'</div><div><label>'+tr('Your SpD boost')+'</label>'+sel(i,'sb',BO,g.sb)+'</div></div>'+moveExtras(g,i);
- if(g.t==='ko')h+='<label>'+tr('Your move')+'</label><input class="ac" data-ac="move" data-ms="me" autocomplete="off" autocapitalize="off" spellcheck="false" data-i="'+i+'" data-k="mv" value="'+esc(g.mv)+'" placeholder="'+esc(tr('e.g. {0}',['Flare Blitz']))+'"><p class="mu">'+tr('Your Atk/SpA points: set them in section 1 if you want them fixed (empty = the app finds the minimum).')+'</p><div class="g3"><div><label>HP</label>'+num(i,'hp',g.hp)+'</div><div><label>Def</label>'+num(i,'df',g.df)+'</div><div><label>SpD</label>'+num(i,'sd',g.sd)+'</div></div><div class="g3"><div><label>'+tr('HP left %')+'</label>'+num(i,'pct',g.pct,100)+'</div><div><label>'+tr('Their def boost')+'</label>'+sel(i,'bo',BO,g.bo)+'</div><div><label>'+tr('Your boost')+'</label>'+sel(i,'mbo',BO,g.mbo)+'</div></div>'+moveExtras(g,i);
+ if(g.t==='ko')h+='<label>'+tr('Your move')+'</label><input class="ac" data-ac="move" data-ms="me" autocomplete="off" autocapitalize="off" spellcheck="false" data-i="'+i+'" data-k="mv" value="'+esc(g.mv)+'" placeholder="'+esc(tr('e.g. {0}',['Flare Blitz']))+'"><p class="mu">'+tr('Your Atk/SpA points: set them in section 1 if you want them fixed (empty = the app finds the minimum).')+'</p><div class="g3"><div><label>HP</label>'+num(i,'hp',g.hp)+'</div><div><label>Def</label>'+num(i,'df',g.df)+'</div><div><label>SpD</label>'+num(i,'sd',g.sd)+'</div></div><div class="g2"><div><label>'+tr('Their def boost')+'</label>'+sel(i,'bo',BO,g.bo)+'</div><div><label>'+tr('Your boost')+'</label>'+sel(i,'mbo',BO,g.mbo)+'</div></div>'+moveExtras(g,i);
  if(g.t==='spd')h+='<div class="g2"><div><label>'+tr('Speed points')+'</label>'+num(i,'spe',g.spe)+'</div><div><label>'+tr('Speed boost')+'</label>'+sel(i,'bo',BO,g.bo)+'</div></div><label>'+tr('You want to…')+'</label>'+sel(i,'mode',[['over',N_('Outspeed it')],['under',N_('Stay slower (Trick Room)')]],g.mode);
- if(g.t!=='spd')h+='<label>'+(g.t==='ko'?tr('Chance to KO must be at least'):tr('Chance to survive must be at least'))+'</label>'+sel(i,'thr',THR,g.thr);
+ if(g.t==='ko')h+='<div class="g2"><div><label>'+tr('Damage to deal (% of their HP)')+'</label>'+num(i,'pct',g.pct,100)+'</div><div><label>'+tr('Chance to KO must be at least')+'</label>'+sel(i,'thr',THR,g.thr)+'</div></div><p class="mu">'+tr('100 = a KO; less asks only for that share of their HP, for example 75.')+'</p>';
+ else if(g.t==='surv')h+='<label>'+tr('Chance to survive must be at least')+'</label>'+sel(i,'thr',THR,g.thr);
  h+=fieldBlock(g,i);
  if(g.t==='surv'&&i>0&&goals[i-1].t==='surv')h+='<label class="ck"><input type="checkbox" data-i="'+i+'" data-k="join"'+(g.join?' checked':'')+'> '+tr('I also take the hit above, same turn')+'</label>';
  if(DEX[g.sp])h+='<button type="button" class="mini gc-calc" data-calc="'+i+'">'+tr('Open in the Calculator')+'</button>';

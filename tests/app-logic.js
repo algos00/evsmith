@@ -110,7 +110,8 @@ ok('the Mega Floette link from the issue: Perfect spread keeps Recovery and beat
   const run = (mode) => S.solve(Object.assign({ pm: mode }, M), st.g, {}, () => {}, { mode });
   return Promise.all([run('min'), run('perfect')]).then(([min, per]) => {
     const dmg = sp => S.checkSpread(M, st.g, sp, 'Modest').goals[0].hi, hpStat = r => A.hpOf(bs.hp, r.base.hp);
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(min.base)), { hp: 10, at: 0, df: 29, sa: 0, sd: 0, sp: 0 });
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(min.base)), { hp: 11, at: 0, df: 29, sa: 0, sd: 0, sp: 0 });
+    assert.strictEqual(hpStat(min) % 16, 0, 'Recovery comes first, also in Minimum points: the HP stat is a multiple of 16');
     assert(per.goals.every(g => g.ok), 'every goal met'); assert.strictEqual(hpStat(per) % 16, 0, 'Recovery: the HP stat is a multiple of 16');
     assert.strictEqual(per.base.hp, 27);
     const spent = per.S1; assert(spent.hp + spent.at + spent.df + spent.sa + spent.sd + spent.sp <= 66);
