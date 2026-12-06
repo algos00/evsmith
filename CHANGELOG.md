@@ -2,6 +2,10 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## Unreleased
+
+- Teambuilding: press and hold a Pokémon in the six places and drag it onto another team (or a new one), then choose **Copy** or **Move**. A full team asks which Pokémon to replace, and **Undo** appears for a few seconds. The button “⇄ Move to another team…” on the set does the same with a tap.
+
 ## 1.12.2
 
 - EV Builder: the ticked **HP Optimizations** (Recovery, Life Orb, Sitrus Berry…) now come first, in both Minimum points and Perfect spread. The HP stat is set to fit them and the goals are solved with the points that remain, so a goal can no longer override them. If a goal cannot be met any more because of that, the result says so.

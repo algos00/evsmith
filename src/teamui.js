@@ -59,8 +59,8 @@ function card(s,i){var d=isMon(s.sp)?DEX[s.sp]:null,del=team.slots.length>1||s.s
 
 /* the slot as the other tools read it: a Mega Stone gives the Mega form */
 function slotSet(s){var n=T.effName(s.sp,s.it),mega=n!==s.sp;return{sp:n,it:LOCK_ITEM_LOOKUP[n]||s.it,ab:mega?DEX[n].abs[0]:s.ab,na:s.na,mv:s.mv.slice(),pts:Object.assign({},s.pts)};}
-function sendRow(i){var b=function(to,text,label){return '<button type="button" class="mini" data-send="'+to+'" aria-label="'+esc(tr('{0}, slot {1}',[label,i+1]))+'">'+esc(text)+'</button>';};
- return '<details class="set-send"><summary class="mini">'+esc(tr('Send to'))+' <span aria-hidden="true">▾</span></summary><div class="set-send-list">'+b('calc0','Calculator · 1',tr('Send to the Calculator as Pokémon 1'))+b('calc1','Calculator · 2',tr('Send to the Calculator as Pokémon 2'))+b('ev','EV Builder',tr('Send to the EV Builder'))+'</div></details>';}
+function sendRow(i){var mv='<button type="button" class="mini" data-xfer aria-label="'+esc(tr('{0}, slot {1}',[tr('Move to another team…'),i+1]))+'">⇄ '+esc(tr('Move to another team…'))+'</button>',b=function(to,text,label){return '<button type="button" class="mini" data-send="'+to+'" aria-label="'+esc(tr('{0}, slot {1}',[label,i+1]))+'">'+esc(text)+'</button>';};
+ return '<details class="set-send"><summary class="mini">'+esc(tr('Send to'))+' <span aria-hidden="true">▾</span></summary><div class="set-send-list">'+b('calc0','Calculator · 1',tr('Send to the Calculator as Pokémon 1'))+b('calc1','Calculator · 2',tr('Send to the Calculator as Pokémon 2'))+b('ev','EV Builder',tr('Send to the EV Builder'))+'</div></details>'+mv;}
 /* the six places of the team. The buttons stay the same elements and only a changed one is redrawn: a click that
    follows the change of a field must still find its button */
 function drawStrip(){var box=$i('teamStrip');
@@ -281,6 +281,73 @@ window.TEAMUI={
   t.slots[i]=n;if(t===team)sel=i;save();drawAll();
   return{link:{t:ti,s:i},message:tr('{0} saved to the team “{1}”.',[set.sp,teamLabel(t,ti)])};}
 };
+/* ---------- move or copy a Pokémon to another team: press and hold it, drag it onto a team, then choose ----------
+   (the "Move to another team" button does the same with a tap on the team instead of a drag) */
+var HOLD=450,SLOP=10,drag=null,ask=null,undo=null,swallow=false,undoTimer=0;
+function mk(id,cls){var d=document.createElement('div');d.id=id;d.className=cls;d.hidden=true;document.body.appendChild(d);return d;}
+var bar=mk('dragBar','drag-bar'),dlg=mk('dragAsk','drag-ask'),toast=mk('dragUndo','drag-undo'),ghost=null;
+dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');
+function monAt(i){var s=team.slots[i];return s&&isMon(s.sp)?s:null;}
+function monName(s){return T.effName(s.sp,s.it);}
+function copyOf(s){return JSON.parse(JSON.stringify(s));}
+function destName(to){return to==='new'?tr('New team'):teamLabel(store.teams[+to],+to);}
+function showBar(pick){var h='<p class="drag-tip">'+esc(pick?tr('Choose a team'):tr('Drop it on a team'))+'</p><div class="drag-teams">'+store.teams.map(function(t,k){return k===store.active?'':'<button type="button" class="drag-t" data-drop="'+k+'"><b>'+esc(teamLabel(t,k))+'</b><span class="mu">'+teamMons(t).length+'/'+MAX+'</span></button>';}).join('')+
+  (store.teams.length<MAXTEAMS?'<button type="button" class="drag-t" data-drop="new"><b>＋ '+esc(tr('New team'))+'</b></button>':'')+'</div>'+(pick?'<button type="button" class="mini" data-dropclose>'+esc(tr('Cancel'))+'</button>':'');
+ bar.innerHTML=h;bar.hidden=false;document.body.classList.add('dragging');}
+function hideBar(){bar.hidden=true;document.body.classList.remove('dragging');if(ghost){ghost.remove();ghost=null;}}
+function endDrag(){if(drag)clearTimeout(drag.timer);drag=null;hideBar();}
+function begin(){if(!drag||drag.on)return;drag.on=true;try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}
+ ghost=drag.b.cloneNode(true);ghost.className='tb-slot drag-ghost';ghost.removeAttribute('data-pick');document.body.appendChild(ghost);place(drag.x,drag.y);showBar(false);}
+function place(x,y){if(ghost){ghost.style.left=x+'px';ghost.style.top=y+'px';}}
+function overOf(x,y){var el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('[data-drop]'):null;}
+$i('teamStrip').addEventListener('pointerdown',function(e){var b=e.target.closest('.tb-slot');if(!b||e.button>0||drag)return;var i=+b.dataset.pick;if(!monAt(i))return;
+ drag={i:i,b:b,x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse',on:false,over:null,timer:setTimeout(begin,HOLD)};});
+document.addEventListener('pointermove',function(e){if(!drag||drag.pick)return;
+ if(!drag.on){if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>SLOP){if(drag.touch)endDrag();else begin();}return;}
+ drag.x=e.clientX;drag.y=e.clientY;place(e.clientX,e.clientY);var o=overOf(e.clientX,e.clientY);if(o!==drag.over){if(drag.over)drag.over.classList.remove('over');if(o)o.classList.add('over');drag.over=o;}});
+document.addEventListener('pointerup',function(e){if(!drag||drag.pick)return;if(!drag.on){endDrag();return;}
+ var o=overOf(e.clientX,e.clientY),i=drag.i;swallow=true;setTimeout(function(){swallow=false;},120);endDrag();if(o)openAsk(i,o.dataset.drop);});
+document.addEventListener('pointercancel',function(){if(drag&&!drag.pick)endDrag();});
+/* once the Pokémon is held, the page must not scroll under the finger */
+document.addEventListener('touchmove',function(e){if(drag&&drag.on&&e.cancelable)e.preventDefault();},{passive:false});
+$i('teamStrip').addEventListener('contextmenu',function(e){if(drag)e.preventDefault();});
+$i('teamStrip').addEventListener('click',function(e){if(swallow){e.stopPropagation();e.preventDefault();swallow=false;}},true);
+bar.addEventListener('click',function(e){if(!drag||!drag.pick)return;var d=e.target.closest('[data-drop]'),c=e.target.closest('[data-dropclose]');if(c){endDrag();return;}if(d){var i=drag.i;endDrag();openAsk(i,d.dataset.drop);}});
+$i('teamSlots').addEventListener('click',function(e){var b=e.target.closest('[data-xfer]');if(!b)return;var i=+b.closest('.set').dataset.slot;if(!monAt(i))return;drag={i:i,pick:true,on:true,timer:0};showBar(true);bar.querySelector('button').focus();});
+function closeAsk(){ask=null;dlg.hidden=true;dlg.innerHTML='';}
+function freeIn(t){return t.slots.findIndex(function(x){return !isMon(x.sp)});}
+function isFull(t){return t.slots.length>=MAX&&freeIn(t)<0;}
+function openAsk(i,to){var s=monAt(i);if(!s)return;if(to!=='new'&&!store.teams[+to])return;ask={i:i,to:to};askStep1();}
+function askStep1(){var s=monAt(ask.i),n=monName(s),dest=ask.to==='new'?null:store.teams[+ask.to];
+ var h='<div class="card drag-card"><p><b>'+esc(tr('{0} → {1}',[n,destName(ask.to)]))+'</b></p><p>'+esc(tr('What do you want to do?'))+'</p>';
+ if(dest&&teamMons(dest).some(function(m){return T.baseKey(m)===T.baseKey(n)}))h+='<p class="mu">'+esc(tr('{0} is already in that team.',[n]))+'</p>';
+ if(dest&&isFull(dest))h+='<p class="mu">'+esc(tr('That team is full: you will choose which Pokémon it replaces.'))+'</p>';
+ h+='<div class="drag-acts"><button type="button" class="mini" data-act="copy">'+esc(tr('Copy'))+'</button><button type="button" class="mini" data-act="move">'+esc(tr('Move'))+'</button><button type="button" class="mini" data-act="no">'+esc(tr('Cancel'))+'</button></div></div>';
+ dlg.innerHTML=h;dlg.hidden=false;dlg.querySelector('button').focus();}
+function askStep2(act){var dest=store.teams[+ask.to];ask.act=act;
+ dlg.innerHTML='<div class="card drag-card"><p><b>'+esc(tr('Which Pokémon does it replace?'))+'</b></p><div class="drag-acts">'+dest.slots.map(function(m,k){return '<button type="button" class="mini" data-rep="'+k+'">'+esc(tr('Replace {0}',[monName(m)]))+'</button>';}).join('')+'<button type="button" class="mini" data-act="back">'+esc(tr('Back'))+'</button></div></div>';dlg.querySelector('button').focus();}
+dlg.addEventListener('click',function(e){var a=e.target.closest('[data-act]'),r=e.target.closest('[data-rep]');if(!ask){if(e.target===dlg)closeAsk();return;}
+ if(r){transfer(ask.act,+r.dataset.rep);return;}
+ if(!a){if(e.target===dlg)closeAsk();return;}
+ var act=a.dataset.act;if(act==='no'){closeAsk();return;}if(act==='back'){askStep1();return;}
+ var dest=ask.to==='new'?null:store.teams[+ask.to];if(dest&&isFull(dest))askStep2(act);else transfer(act,-1);});
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;if(ask)closeAsk();else if(drag&&drag.pick)endDrag();});
+/* act is copy or move; rep is the place it takes in a full team, or -1 for the first free one */
+function transfer(act,rep){var s=monAt(ask.i);if(!s){closeAsk();return;}var to=ask.to,from=team,fromSlots=copyOf(from.slots),made=false,dest;
+ if(to==='new'){if(store.teams.length>=MAXTEAMS){closeAsk();U.notify(tr('You cannot save more teams.'));return;}dest=newTeam();dest.slots=[];store.teams.push(dest);made=true;}else dest=store.teams[+to];
+ var destSlots=copyOf(dest.slots),name=monName(s),c=copyOf(s);
+ if(rep>=0)dest.slots[rep]=c;else{var f=freeIn(dest);if(f>=0)dest.slots[f]=c;else dest.slots.push(c);}
+ if(act==='move'){team.slots.splice(ask.i,1);if(!team.slots.length)team.slots.push(blank());}
+ closeAsk();drawTeams();drawSlots();drawSide();save();
+ undo={from:from,fromSlots:fromSlots,dest:dest,destSlots:destSlots,made:made};
+ showUndo(act==='move'?tr('{0} moved to {1}.',[name,teamLabel(dest,store.teams.indexOf(dest))]):tr('{0} copied to {1}.',[name,teamLabel(dest,store.teams.indexOf(dest))]));}
+function showUndo(msg){clearTimeout(undoTimer);toast.innerHTML='<span>'+esc(msg)+'</span> <button type="button" class="mini" data-undo>'+esc(tr('Undo'))+'</button>';toast.hidden=false;undoTimer=setTimeout(hideUndo,9000);}
+function hideUndo(){clearTimeout(undoTimer);toast.hidden=true;undo=null;}
+toast.addEventListener('click',function(e){if(!e.target.closest('[data-undo]')||!undo)return;var u=undo;hideUndo();
+ if(store.teams.indexOf(u.from)<0||(!u.made&&store.teams.indexOf(u.dest)<0))return;
+ u.from.slots=u.fromSlots;u.dest.slots=u.destSlots;
+ if(u.made){var k=store.teams.indexOf(u.dest);if(k>=0){store.teams.splice(k,1);if(store.active>=k)store.active=Math.max(0,store.active-1);}}
+ team=store.teams[store.active];sel=0;listHtml='';save();drawAll();});
 U.onLang.push(drawAll);U.onStats.push(function(){T.reload();drawSide();});
 /* everything saved here, for the backup of all data */
 U.backup.push({id:'team',
