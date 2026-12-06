@@ -2,7 +2,7 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
-## Unreleased
+## 1.12.2
 
 - EV Builder: the ticked **HP Optimizations** (Recovery, Life Orb, Sitrus Berry…) now come first, in both Minimum points and Perfect spread. The HP stat is set to fit them and the goals are solved with the points that remain, so a goal can no longer override them. If a goal cannot be met any more because of that, the result says so.
 - EV Builder: in “Get a KO”, the damage to deal (for example 75% of their HP, without a KO) sits next to the chance, is called “Damage to deal (% of their HP)” and shows in the results.
