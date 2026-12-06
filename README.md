@@ -56,6 +56,7 @@ The home screen leads to four tools: **EV Builder** (everything above), **Teambu
 The tools send sets to each other with buttons; nothing is synchronized behind your back.
 
 - **Teambuilding → Calculator or EV Builder:** every set in a team has "Send to" buttons.
+- **Between teams:** press and hold a Pokémon in the six places, drag it onto another team and choose Copy or Move (or use "Move to another team…" on the set). Undo is offered for a few seconds.
 - **Calculator → EV Builder:** "Use in EV Builder", or turn the current matchup into a goal ("survive this move", "get this KO"). Options the optimizer does not use are listed after the transfer.
 - **EV Builder → Calculator:** open any goal, or the finished spread, in the Calculator.
 - **Calculator or EV Builder → Teambuilding:** save the set into a team.
