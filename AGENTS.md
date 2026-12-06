@@ -69,14 +69,15 @@ point for the best margins ("Perfect spread"). Everything runs in the browser; t
 
 Exhaustive and exact: every spread (each stat at most 32, total at most the limit) is ranked by a score compared lexicographically:
 
-1. for every goal in list order, 1 if met (the list order is the priority: it decides what is given up when not everything fits; a Survive goal joined
+1. the ticked HP Optimizations in their list order (Recovery, Life Orb...), **in both modes and before any goal**: they are requirements, the spread is
+   built around the HP stat they give (changed 2026-12-06 at the maintainer's request; before, they came after the goals);
+2. for every goal in list order, 1 if met (the list order is the priority: it decides what is given up when not everything fits; a Survive goal joined
    to the one above moves with it);
-2. *Perfect spread only*: the ticked HP Optimizations in their list order (Recovery, Life Orb...);
 3. *Perfect spread only*: the margins of all Survive / KO goals that are met, as one list sorted worst first (leximin: lift the weakest margin, then
    the next...; every goal weighs the same). Per goal: its chance in %, and its margin in whole % (Survive = HP left after the strongest rolls, rounded
    down; KO = weakest roll as % of the target's HP, rounded down, at most 100: more overkill is worth nothing). A goal that is not met counts 100 twice;
 4. *Perfect spread only*: the stat the nature raises ends on a "bump" (its last point bought +2 stat) or at 0 points;
-5. *Perfect spread only*: Max / Min HP (only a preference);
+5. *Perfect spread only*: Max / Min HP (only a preference; in both modes `spendFree` also uses it for the leftover points);
 6. fewer points.
 
 Damage only depends on few stats, so the search is split into a defence block (HP, Def, SpD; also Atk when a Survive goal uses Foul Play, which is
@@ -85,7 +86,7 @@ This is exact because the blocks score different goals and leximin does not chan
 `{f, g}`: `f` holds the coordinates that add up between blocks, `g` the sorted margin elements. The optimizer assumes the damage rolls do not depend on
 the HP points (it asks the engine with 0 HP points; `tests/optimizer-bruteforce.js` checks this against full-spread engine calls). Points that improve
 nothing go through `spendFree` (the "where should leftover points go" setting) in both modes. Margins are whole percent so that equal-looking spreads
-tie. The HP conditions rank before the margins, and the margins are balanced instead of ranked, on purpose (decided with the maintainer on 2026-11-24
+tie. The HP conditions rank before the goals and the margins, and the margins are balanced instead of ranked, on purpose (decided with the maintainer on 2026-11-24
 after the Mega Floette example: Recovery is worth more than 1-2% of damage, and a single Survive goal must not take every point).
 
 Tournament-meta goals (`metaGoals`) are ordinary goals appended after the user's, flagged `meta`: Survive the most used attacks, Speed, and *KO the most

@@ -67,7 +67,7 @@
 <h3 data-i18n>Good to know</h3>
 <ul>
 <li data-i18n>The “Where should leftover points go?” list has a <b>Resistance</b> mode: it searches every HP/Def/SpD split of the leftover points and keeps the one with the best average HP margin against the attacks in your Survive goals (and the meta, if on).</li>
-<li data-i18n><b>HP Optimizations</b> (section 1), listed by importance, tune the HP stat with leftover points: multiples of 16 for Leftovers-type recovery, 4n for Sitrus Berry, 10n-1 for Life Orb, 4n+1 for Substitute and so on. Max HP and Min HP choose between equal options. Your goals are never weakened.</li>
+<li data-i18n><b>HP Optimizations</b> (section 1), listed by importance, fix the HP stat before anything else: multiples of 16 for Leftovers-type recovery, 4n for Sitrus Berry, 10n-1 for Life Orb, 4n+1 for Substitute and so on. The goals are then solved with the points that remain, so a ticked condition always wins over a goal. Max HP and Min HP only choose between equal options.</li>
 <li data-i18n>Level 50, doubles, IVs 31. Spread moves are reduced by 25% (two targets). Critical hits are optional per goal.</li>
 <li data-i18n>On multi-hit moves, Multiscale and damage-reducing berries only work on the first hit.</li>
 <li data-i18n>Weather and terrain in “Auto” come only from abilities that set them when the Pokémon enters (Drought, Drizzle, Sand Stream, Snow Warning and the Surges). Sand Spit and Seed Sower trigger only after being hit, so choose the weather or terrain by hand if you want to assume they are active.</li>
@@ -97,7 +97,7 @@
 <label data-i18n>Where should leftover points go?</label>
 <select id="fm"><option value="smart" data-i18n>Smart: only where it buys something</option><option value="bulk" data-i18n>Bulk (HP, Def, SpD)</option><option value="resist" data-i18n>Resistance: best against my Survive goals</option><option value="offense" data-i18n>Offense</option><option value="speed" data-i18n>Speed</option><option value="none" data-i18n>Leave them free</option></select>
 <details class="fld" id="hpOpt"><summary><span data-i18n>HP Optimizations</span> <span class="mu" id="hpOptSum"></span></summary>
-<p class="mu" data-i18n>Spends leftover points on HP so that your HP stat fits what you tick (n is any whole number). It never takes points from your goals.</p>
+<p class="mu" data-i18n>Sets your HP stat to fit what you tick (n is any whole number). These come first, in both modes: the spread is built around them and your goals use the points that remain.</p>
 <div id="hpOptList"></div></details>
 <details class="fld" id="impBox"><summary data-i18n>Import a Pokémon Showdown set</summary>
 <p class="mu" data-i18n>Paste a set (Teambuilder → Export). The Pokémon, ability, item, nature and EVs are filled in; the EVs are read as Stat Points (classic 0–252 EVs are divided by 8).</p>
