@@ -2,7 +2,7 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
-## Unreleased
+## 1.13.1
 
 - The four sections are now called **EV Builder**, **TeamBuilder**, **The Calculator** and **Battle Analyzer**, in the menu, on the home screen and in the texts.
 
