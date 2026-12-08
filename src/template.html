@@ -14,7 +14,7 @@
 <body>
 <header class="stage" id="stage"><div class="stage-in"><div class="hero"><svg viewBox="0 0 100 100" role="img" aria-label="EVSmith"><title>EVSmith</title><polygon points="50,50 50,6 88.1,28" style="fill:var(--s0);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,28 88.1,72" style="fill:var(--s1);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,72 50,94" style="fill:var(--s2);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 50,94 11.9,72" style="fill:var(--s3);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,72 11.9,28" style="fill:var(--s4);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,28 50,6" style="fill:var(--s5);stroke:var(--bg);stroke-width:2.5"/></svg><h1>EVSmith</h1></div>
 <p class="tag" data-i18n>Four tools for Pokémon Champions: calculate damage, build a team around the meta, find the Stat Point spread each Pokémon needs, and review your games.</p>
-<div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button><button type="button" class="suite" data-go="analyzer"><b>Analyzer</b><span data-i18n>See how your games went, from Showdown replays.</span></button></div>
+<div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>TeamBuilder</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>The Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button><button type="button" class="suite" data-go="analyzer"><b>Battle Analyzer</b><span data-i18n>See how your games went, from Showdown replays.</span></button></div>
 <div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button> <button type="button" class="mini bk-open" data-i18n>💾 Backup</button></div><p class="mu home-msg" role="status"></p></div>
 <div class="stage-3d" id="stage3d"></div><p class="stage-hint" id="stageHint" data-i18n>Drag to rotate</p>
 <span class="sr" id="stageAlt" data-i18n>Interactive 3D model of Garchomp. Drag it to turn it, or use the left and right arrow keys.</span></header>
@@ -22,10 +22,10 @@
 <main id="app">
 <header class="top"><div class="top-in"><div class="hero"><svg viewBox="0 0 100 100" role="img" aria-label="EVSmith"><title>EVSmith</title><polygon points="50,50 50,6 88.1,28" style="fill:var(--s0);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,28 88.1,72" style="fill:var(--s1);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 88.1,72 50,94" style="fill:var(--s2);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 50,94 11.9,72" style="fill:var(--s3);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,72 11.9,28" style="fill:var(--s4);stroke:var(--bg);stroke-width:2.5"/><polygon points="50,50 11.9,28 50,6" style="fill:var(--s5);stroke:var(--bg);stroke-width:2.5"/></svg><h1>EVSmith</h1></div>
 <p class="tag" data-i18n>Four tools for Pokémon Champions: calculate damage, build a team around the meta, find the Stat Point spread each Pokémon needs, and review your games.</p></div><div class="hero-art" id="heroArt" aria-hidden="true"></div></header>
-<div class="home-alt"><div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>Teambuilding</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button><button type="button" class="suite" data-go="analyzer"><b>Analyzer</b><span data-i18n>See how your games went, from Showdown replays.</span></button></div>
+<div class="home-alt"><div class="suites" role="group" aria-label="EVSmith"><button type="button" class="suite" data-go="ev"><b>EV Builder</b><span data-i18n>Find the Stat Point spread your Pokémon needs.</span></button><button type="button" class="suite" data-go="team"><b>TeamBuilder</b><span data-i18n>Build a team and get partner suggestions.</span></button><button type="button" class="suite" data-go="calc"><b>The Calculator</b><span data-i18n>See the damage two Pokémon do to each other.</span></button><button type="button" class="suite" data-go="analyzer"><b>Battle Analyzer</b><span data-i18n>See how your games went, from Showdown replays.</span></button></div>
 <div class="home-tools"><button type="button" class="mini lang-btn">🌐 Italiano</button> <button type="button" class="mini bk-open" data-i18n>💾 Backup</button></div><p class="mu home-msg" role="status"></p></div>
 
-<nav class="nav" aria-label="EVSmith"><span class="brand">EVSmith</span><button type="button" data-go="home">⌂ Home</button><button type="button" data-go="ev">EV Builder</button><button type="button" data-go="team">Teambuilding</button><button type="button" data-go="calc">Calculator</button><button type="button" data-go="analyzer">Analyzer</button><button type="button" class="mini lang-btn" id="langBtn">🌐 Italiano</button></nav>
+<nav class="nav" aria-label="EVSmith"><span class="brand">EVSmith</span><button type="button" data-go="home">⌂ Home</button><button type="button" data-go="ev">EV Builder</button><button type="button" data-go="team">TeamBuilder</button><button type="button" data-go="calc">The Calculator</button><button type="button" data-go="analyzer">Battle Analyzer</button><button type="button" class="mini lang-btn" id="langBtn">🌐 Italiano</button></nav>
 
 <div class="statsbar" id="statsBar" hidden><div class="stats-pick"><label for="stReg" data-i18n>Usage data</label><select id="stReg"></select>
 <fieldset class="seg" id="stSrc"><legend class="sr" data-i18n>Which source</legend><label class="tg"><input type="radio" name="stSrc" value="online"><span data-i18n>Online tournaments</span></label><label class="tg"><input type="radio" name="stSrc" value="ladder"><span data-i18n>Showdown ladder</span></label></fieldset></div>
@@ -143,7 +143,7 @@
 </div>
 
 <div class="view" id="viewTeam">
-<div class="subnav" role="group" aria-label="Teambuilding"><button type="button" class="mini" data-panel="teamPanel" aria-pressed="true" data-i18n>My team</button><button type="button" class="mini" data-panel="finderPanel" aria-pressed="false" data-i18n>Resistance finder</button></div>
+<div class="subnav" role="group" aria-label="TeamBuilder"><button type="button" class="mini" data-panel="teamPanel" aria-pressed="true" data-i18n>My team</button><button type="button" class="mini" data-panel="finderPanel" aria-pressed="false" data-i18n>Resistance finder</button></div>
 <div id="teamPanel" data-tab="team" data-side="open">
 <div class="card tb-head">
 <div class="tb-bar">
@@ -171,7 +171,7 @@
 </div>
 <div class="tb-body">
 <div class="tb-main">
-<div class="tb-toptabs" role="group" aria-label="Teambuilding"><button type="button" class="mini" data-tab="team" aria-pressed="true" data-i18n>Team</button><button type="button" class="mini" data-tab="history" aria-pressed="false" data-i18n>History</button></div>
+<div class="tb-toptabs" role="group" aria-label="TeamBuilder"><button type="button" class="mini" data-tab="team" aria-pressed="true" data-i18n>Team</button><button type="button" class="mini" data-tab="history" aria-pressed="false" data-i18n>History</button></div>
 <div id="teamEdit">
 <div id="teamSlots"></div>
 <div id="teamIssues" role="status" aria-live="polite"></div>
@@ -192,7 +192,7 @@
 <p class="mu" data-i18n>The score combines teammates and usage, types and missing moves. It measures how well a Pokémon fits, not the chance to win.</p></div>
 </aside>
 </div>
-<div class="tb-tabs"><span class="mu toolmsg" role="status" aria-live="polite"></span><div class="tb-tabrow" role="group" aria-label="Teambuilding">
+<div class="tb-tabs"><span class="mu toolmsg" role="status" aria-live="polite"></span><div class="tb-tabrow" role="group" aria-label="TeamBuilder">
 <button type="button" data-tab="team" aria-pressed="true" data-i18n>Team</button>
 <button type="button" data-tab="analysis" aria-pressed="false" data-i18n>Analysis</button>
 <button type="button" data-tab="history" aria-pressed="false" data-i18n>History</button></div></div>
@@ -246,7 +246,7 @@
 </div>
 
 <details class="card" id="backupBox"><summary data-i18n><b>Back up or restore your data</b></summary>
-<p class="mu" data-i18n>Your teams, your EV Builder setup, the Calculator, the resistance finder, the Analyzer's games and notes and your preferences are kept only in this browser: clearing its data erases them. Save a backup file from time to time and keep it somewhere safe.</p>
+<p class="mu" data-i18n>Your teams, your EV Builder setup, the Calculator, the resistance finder, the Battle Analyzer's games and notes and your preferences are kept only in this browser: clearing its data erases them. Save a backup file from time to time and keep it somewhere safe.</p>
 <h3 data-i18n>Back up</h3>
 <div class="tools"><button class="mini" id="bkSave" type="button" data-i18n>💾 Download a backup file</button><button class="mini" id="bkCopy" type="button" data-i18n>📋 Copy the backup as text</button></div>
 <textarea id="bkOut" rows="4" readonly hidden spellcheck="false" aria-label="Backup"></textarea>

@@ -354,7 +354,7 @@ U.backup.push({id:'team',
  get:function(){return JSON.parse(JSON.stringify({v:2,active:store.active,teams:store.teams,side:store.side}));},
  clean:clean,
  describe:function(x){var used=x.teams.filter(function(t){return t.name.trim()||t.hist.length||t.slots.some(function(s){return s.sp})});
-  return used.length?tr('Teambuilding, saved teams: {0} ({1})',[used.length,used.slice(0,6).map(function(t){var name=t.name.trim()||tr('Team {0}',[x.teams.indexOf(t)+1]);return t.variant?name+' · '+t.variant:name}).join(', ')+(used.length>6?'…':'')]):tr('Teambuilding: no team');},
+  return used.length?tr('TeamBuilder, saved teams: {0} ({1})',[used.length,used.slice(0,6).map(function(t){var name=t.name.trim()||tr('Team {0}',[x.teams.indexOf(t)+1]);return t.variant?name+' · '+t.variant:name}).join(', ')+(used.length>6?'…':'')]):tr('TeamBuilder: no team');},
  set:function(x){store=x;team=store.teams[store.active];sel=0;cmp={a:'',b:''};listHtml='';clearText();save();drawAll();}});
 drawAll();
 })();

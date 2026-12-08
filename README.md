@@ -26,9 +26,9 @@ A usage guide is built into the page ("How to use EVSmith").
 - English and Italian interface (🌐 button; English by default). Game names stay in English, as in Showdown.
 - Works with keyboard and screen readers.
 
-## Teambuilding
+## TeamBuilder
 
-The home screen leads to four tools: **EV Builder** (everything above), **Teambuilding**, the **Calculator** and the **Analyzer**.
+The home screen leads to four tools: **EV Builder** (everything above), **TeamBuilder**, **The Calculator** and the **Battle Analyzer**.
 
 - Build a team of up to six sets, as in Pokémon Showdown (item, ability, nature, moves, Stat Points); import and export it as Showdown text. Keep several teams, each with its own name and small pictures of its Pokémon; they are saved in your browser.
 - One Pokémon is edited at a time, picked from the six places of the team. Weaknesses and suggestions are in an Analysis panel that can be closed (wide screens) or in a tab at the bottom (phones).
@@ -44,7 +44,7 @@ The home screen leads to four tools: **EV Builder** (everything above), **Teambu
 - Start from a blank set, the most used set, a saved team member or a Showdown set.
 - Known limits: abilities that change between the hits of one move (Stamina, Weak Armor), Klutz, Plus / Minus and terrain seeds are not applied, and Psychic Terrain does not stop priority moves. Protect blocks a move unless something gets through it.
 
-## Analyzer
+## Battle Analyzer
 
 - Add [Pokémon Showdown](https://pokemonshowdown.com) replays as saved files (HTML or JSON) or by pasting the battle log. They are read on your device: nothing is sent anywhere, and a replay link alone cannot be opened.
 - Write your Showdown name once and your side is recognised. Each game can be linked to a team and to a saved version of it.
@@ -55,11 +55,11 @@ The home screen leads to four tools: **EV Builder** (everything above), **Teambu
 
 The tools send sets to each other with buttons; nothing is synchronized behind your back.
 
-- **Teambuilding → Calculator or EV Builder:** every set in a team has "Send to" buttons.
+- **TeamBuilder → The Calculator or EV Builder:** every set in a team has "Send to" buttons.
 - **Between teams:** press and hold a Pokémon in the six places, drag it onto another team and choose Copy or Move (or use "Move to another team…" on the set). Undo is offered for a few seconds.
-- **Calculator → EV Builder:** "Use in EV Builder", or turn the current matchup into a goal ("survive this move", "get this KO"). Options the optimizer does not use are listed after the transfer.
+- **The Calculator → EV Builder:** "Use in EV Builder", or turn the current matchup into a goal ("survive this move", "get this KO"). Options the optimizer does not use are listed after the transfer.
 - **EV Builder → Calculator:** open any goal, or the finished spread, in the Calculator.
-- **Calculator or EV Builder → Teambuilding:** save the set into a team.
+- **The Calculator or EV Builder → TeamBuilder:** save the set into a team.
 
 ## Usage data
 

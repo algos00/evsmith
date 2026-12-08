@@ -2,6 +2,10 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## Unreleased
+
+- The four sections are now called **EV Builder**, **TeamBuilder**, **The Calculator** and **Battle Analyzer**, in the menu, on the home screen and in the texts.
+
 ## 1.13.0
 
 - Teambuilding: press and hold a Pokémon in the six places and drag it onto another team (or a new one), then choose **Copy** or **Move**. A full team asks which Pokémon to replace, and **Undo** appears for a few seconds. The button “⇄ Move to another team…” on the set does the same with a tap.
