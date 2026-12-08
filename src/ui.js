@@ -651,9 +651,9 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 window.addEventListener('popstate',function(e){setView(e.state&&e.state.view);});
 /* after a reload the page is on the home screen again: the current history entry must say so too */
 try{window.history.replaceState(null,'');}catch(err){}
-/* what the Teambuilding script uses */
+/* what the TeamBuilder script uses */
 var EVUI=window.EVUI={items:ITL.concat(STONES),itemList:ITL,STA:STA,BO:BO,abOpts:abOpts,sitBlock:sitBlock,metaFor:function(n){return META_BY[n];},metaSet:metaSet,go:go,onView:[],onStats:[],backup:[],tr:tr,esc:esc,spriteImg:spriteImg,typeChips:typeChips,TYC:TYC,tyInk:tyInk,natLab:natLab,showdownSet:showdownSet,parseShowdownSet:parseShowdownSet,copy:copyText,notify:say2,onLang:[]};
-/* ---------- links with the Calculator and Teambuilding ---------- */
+/* ---------- links with the Calculator and TeamBuilder ---------- */
 var STATK=['hp','at','df','sa','sd','sp'],BRIDGE=null;
 /* your Pokémon as section 1 shows it; points left empty come from the result on screen, if it is for this Pokémon */
 function mySetNow(){var sp=$i('mSp').value.trim();if(!DEX[sp])return null;var L=LASTSHOW&&!$i('res').hidden&&LASTSHOW.M.name===sp?LASTSHOW.r:null,pts={};
@@ -692,7 +692,7 @@ $i('bridgeMsg').addEventListener('click',function(e){if(e.target.id!=='bridgeFix
 $i('mSp').addEventListener('change',function(){BRIDGE=null;drawBridge();});
 function arrive(msg,set,notes){BRIDGE={msg:msg,name:set.sp,pts:set.pts,notes:notes||[]};drawBridge();go('ev');var m=$i('bridgeMsg');if(m.scrollIntoView)m.scrollIntoView({block:'center'});}
 EVUI.ev={
- receive:function(set,from){if(!takeSet(set))return false;arrive(from==='team'?N_('{0} arrived from Teambuilding. Add your goals, then find the spread.'):N_('{0} arrived from the Calculator. Add your goals, then find the spread.'),set);return true;},
+ receive:function(set,from){if(!takeSet(set))return false;arrive(from==='team'?N_('{0} arrived from TeamBuilder. Add your goals, then find the spread.'):N_('{0} arrived from the Calculator. Add your goals, then find the spread.'),set);return true;},
  /* a Calculator result becomes a Survive or KO goal */
  goal:function(kind,set,props,notes){if(!takeSet(set))return false;var g=cleanGoal(Object.assign(newGoal(kind),props));if(!g)return false;goals.push(g);draw();queueSave();
   arrive(N_('Goal added from the Calculator for {0}: it is the last one in your list.'),set,notes);return true;}};

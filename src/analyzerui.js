@@ -26,7 +26,7 @@ function verOptions(id,cur){var t=teamOf(id),list=t?t.versions.map(function(v){r
 /* the version proposed for new games is the last one */
 function drawVersion(keep){var id=$i('anTeam').value,t=teamOf(id),last=t&&t.versions.length?t.versions[t.versions.length-1].n:0,cur=keep?+$i('anVer').value:last;
  $i('anVerBox').hidden=!id;$i('anVer').innerHTML=verOptions(id,cur);
- $i('anVerHint').textContent=!t?'':!t.versions.length?tr('This team has no saved version: save one in Teambuilding to compare results later.'):t.changed?tr('The team has changed since v{0}. If you played with the new one, save a version in Teambuilding first.',[last]):'';}
+ $i('anVerHint').textContent=!t?'':!t.versions.length?tr('This team has no saved version: save one in TeamBuilder to compare results later.'):t.changed?tr('The team has changed since v{0}. If you played with the new one, save a version in TeamBuilder first.',[last]):'';}
 /* results of each version of each team, in version order */
 function byVersion(games){var by={};games.forEach(function(g){if(!g.me||!g.done||!g.team)return;var name=(filter?'':teamName(g.team)+' · ')+(g.ver?'v'+g.ver:tr('Version not set')),k=g.team+':'+g.ver,e=by[k]||(by[k]={key:name,team:g.team,n:g.ver,games:0,wins:0});e.games++;if(g.winner===g.me)e.wins++;});
  return Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return a.team<b.team?-1:a.team>b.team?1:a.n-b.n});}
