@@ -2,7 +2,7 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
-## Unreleased
+## 1.14.0
 
 - TeamBuilder: a **Notes** tab with a notepad for each team and each variant, kept apart from the versions and included in the backup. A dot on the tab shows when there are notes.
 
