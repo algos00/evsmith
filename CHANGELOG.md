@@ -2,6 +2,10 @@
 
 All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
+## Unreleased
+
+- TeamBuilder: a **Notes** tab with a notepad for each team and each variant, kept apart from the versions and included in the backup. A dot on the tab shows when there are notes.
+
 ## 1.13.1
 
 - The four sections are now called **EV Builder**, **TeamBuilder**, **The Calculator** and **Battle Analyzer**, in the menu, on the home screen and in the texts.
