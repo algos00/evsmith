@@ -171,7 +171,7 @@
 </div>
 <div class="tb-body">
 <div class="tb-main">
-<div class="tb-toptabs" role="group" aria-label="TeamBuilder"><button type="button" class="mini" data-tab="team" aria-pressed="true" data-i18n>Team</button><button type="button" class="mini" data-tab="history" aria-pressed="false" data-i18n>History</button></div>
+<div class="tb-toptabs" role="group" aria-label="TeamBuilder"><button type="button" class="mini" data-tab="team" aria-pressed="true" data-i18n>Team</button><button type="button" class="mini" data-tab="history" aria-pressed="false" data-i18n>History</button><button type="button" class="mini" data-tab="notes" aria-pressed="false" data-i18n>Notes</button></div>
 <div id="teamEdit">
 <div id="teamSlots"></div>
 <div id="teamIssues" role="status" aria-live="polite"></div>
@@ -185,6 +185,7 @@
 <div id="cmpOut" aria-live="polite"></div></div>
 <div class="card"><h2 data-i18n>Versions</h2><div id="verList"></div></div>
 </div>
+<div id="teamNotes"><div class="card"><h2 id="notesTitle"></h2><p class="mu" data-i18n>Your own notes on this team or variant. They are kept apart from the saved versions and are part of the backup.</p><label for="teamNotesTxt" data-i18n>Notes</label><textarea id="teamNotesTxt" rows="12" maxlength="5000"></textarea><p class="mu" id="teamNotesCnt"></p></div></div>
 </div>
 <aside class="tb-side" id="teamSide">
 <div class="card"><h2 data-i18n>Shared weaknesses</h2><div id="teamWeak"></div></div>
@@ -195,7 +196,8 @@
 <div class="tb-tabs"><span class="mu toolmsg" role="status" aria-live="polite"></span><div class="tb-tabrow" role="group" aria-label="TeamBuilder">
 <button type="button" data-tab="team" aria-pressed="true" data-i18n>Team</button>
 <button type="button" data-tab="analysis" aria-pressed="false" data-i18n>Analysis</button>
-<button type="button" data-tab="history" aria-pressed="false" data-i18n>History</button></div></div>
+<button type="button" data-tab="history" aria-pressed="false" data-i18n>History</button>
+<button type="button" data-tab="notes" aria-pressed="false" data-i18n>Notes</button></div></div>
 </div>
 <div id="finderPanel" hidden>
 <div class="layout">

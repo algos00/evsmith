@@ -17,7 +17,8 @@ function str(x,n){return typeof x==='string'?x.slice(0,n||40):'';}
 /* variants of a team are teams of their own that share group (and name); each has its versions */
 function uid(){return 't'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 /* id: what the Analyzer links games to; it never changes */
-function newTeam(){return{id:uid(),name:'',slots:[blank()],hist:[],next:1,group:'',variant:'',from:null};}
+var TEAMNOTES=5000;
+function newTeam(){return{id:uid(),name:'',slots:[blank()],hist:[],next:1,group:'',variant:'',from:null,notes:''};}
 /* storage can hold anything: keep only what the form can show (v1 held a single team without a name) */
 function clean(raw){if(!raw||typeof raw!=='object')return null;
  var list=raw.v===1?[raw]:raw.v===2&&Array.isArray(raw.teams)?raw.teams:[];
@@ -29,7 +30,7 @@ function count(x){x=Math.floor(+x);return x>0&&x<1e9?x:0;}
 /* teams saved before versions existed simply have none */
 function cleanTeam(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.slots))return null;
  var slots=raw.slots.slice(0,MAX).map(cleanSet),t=newTeam(),top=0;
- t.id=str(raw.id)||t.id;t.name=str(raw.name,NAMELEN);if(slots.length)t.slots=slots;t.group=str(raw.group);t.variant=str(raw.variant,NAMELEN);
+ t.id=str(raw.id)||t.id;t.name=str(raw.name,NAMELEN);if(slots.length)t.slots=slots;t.group=str(raw.group);t.variant=str(raw.variant,NAMELEN);t.notes=str(raw.notes,TEAMNOTES);
  if(raw.from&&typeof raw.from==='object')t.from={name:str(raw.from.name,NAMELEN),n:count(raw.from.n)};
  (Array.isArray(raw.hist)?raw.hist:[]).forEach(function(v){if(!v||!Array.isArray(v.slots)||count(v.n)<=top)return;top=count(v.n);
   var o={n:top,at:+v.at||0,slots:H.snapshot(v.slots.slice(0,MAX).map(cleanSet))};if(str(v.note,NOTELEN))o.note=str(v.note,NOTELEN);if(count(v.back))o.back=count(v.back);if(count(v.auto))o.auto=count(v.auto);t.hist.push(o);});
@@ -98,7 +99,11 @@ function drawTeams(){drawList();
  $i('teamNew').disabled=$i('teamFork').disabled=store.teams.length>=MAXTEAMS;
  $i('teamDel').textContent=family(store.active).length>1?tr('🗑 Delete variant'):tr('🗑 Delete team');$i('teamDel').disabled=store.teams.length<2;}
 
-function drawSide(){drawList();drawStrip();drawHistory();var ms=T.members(team.slots),an=T.analyse(ms),pr=T.problems(team.slots),data=T.data(),isFull=full();
+/* the notes of the open team or variant: every variant has its own, apart from its versions */
+function drawNotes(){var x=$i('teamNotesTxt');if(document.activeElement!==x)x.value=team.notes;$i('notesTitle').textContent=tr('Notes for {0}',[teamLabel(team,store.active)]);$i('teamNotesCnt').textContent=tr('{0} of {1} characters',[team.notes.length,TEAMNOTES]);
+ document.querySelectorAll('#teamPanel button[data-tab="notes"]').forEach(function(b){b.classList.toggle('has',!!team.notes);});}
+$i('teamNotesTxt').addEventListener('input',function(){team.notes=this.value.slice(0,TEAMNOTES);$i('teamNotesCnt').textContent=tr('{0} of {1} characters',[team.notes.length,TEAMNOTES]);document.querySelectorAll('#teamPanel button[data-tab="notes"]').forEach(function(b){b.classList.toggle('has',!!team.notes);});save();});
+function drawSide(){drawList();drawStrip();drawHistory();drawNotes();var ms=T.members(team.slots),an=T.analyse(ms),pr=T.problems(team.slots),data=T.data(),isFull=full();
  $i('teamIssues').innerHTML=pr.length?'<ul class="issues">'+pr.map(function(p){return '<li>⚠️ '+esc(tr(p.k,p.a))+'</li>'}).join('')+'</ul>':'';
  var weak=Object.keys(an.need).filter(function(t){return an.need[t]>0}).sort(function(a,b){return an.need[b]-an.need[a]||an.weak[b]-an.weak[a]});
  $i('teamWeak').innerHTML=!ms.length?'<p class="mu">'+tr('Add a Pokémon to see your team’s weaknesses and suggested partners.')+'</p>':weak.length?'<ul class="weak">'+weak.map(function(t){return '<li><span class="ty" style="--c:'+U.TYC[t]+';--ct:'+U.tyInk(U.TYC[t])+'">'+esc(tr(t))+'</span> <span class="mu">'+esc(tr('weak: {0} · resist: {1}',[an.weak[t],an.res[t]]))+'</span></li>'}).join('')+'</ul>':'<p class="ok">'+tr('No type has more weak Pokémon than resisting ones.')+'</p>';
@@ -353,7 +358,7 @@ U.onLang.push(drawAll);U.onStats.push(function(){T.reload();drawSide();});
 U.backup.push({id:'team',
  get:function(){return JSON.parse(JSON.stringify({v:2,active:store.active,teams:store.teams,side:store.side}));},
  clean:clean,
- describe:function(x){var used=x.teams.filter(function(t){return t.name.trim()||t.hist.length||t.slots.some(function(s){return s.sp})});
+ describe:function(x){var used=x.teams.filter(function(t){return t.name.trim()||t.hist.length||t.notes||t.slots.some(function(s){return s.sp})});
   return used.length?tr('TeamBuilder, saved teams: {0} ({1})',[used.length,used.slice(0,6).map(function(t){var name=t.name.trim()||tr('Team {0}',[x.teams.indexOf(t)+1]);return t.variant?name+' · '+t.variant:name}).join(', ')+(used.length>6?'…':'')]):tr('TeamBuilder: no team');},
  set:function(x){store=x;team=store.teams[store.active];sel=0;cmp={a:'',b:''};listHtml='';clearText();save();drawAll();}});
 drawAll();
