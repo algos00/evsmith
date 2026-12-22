@@ -92,5 +92,5 @@ function observations(s){var out=[],all=s.games?100*s.wins/s.games:0;
   if(best)out.push({kind:kind,key:best.e.key,games:best.e.games,wins:best.e.wins,rate:rate(best.e)});}
  pick(s.lead,'goodLead',1);pick(s.lead,'badLead',-1);pick(s.mon,'goodMon',1);pick(s.mon,'badMon',-1);pick(s.foe,'goodFoe',1);pick(s.foe,'badFoe',-1);
  return out;}
-G.REPLAY={SAMPLE:SAMPLE,parse:parse,extract:extract,isSame:isSame,sideOf:sideOf,sideByName:sideByName,stats:stats,sets:sets,observations:observations,rate:rate};
+G.REPLAY={SAMPLE:SAMPLE,parse:parse,isSame:isSame,sideOf:sideOf,sideByName:sideByName,stats:stats,sets:sets,observations:observations,rate:rate};
 })(typeof window!=='undefined'?window:this);

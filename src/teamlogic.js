@@ -217,5 +217,5 @@ function problems(slots){var out=[],sp={},it={},megas=0;
  if(megas>2)out.push({k:N_('{0} Mega Pokémon: only one can Mega Evolve per battle.'),a:[megas]});
  return out;}
 
-G.TEAM={WEIGHTS:WEIGHTS,suggest:suggest,members:members,analyse:analyse,problems:problems,effName:effName,baseKey:baseKey,mult:mult,resist:resist,candidates:candidates,attacks:attacks,against:against,setData:setData,reload:reload,data:function(){return DATA},pool:pool};
+G.TEAM={suggest:suggest,members:members,analyse:analyse,problems:problems,effName:effName,baseKey:baseKey,mult:mult,resist:resist,candidates:candidates,attacks:attacks,against:against,setData:setData,reload:reload,data:function(){return DATA},pool:pool};
 })(typeof window!=='undefined'?window:globalThis);

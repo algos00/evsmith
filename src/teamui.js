@@ -22,7 +22,9 @@ function newTeam(){return{id:uid(),name:'',slots:[blank()],hist:[],next:1,group:
 /* storage can hold anything: keep only what the form can show (v1 held a single team without a name) */
 function clean(raw){if(!raw||typeof raw!=='object')return null;
  var list=raw.v===1?[raw]:raw.v===2&&Array.isArray(raw.teams)?raw.teams:[];
- var teams=list.slice(0,MAXTEAMS).map(cleanTeam).filter(Boolean),a=Math.floor(+raw.active)||0;
+ var teams=list.slice(0,MAXTEAMS).map(cleanTeam).filter(Boolean),a=Math.floor(+raw.active)||0,seen=Object.create(null);
+ /* the Analyzer finds a team by its id: two teams must never share one */
+ teams.forEach(function(t){if(seen[t.id])t.id=uid();seen[t.id]=1;});
  return teams.length?{active:a>=0&&a<teams.length?a:0,teams:teams,side:raw.side!==false}:null;}
 function cleanSet(s){var o=blank();if(!s||typeof s!=='object')return o;o.sp=str(s.sp);o.of=isMon(o.sp)?o.sp:str(s.of);o.it=str(s.it);o.ab=str(s.ab);o.na=has(NATURES,str(s.na))?str(s.na):'';
  o.mv=[0,1,2,3].map(function(i){return str(s.mv&&s.mv[i])});STATS.forEach(function(k){o.pts[k[0]]=points(s.pts&&s.pts[k[0]]);});return o;}
