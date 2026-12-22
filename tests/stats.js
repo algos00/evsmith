@@ -224,6 +224,17 @@ ok('online tournaments listed by hand are counted, checked and reported; skipped
   assert.deepStrictEqual(other.written.map(x => U.readFile(x).online), [undefined]);
 });
 
+ok('tournaments still given the previous format count for the new regulation', async () => {
+  const state = { calls: [], players: 60 }, t = setup('2026-12-20', state), net = t.io.fetch;
+  const row = (id, format, date, name) => ({ id, format, date: date + 'T10:00:00.000Z', players: 60, name });
+  t.io.fetch = async url => /tournaments\?/.test(url)
+    ? { ok: true, status: 200, headers: new Map(), json: async () => (/page=1$/.test(url) ? [row('dee', 'M-C', '2026-12-10', 'Cup Reg M-D'), row('slash', 'M-C', '2026-12-11', 'champions M/D'), row('plain', 'M-C', '2026-12-12', 'Weekly'), row('cee', 'M-C', '2026-12-13', 'Throwback Reg M-C'), row('first', 'M-C', '2026-12-02', 'Weekly')] : []) }
+    : net(url);
+  await U.run(Object.assign({}, t.base, { reg: 'M-D', smogon: false }), t.io);
+  const file = U.readFile(path.join(t.base.out, 'm-d.js'));
+  assert.deepStrictEqual([file.reg, file.online.info.events, file.online.info.from, file.online.info.to], ['M-D', 3, '2026-12-10', '2026-12-12']);
+});
+
 ok('the list of online tournaments added by hand', () => {
   const list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tools', 'online-events.json'), 'utf8'));
   assert.strictEqual(new Set(list.add.map(e => e.id)).size, list.add.length, 'no id twice');
