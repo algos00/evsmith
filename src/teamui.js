@@ -39,7 +39,8 @@ function cleanTeam(raw){if(!raw||typeof raw!=='object'||!Array.isArray(raw.slots
  while(t.hist.length>H.MAX)t.hist.splice(1,1);
  t.next=Math.max(count(raw.next),top+1);return t;}
 function points(v){v=Math.round(+v);return isFinite(v)?Math.max(0,Math.min(32,v)):0;}
-function save(){try{window.localStorage.setItem(KEY,JSON.stringify({v:2,active:store.active,teams:store.teams,side:store.side}));return true;}catch(e){return false;}}
+function save(){if(undo&&undo.after&&JSON.stringify([undo.from,undo.dest])!==undo.after)hideUndo();
+ try{window.localStorage.setItem(KEY,JSON.stringify({v:2,active:store.active,teams:store.teams,side:store.side}));return true;}catch(e){return false;}}
 
 /* a new species starts empty: only what the game forces (Mega Stone, single ability) is filled in */
 function setSpecies(name){var n=blank();n.sp=n.of=name;if(isMon(name)){var d=DEX[name];if(LOCK_ITEM_LOOKUP[name])n.it=LOCK_ITEM_LOOKUP[name];if(d.abs.length===1)n.ab=d.abs[0];}return n;}
@@ -95,7 +96,7 @@ function teamRow(t,i){var mons=teamMons(t),sub=family(i)[0]!==i;
 function listRows(){return store.teams.map(function(t,i){return family(i)[0]===i?family(i).map(function(k){return teamRow(store.teams[k],k)}).join(''):''}).join('');}
 function drawList(){var h=listRows();if(h===listHtml)return;var box=$i('teamList'),had=box.contains(document.activeElement),top=box.scrollTop;box.innerHTML=listHtml=h;box.scrollTop=top;
  if(had)box.querySelector('[aria-current]').focus();}
-function drawTeams(){drawList();
+function drawTeams(){if(drag&&drag.pick)endDrag();drawList();
  $i('teamName').value=team.name;$i('teamName').placeholder=tr('Team {0}',[family(store.active)[0]+1]);drawVariants();$i('teamName').setAttribute('aria-label',tr('Team name'));
  $i('teamList').setAttribute('aria-label',tr('Saved teams'));$i('teamMenuBtn').setAttribute('aria-label',tr('Team actions'));
  $i('teamNew').disabled=$i('teamFork').disabled=store.teams.length>=MAXTEAMS;
@@ -238,7 +239,7 @@ function importText(text){var all=String(text||'').replace(/\r/g,''),head=/^[ \t
   if(p.item&&!LOCK_ITEM_LOOKUP[p.name])s.it=p.item;if(p.ability)s.ab=p.ability;s.na=p.nature;p.moves.forEach(function(m,k){s.mv[k]=m});if(p.ev)STATS.forEach(function(k){s.pts[k[0]]=points(p.ev[k[0]])});slots.push(s);});
  return{name:name,slots:slots,warn:warn};}
 $i('teamImpBtn').onclick=function(){var r=importText($i('teamImpTxt').value);if(!r.slots.length){$i('teamImpMsg').textContent=r.warn[0]||tr('No Pokémon found in the text.');return;}
- team.slots=r.slots;sel=0;if(r.name)team.name=r.name;drawTeams();drawSlots();save();drawSide();$i('teamImpMsg').textContent=[tr('{0} Pokémon imported.',[r.slots.length])].concat(r.warn).join(' ');};
+ team.slots=r.slots;sel=0;if(r.name)family(store.active).forEach(function(k){store.teams[k].name=r.name});drawTeams();drawSlots();save();drawSide();$i('teamImpMsg').textContent=[tr('{0} Pokémon imported.',[r.slots.length])].concat(r.warn).join(' ');};
 $i('teamCopy').onclick=function(){var t=exportText();if(!t){U.notify(tr('The team is empty.'));return;}$i('teamImpTxt').value=t;closeMenu();U.copy(t,tr('Team copied.'));};
 $i('teamClear').onclick=function(){if(!confirm(tr('Remove every Pokémon from the team?')))return;team.slots=[blank()];sel=0;clearText();drawSlots();save();drawSide();};
 function clearText(){$i('teamImpTxt').value='';$i('teamImpMsg').textContent='';}
@@ -346,7 +347,7 @@ function transfer(act,rep){var s=monAt(ask.i);if(!s){closeAsk();return;}var to=a
  if(rep>=0)dest.slots[rep]=c;else{var f=freeIn(dest);if(f>=0)dest.slots[f]=c;else dest.slots.push(c);}
  if(act==='move'){team.slots.splice(ask.i,1);if(!team.slots.length)team.slots.push(blank());}
  closeAsk();drawTeams();drawSlots();drawSide();save();
- undo={from:from,fromSlots:fromSlots,dest:dest,destSlots:destSlots,made:made};
+ undo={from:from,fromSlots:fromSlots,dest:dest,destSlots:destSlots,made:made,after:JSON.stringify([from,dest])};
  showUndo(act==='move'?tr('{0} moved to {1}.',[name,teamLabel(dest,store.teams.indexOf(dest))]):tr('{0} copied to {1}.',[name,teamLabel(dest,store.teams.indexOf(dest))]));}
 function showUndo(msg){clearTimeout(undoTimer);toast.innerHTML='<span>'+esc(msg)+'</span> <button type="button" class="mini" data-undo>'+esc(tr('Undo'))+'</button>';toast.hidden=false;undoTimer=setTimeout(hideUndo,9000);}
 function hideUndo(){clearTimeout(undoTimer);toast.hidden=true;undo=null;}
