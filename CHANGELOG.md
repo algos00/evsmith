@@ -6,6 +6,8 @@ All notable changes to EVSmith. Versions follow the Git tags (`vX.Y.Z`).
 
 - Usage data for **Reg M-D** (online tournaments): it is now the default regulation. Tournaments that Limitless still labels M-C are counted for M-D.
 - Backup: the Battle Analyzer games are listed after the teams, and restoring two teams with the same id no longer mixes them up.
+- TeamBuilder: **Undo** after a copy or move is withdrawn once one of the two teams is edited, and switching team cancels a move in progress. A name read from a pasted team applies to all its variants.
+- Battle Analyzer: the notes follow the team filter, a newly saved version becomes the selected one, and two teams with the same name are counted apart.
 
 ## 1.14.0
 

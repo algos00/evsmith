@@ -24,7 +24,7 @@ function teamOf(id){return teams().filter(function(x){return x.id===id})[0]||nul
 function verOptions(id,cur){var t=teamOf(id),list=t?t.versions.map(function(v){return v.n}).reverse():[];if(cur&&list.indexOf(cur)<0)list.push(cur);
  return opt('',tr('Version not set'),cur?String(cur):'')+list.map(function(n){return opt(String(n),'v'+n,String(cur))}).join('');}
 /* the version proposed for new games is the last one */
-function drawVersion(keep){var id=$i('anTeam').value,t=teamOf(id),last=t&&t.versions.length?t.versions[t.versions.length-1].n:0,cur=keep?+$i('anVer').value:last;
+function drawVersion(keep){var id=$i('anTeam').value,t=teamOf(id),last=t&&t.versions.length?t.versions[t.versions.length-1].n:0,cur=keep&&+$i('anVer').dataset.last===last?+$i('anVer').value:last;$i('anVer').dataset.last=last;
  $i('anVerBox').hidden=!id;$i('anVer').innerHTML=verOptions(id,cur);
  $i('anVerHint').textContent=!t?'':!t.versions.length?tr('This team has no saved version: save one in TeamBuilder to compare results later.'):t.changed?tr('The team has changed since v{0}. If you played with the new one, save a version in TeamBuilder first.',[last]):'';}
 /* results of each version of each team, in version order */
@@ -46,7 +46,7 @@ function drawFigures(){var games=shown(),s=R.stats(games),open=games.filter(func
   var done=R.sets(games).filter(function(e){return e.result}),setsWon=done.filter(function(e){return e.result==='won'}).length;
   if(done.length)h+='<p>'+esc(tr('Best-of sets: {0} won, {1} lost',[setsWon,done.length-setsWon]))+'</p>';
   /* teams and variants side by side */
-  if(!filter){var by={};games.forEach(function(g){if(!g.me||!g.done)return;var k=teamName(g.team),e=by[k]||(by[k]={key:k,games:0,wins:0});e.games++;if(g.winner===g.me)e.wins++;});h+=table(tr('By team'),Object.keys(by).map(function(k){return by[k]}));}
+  if(!filter){var by={};games.forEach(function(g){if(!g.me||!g.done)return;var k=g.team||'',e=by[k]||(by[k]={key:teamName(g.team),games:0,wins:0});e.games++;if(g.winner===g.me)e.wins++;});h+=table(tr('By team'),Object.keys(by).map(function(k){return by[k]}));}
   if(games.some(function(g){return g.ver}))h+=table(tr('By version'),byVersion(games));
   h+=table(tr('Leads'),s.lead)+table(tr('Pokémon you brought'),s.mon)+table(tr('Mega Evolutions'),s.mega)+table(tr('Against'),s.foe);
   h+='<p class="mu">'+esc(tr('“Brought” counts only the Pokémon that entered battle: a replay does not show one you picked and never sent out.'))+'</p>';}
@@ -133,7 +133,7 @@ $i('anGames').addEventListener('change',function(e){var d=e.target.dataset,g=d.g
  if(d.f==='note')return;
  /* choosing the team can tell the side */
  if(d.f==='team'&&!g.me){var t=teams().filter(function(x){return x.id===g.team})[0];if(t){g.me=R.sideOf(g,t.names);save();}}
- drawFilter();drawFigures();drawGames();var el=$i('anGames').querySelector('[data-game="'+CSS.escape(g.id)+'"][data-f="'+d.f+'"]');if(el)el.focus();});
+ drawFilter();drawFigures();drawNotes();drawGames();var el=$i('anGames').querySelector('[data-game="'+CSS.escape(g.id)+'"][data-f="'+d.f+'"]');if(el)el.focus();});
 $i('anGames').addEventListener('click',function(e){var b=e.target.closest('[data-del]');if(!b||!confirm(tr('Remove this game?')))return;
  store.games=store.games.filter(function(g){return g.id!==b.dataset.del});save();drawAll();});
 try{var c=clean(JSON.parse(window.localStorage.getItem(KEY)));if(c)store=c;}catch(e){}
