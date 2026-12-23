@@ -63,7 +63,7 @@ The tools send sets to each other with buttons; nothing is synchronized behind y
 
 ## Usage data
 
-All three tools show the same usage data, chosen at the top of the page:
+EV Builder, TeamBuilder and The Calculator show the same usage data, chosen at the top of the page:
 
 - **Regulation:** the newest one with data is selected every time you open the app; earlier regulations stay available once there is more than one. A regulation is updated while it is played and then kept as it ended.
 - **Online tournaments** (the default): the team lists of tournaments with 50 or more players on [Limitless TCG](https://play.limitlesstcg.com). Events with banned Pokémon or items, special rules, an unrecognised regulation or more than 5% of unknown Pokémon or items are left out.
