@@ -258,6 +258,15 @@ async function limitlessList(get, since) {
   return rows;
 }
 
+/* Limitless can keep giving a new regulation's tournaments the format of the one before (seen with M-D in December 2026).
+   Such a tournament counts for the newer regulation from the day after it starts, unless its title names only the older one. */
+const names = (title, id) => new RegExp('(^|[^a-z0-9])' + id.replace('-', '[\\s/-]?') + '($|[^a-z0-9])', 'i').test(String(title).normalize('NFKC'));
+function carried(t, reg) {
+  const d = day(t.date);
+  return !!reg.previous && t.format === reg.previous && d > reg.from && d <= addDays(reg.to, 1) && !(names(t.name, reg.previous) && !names(t.name, reg.id));
+}
+const declares = (t, reg) => t.format === reg.limitless || carried(t, reg);
+
 async function collectOnline(reg, rows, regs, ctx) {
   const { get, R, opts, today, log, report } = ctx;
   const from = addDays(reg.from, -1), to = addDays(reg.to, 1), known = new Set(regs.map(r => r.limitless));
@@ -269,10 +278,10 @@ async function collectOnline(reg, rows, regs, ctx) {
     if (!(+t.players >= opts.players) || d > today) continue;
     const inside = d >= from && d <= to, label = `${t.id} ${d} "${String(t.name).slice(0, 60)}" (${t.players} players, format ${t.format})`;
     /* a tournament listed by hand belongs to the regulation written there, whatever its format says */
-    const forced = added.get(String(t.id)), mine = forced ? forced === reg.id : t.format === reg.limitless;
+    const forced = added.get(String(t.id)), mine = forced ? forced === reg.id : declares(t, reg);
     const skip = (over.skip || {})[t.id];
     if (skip) { if (mine) { report.excluded.push(`${label}: ${skip}`); if (inside) skipped++; } }
-    else if (mine) { if (inside) found.push(forced ? Object.assign({ added: true }, t) : t); else report.excluded.push(`${label}: dated outside ${reg.id}`); }
+    else if (mine) { if (inside) found.push(forced ? Object.assign({ added: true }, t) : t); else if (!regs.some(r => carried(t, r))) report.excluded.push(`${label}: dated outside ${reg.id}`); }
     else if (!forced && inside && !known.has(t.format)) report.excluded.push(`${label}: regulation not recognised`);
   }
   log(`${reg.id} online: ${found.length} Limitless tournaments with ${opts.players}+ players`);
@@ -322,7 +331,7 @@ function addEvent(out, j, date, label, report) {
 
 /* how many tournaments each minimum size would keep, to choose --players with the numbers in sight */
 function sizes(reg, rows, today) {
-  const mine = rows.filter(t => t.format === reg.limitless && day(t.date) >= reg.from && day(t.date) <= reg.to && day(t.date) <= today);
+  const mine = rows.filter(t => declares(t, reg) && day(t.date) >= reg.from && day(t.date) <= reg.to && day(t.date) <= today);
   return [25, 50, 64, 100].map(k => { const l = mine.filter(t => +t.players >= k); return `${k}+: ${l.length} (${l.reduce((s, t) => s + +t.players, 0)} players)`; }).join(', ');
 }
 

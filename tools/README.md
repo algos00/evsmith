@@ -20,6 +20,8 @@ Builds the usage statistics, one file per regulation (`src/stats/m-c.js`, ...), 
 
 - **Which regulation:** the sources say it: the format of an online tournament, the name of the Showdown format.
   `tools/online-events.json` counts an online tournament for a regulation although its format says otherwise (`add`), or skips it (`skip`).
+  When Limitless still gives the previous format to a new regulation's tournaments (`previous` in `src/regs.js`), those dated after its first day
+  count for the new one, unless the title names only the old one.
 - **Which tournaments:** the log shows how many tournaments each minimum size would keep.
 - **Which months:** those of the regulation that have ended; its last month only if the regulation was played for at least 7 days of it.
 - **Weighted counts:** the ladder counts are weighted by rating, so `teams` in that part is not a number of real teams; `battles` is real.
